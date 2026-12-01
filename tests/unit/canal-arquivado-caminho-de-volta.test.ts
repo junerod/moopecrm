@@ -468,7 +468,7 @@ describe("POST /api/v1/channel-sessions/[id]/reconnect — canal excluído não 
     expect(db.linhas[0]?.status).toBe("STARTING");
   });
 
-  it("FAILED recém-caído recusa o QR — parear na hora estica a pena do WhatsApp", async () => {
+  it("FAILED recém-caído pede o QR — a queda ainda não mostrou código nenhum", async () => {
     authOk();
     makeDb({
       sessions: [
@@ -482,9 +482,34 @@ describe("POST /api/v1/channel-sessions/[id]/reconnect — canal excluído não 
     const { POST } = await import("@/app/api/v1/channel-sessions/[id]/reconnect/route");
     const res = await POST(req(), ctx());
 
+    expect(res.status).toBe(200);
+    expect(waha.logoutSession).toHaveBeenCalledWith(NOME_SESSAO);
+    expect(waha.startSession).toHaveBeenCalledWith(NOME_SESSAO);
+  });
+
+  it("código já na tela: force não gera outro — isso estica a pena", async () => {
+    authOk();
+    makeDb({
+      sessions: [
+        canalQr({
+          status: "SCAN_QR_CODE",
+          last_status_change_at: new Date().toISOString(),
+        }),
+      ],
+    });
+    const waha = transporteOk();
+    const { POST } = await import("@/app/api/v1/channel-sessions/[id]/reconnect/route");
+    const res = await POST(
+      new NextRequest(`http://localhost/api/v1/channel-sessions/${CANAL}/reconnect`, {
+        method: "POST",
+        body: JSON.stringify({ force: true }),
+        headers: { "content-type": "application/json" },
+      }),
+      ctx(),
+    );
+
     expect(res.status).toBe(409);
     expect((await res.json()).error.code).toBe("channel_pairing_wait");
-    expect(waha.stopSession).not.toHaveBeenCalled();
     expect(waha.logoutSession).not.toHaveBeenCalled();
     expect(waha.startSession).not.toHaveBeenCalled();
   });
