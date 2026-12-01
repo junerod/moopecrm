@@ -152,7 +152,11 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [qr, setQr] = useState<{ sessionId: string; title: string } | null>(null);
+  const [qr, setQr] = useState<{
+    sessionId: string;
+    title: string;
+    status?: string;
+  } | null>(null);
   const [perguntandoIdade, setPerguntandoIdade] = useState(false);
   const [idadeNovaConexao, setIdadeNovaConexao] = useState<boolean | null>(null);
   const [apelidoNova, setApelidoNova] = useState("");
@@ -226,10 +230,17 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     async (c: ChannelSession) => {
       setBusyId(c.id);
       try {
-        await apiClient.post(`/api/v1/channel-sessions/${c.id}/reconnect`, {});
+        const res = await apiClient.post<{ data: { status?: string } }>(
+          `/api/v1/channel-sessions/${c.id}/reconnect`,
+          {},
+        );
         forcarProximaSincronizacao(c.id);
         invalidate();
-        setQr({ sessionId: c.id, title: `Reconectar ${channelLabel(c)}` });
+        setQr({
+          sessionId: c.id,
+          title: `Reconectar ${channelLabel(c)}`,
+          status: res.data.status,
+        });
       } catch (err) {
         toast.error(errMsg(err, "Não foi possível reconectar."));
       } finally {
@@ -435,7 +446,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
                     ? `Verificado ${new Date(c.last_health_check_at).toLocaleString("pt-BR")}`
                     : "Ainda não verificado"}
                 </p>
-                {espera.esperar && espera.until && c.status !== "WORKING" ? (
+                {espera.esperar && espera.until && c.status !== "WORKING" && c.status !== "SCAN_QR_CODE" ? (
                   <p className="text-xs text-warning-fg" data-testid="whatsapp-cooldown">
                     {fraseEsperaPareamento(espera.until)}
                   </p>
@@ -470,15 +481,29 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={busyId === c.id || !wahaConfigured || espera.esperar}
-                      onClick={() => handleReconnect(c)}
+                      disabled={
+                        busyId === c.id ||
+                        !wahaConfigured ||
+                        (espera.esperar && c.status !== "SCAN_QR_CODE")
+                      }
+                      onClick={() => {
+                        if (c.status === "SCAN_QR_CODE") {
+                          setQr({
+                            sessionId: c.id,
+                            title: `Código de ${channelLabel(c)}`,
+                            status: "SCAN_QR_CODE",
+                          });
+                          return;
+                        }
+                        void handleReconnect(c);
+                      }}
                     >
                       {busyId === c.id ? (
                         <CircleNotch size={14} className="animate-spin" aria-hidden />
                       ) : (
                         <ArrowsClockwise size={14} aria-hidden />
                       )}
-                      Reconectar
+                      {c.status === "SCAN_QR_CODE" ? "Ver código" : "Reconectar"}
                     </Button>
                   )}
                   {residual && (
@@ -593,6 +618,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
         <QrDialog
           sessionId={qr.sessionId}
           title={qr.title}
+          initialStatus={qr.status}
           wahaConfigured={wahaConfigured}
           lastStatusChangeAt={list.find((c) => c.id === qr.sessionId)?.last_status_change_at ?? null}
           onClose={() => setQr(null)}
@@ -823,6 +849,7 @@ function ApelidoDialog({
 function QrDialog({
   sessionId,
   title,
+  initialStatus,
   wahaConfigured,
   lastStatusChangeAt,
   onClose,
@@ -831,15 +858,17 @@ function QrDialog({
 }: {
   sessionId: string;
   title: string;
+  initialStatus?: string;
   wahaConfigured: boolean;
   lastStatusChangeAt: string | null;
   onClose: () => void;
   onConnected: () => void;
   onForcePair: (sessionId: string) => Promise<void>;
 }) {
-  const [status, setStatus] = useState<string>("STARTING");
+  const [status, setStatus] = useState<string>(initialStatus || "STARTING");
   const [tick, setTick] = useState(0);
   const [pairing, setPairing] = useState(false);
+  const [qrVisivel, setQrVisivel] = useState(initialStatus === "SCAN_QR_CODE");
   const done = useRef(false);
 
   useEffect(() => {
@@ -869,19 +898,13 @@ function QrDialog({
     };
   }, [sessionId, wahaConfigured, onConnected]);
 
-  // O QR do WhatsApp EXPIRA — medido no WAHA, a imagem muda a cada ~20s. Carregar
-  // uma vez só (o que esta tela fazia) deixava um código morto na tela: quem
-  // demorasse a pegar o celular escaneava algo que o WhatsApp já tinha
-  // invalidado. Recarregamos a cada 15s enquanto estivermos em SCAN_QR_CODE,
-  // com folga sobre a expiração.
-  // A primeira imagem não precisa de tick novo: o <img> só é montado quando o
-  // status vira SCAN_QR_CODE, e essa montagem já busca o QR do momento. O
-  // intervalo cuida só das renovações seguintes.
+  // O QR do WhatsApp expira — a imagem muda a cada ~20s. Recarregamos a cada
+  // 15s enquanto o código está na tela, com folga sobre a expiração.
   useEffect(() => {
-    if (status !== "SCAN_QR_CODE") return;
+    if (status !== "SCAN_QR_CODE" && !qrVisivel) return;
     const iv = setInterval(() => setTick((t) => t + 1), 15_000);
     return () => clearInterval(iv);
-  }, [status]);
+  }, [status, qrVisivel]);
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -893,16 +916,31 @@ function QrDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="flex min-h-[16rem] flex-col items-center justify-center gap-3 py-2">
-          {status === "SCAN_QR_CODE" ? (
-            // Sem `key={tick}`: trocar só o src reaproveita o mesmo <img>, e o
-            // browser segura o frame anterior até decodificar o novo. Remontar o
-            // elemento a cada refresh é o que causaria o flash branco.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/api/v1/channel-sessions/${sessionId}/qr?t=${tick}`}
-              alt="QR Code para conectar WhatsApp"
-              className="h-64 w-64 rounded-md border bg-white p-2"
-            />
+          {status === "SCAN_QR_CODE" || status === "STARTING" ? (
+            <>
+              {/*
+                Sem `key={tick}`: trocar só o src reaproveita o mesmo <img>, e o
+                browser segura o frame anterior até decodificar o novo. Remontar o
+                elemento a cada refresh é o que causaria o flash branco.
+                STARTING também tenta a imagem: o código fica pronto no transporte
+                antes do status gravado virar SCAN_QR_CODE, e a tela ficava no
+                spinner com a frase "escaneie o código" e nenhum código.
+              */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/v1/channel-sessions/${sessionId}/qr?t=${tick}&s=${status}`}
+                alt="QR Code para conectar WhatsApp"
+                className={`h-64 w-64 rounded-md border bg-white p-2 ${qrVisivel ? "" : "hidden"}`}
+                onLoad={() => setQrVisivel(true)}
+                onError={() => setQrVisivel(false)}
+              />
+              {qrVisivel ? null : (
+                <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                  <CircleNotch size={28} className="animate-spin" aria-hidden />
+                  Preparando o código…
+                </div>
+              )}
+            </>
           ) : status === "WORKING" ? (
             <div className="flex flex-col items-center gap-2 text-sm font-medium text-success-fg">
               <CheckCircle size={28} weight="fill" aria-hidden />
@@ -935,6 +973,7 @@ function QrDialog({
                   setPairing(true);
                   try {
                     await onForcePair(sessionId);
+                    setQrVisivel(false);
                     setStatus("STARTING");
                   } catch (err) {
                     toast.error(errMsg(err, "Não foi possível gerar um novo QR."));

@@ -1,9 +1,14 @@
 /**
- * Depois que o número cai (FAILED) ou pede QR, o WhatsApp pune parear de novo
- * na hora. O app costuma falar "daqui a 6 horas". Cada QR novo estica a pena.
+ * A espera só trava gerar OUTRO código enquanto um já está na tela
+ * (`SCAN_QR_CODE`). Cada QR novo estica a pena do WhatsApp.
  *
- * STOPPED não entra: é container que parou com a credencial intacta — religar
- * suave não é pareamento.
+ * FAILED não espera. A queda é o momento em que a pessoa precisa do
+ * primeiro código. Travar 6h no FAILED fazia Reconectar abrir o diálogo
+ * (“escaneie o código”) e não mostrar QR nenhum.
+ *
+ * Ver o código que já existe não passa por aqui — não é pareamento novo.
+ *
+ * STOPPED não entra: é container que parou com a credencial intacta.
  */
 
 /** Prazo que o WhatsApp costuma impor depois de logout / QR em sequência. */
@@ -21,7 +26,7 @@ export function esperaAposQueda(
   agora: Date = new Date(),
 ): EsperaDePareamento {
   const st = String(status ?? "").toUpperCase();
-  if (st !== "FAILED" && st !== "SCAN_QR_CODE") {
+  if (st !== "SCAN_QR_CODE") {
     return { esperar: false, waitSeconds: 0, until: null };
   }
   if (lastStatusChangeAt == null) return { esperar: false, waitSeconds: 0, until: null };

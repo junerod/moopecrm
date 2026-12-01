@@ -16,8 +16,9 @@
  * O padrão é o modo suave de propósito: forçar logout sempre custaria um
  * reescaneamento a cada queda passageira. Se o espelho (ou o WAHA) já está
  * FAILED, o clique em Reconectar descarta sozinho — o modo suave nessa
- * situação é o buraco do QR que nunca vem. A UI ainda oferece `{ force }`
- * explícito para o caso em que o status ainda não atualizou.
+ * situação é o buraco do QR que nunca vem. A espera de 6h não vale para
+ * esse primeiro código: ela só recusa `{ force }` quando já existe um
+ * SCAN_QR_CODE recente, para não queimar o código que está na tela.
  *
  * Canal EXCLUÍDO (arquivado) é recusado, não reconectado: subir a sessão de novo
  * no transporte devolveria um canal que recebe e não entrega nada — o webhook, o
@@ -44,6 +45,7 @@ import { createClient } from "@/lib/supabase/server";
 import { puxarHistoricoAposReligamento } from "@/lib/channels/historico";
 import { esperaAposQueda, fraseEsperaPareamento } from "@/lib/channels/pareamento-cooldown";
 import { deveDescartarCredencial } from "@/lib/channels/reconectar";
+import { isChannelStatus } from "@/lib/schemas/channels";
 import { getWahaClient, wahaFriendlyError } from "@/lib/waha/client";
 
 export const dynamic = "force-dynamic";
@@ -159,10 +161,11 @@ export async function POST(
     if (descartar) await waha.logoutSession(nomeSessao);
     const remote = (await waha.startSession(nomeSessao)) as { status?: string };
     const nextStatus = remote.status ?? "STARTING";
+    const statusGravado = isChannelStatus(nextStatus) ? nextStatus : "STARTING";
     await supabase
       .from("channel_sessions")
       .update({
-        status: "STARTING",
+        status: statusGravado,
         last_status_change_at: new Date().toISOString(),
         consecutive_health_fails: 0,
       })
