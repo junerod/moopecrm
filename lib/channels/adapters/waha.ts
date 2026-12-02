@@ -14,7 +14,7 @@ import {
   destinosDeEnvioWaha,
   resolveWhatsappIdForContactCard,
 } from "@/lib/waha/resolve-contact-whatsapp-id";
-import { bareWaMessageId, parseWahaMessageId } from "@/lib/waha/message-id";
+import { bareWaMessageId, ehOMesmoIdExterno, parseWahaMessageId } from "@/lib/waha/message-id";
 import { resolveWahaChatId } from "@/lib/waha/send";
 import type { FetchedMedia } from "@/lib/messaging/media/types";
 import { DETALHE_CREDENCIAL_RECUSADA } from "../health";
@@ -61,6 +61,14 @@ export const wahaAdapter: ChannelAdapter = {
   echoExternalIds(input: { externalId: string; recipient: string }): string[] {
     const bare = bareWaMessageId(input.externalId);
     return [...new Set([input.externalId, bare, `true_${input.recipient}_${bare}`])];
+  },
+
+  /**
+   * `@lid` e `@c.us` são o mesmo envio. A lista de cima só constrói a forma
+   * do destinatário que usamos; o webhook grava a outra e a frase duplica.
+   */
+  mesmoExternalId(stored: string, sent: string): boolean {
+    return ehOMesmoIdExterno(stored, sent);
   },
 
   // Mesmo pre-check que o handler já fazia com `getWahaClient() !== null`,

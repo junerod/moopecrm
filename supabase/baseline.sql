@@ -16662,4 +16662,30 @@ exception
     raise notice '0213: grants de storage exigem supabase_admin; papel atual sem privilegio';
 end $$;
 
+-- ---- eco do próprio envio não fica duplicado (migration 0214) ----
+-- O id cru e o `true_<outro chat>_<cru>` são a mesma mensagem. A cópia que
+-- nasceu do aparelho sai quando a do CRM (ou a mais antiga) já está lá.
+-- Idempotente: a segunda passagem não acha linha.
+delete from public.messages as eco
+where eco.id in (
+  select m.id
+  from public.messages m
+  join public.messages o
+    on o.organization_id = m.organization_id
+   and o.conversation_id = m.conversation_id
+   and o.id <> m.id
+  where m.sent_via = 'external_device'
+    and m.direction = 'outbound'
+    and o.direction = 'outbound'
+    and m.external_id is not null
+    and o.external_id is not null
+    and length(regexp_replace(m.external_id, '^.*_', '')) >= 8
+    and regexp_replace(m.external_id, '^.*_', '') = regexp_replace(o.external_id, '^.*_', '')
+    and (
+      o.sent_via is distinct from 'external_device'
+      or o.created_at < m.created_at
+      or (o.created_at = m.created_at and o.id::text < m.id::text)
+    )
+);
+
 

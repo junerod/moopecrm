@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseWahaMessageId } from "./message-id";
+import { ehOMesmoIdExterno, parseWahaMessageId } from "./message-id";
 
 /**
  * Fase 4A-3 — o external_id null nasceu de shapes de resposta do sendText que
@@ -33,6 +33,19 @@ describe("parseWahaMessageId (4A-3)", () => {
     expect(parseWahaMessageId("solto")).toBeNull();
     expect(parseWahaMessageId({})).toBeNull();
     expect(parseWahaMessageId({ id: { fromMe: true } })).toBeNull();
+  });
+
+  it("@lid e @c.us com a mesma cauda são o mesmo envio", () => {
+    const cauda = "3EB0C759991E0DF28C5543";
+    expect(ehOMesmoIdExterno(`true_250302204792918@lid_${cauda}`, cauda)).toBe(true);
+    expect(ehOMesmoIdExterno(`true_250302204792918@lid_${cauda}`, `true_554898140000@c.us_${cauda}`)).toBe(
+      true,
+    );
+  });
+
+  it("cauda diferente continua sendo outra mensagem", () => {
+    expect(ehOMesmoIdExterno("true_1@lid_3EB0AAAAAAAA", "true_1@c.us_3EB0BBBBBBBB")).toBe(false);
+    expect(ehOMesmoIdExterno("curto", "true_1@lid_curto")).toBe(false);
   });
 
   it("o id extraído é a MESMA string plana que o webhook de ack usa (casa a mesma linha)", () => {

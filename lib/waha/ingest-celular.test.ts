@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 // o mock corta a cadeia sem tocar no que está sob teste.
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
 
-import { dispatchWahaEvent, parseChatId, type WahaEnvelope, type WahaPayload } from "@/lib/waha/ingest";
+import { dispatchWahaEvent, ingerirMensagemHistorica, parseChatId, type WahaEnvelope, type WahaPayload } from "@/lib/waha/ingest";
 
 /**
  * A MENSAGEM QUE O DONO DIGITA NO CELULAR TEM QUE CHEGAR NO CRM.
@@ -54,6 +54,12 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
   const consulta = () => {
     let org: string | null = null;
     let externos: string[] = [];
+    let sufixo: string | null = null;
+    const casa = (m: LinhaMessage) => {
+      if (m.organization_id !== org || m.external_id === null) return false;
+      if (externos.includes(m.external_id)) return true;
+      return sufixo !== null && m.external_id.endsWith(sufixo);
+    };
     const q = {
       eq(coluna: string, valor: string) {
         if (coluna === "organization_id") org = valor;
@@ -63,14 +69,20 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
         if (coluna === "external_id") externos = valores;
         return q;
       },
+      like(coluna: string, pattern: string) {
+        if (coluna === "external_id" && pattern.startsWith("%")) sufixo = pattern.slice(1);
+        return q;
+      },
       limit() {
         return q;
       },
       async maybeSingle() {
-        const achou = messages.find(
-          (m) => m.organization_id === org && m.external_id !== null && externos.includes(m.external_id),
-        );
+        const achou = messages.find(casa);
         return { data: achou ? { id: achou.id } : null, error: null };
+      },
+      then(resolve: (v: { data: LinhaMessage[]; error: null }) => unknown) {
+        const data = messages.filter(casa).map((m) => ({ ...m }));
+        return Promise.resolve({ data, error: null }).then(resolve);
       },
     };
     return q;
@@ -319,6 +331,46 @@ describe("eco do próprio envio", () => {
     await dispatchWahaEvent(admin as never, SESSION as never, envelope(CELULAR_NOWEB), "req-1");
 
     expect(messages, "se virou 1, a janela foi fechada — atualize este caso").toHaveLength(2);
+  });
+
+  it("envio gravado com o chat @c.us não duplica quando o eco chega em @lid", async () => {
+    // As duas pontas não compartilham a string inteira nem o id cru: o CRM
+    // guardou `true_<telefone>_<cauda>` e o webhook manda `true_<lid>_<cauda>`.
+    const cauda = "2A1B890FB8AA87730CBC";
+    const { admin, messages } = bancoDeMentira([
+      {
+        organization_id: "org-1",
+        external_id: `true_5531999998888@c.us_${cauda}`,
+        direction: "outbound",
+        body: "respondi por aqui mesmo",
+      },
+    ]);
+
+    await dispatchWahaEvent(admin as never, SESSION as never, envelope(CELULAR_NOWEB), "req-1");
+
+    expect(messages, "o eco com outro chat virou segunda linha").toHaveLength(1);
+  });
+
+  it("histórico não regrava mensagem que o envio já guardou com outro chat", async () => {
+    const cauda = "2A1B890FB8AA87730CBC";
+    const { admin, messages } = bancoDeMentira([
+      {
+        organization_id: "org-1",
+        external_id: `true_5531999998888@c.us_${cauda}`,
+        direction: "outbound",
+        body: "respondi por aqui mesmo",
+      },
+    ]);
+
+    const r = await ingerirMensagemHistorica(
+      admin as never,
+      SESSION as never,
+      CELULAR_NOWEB,
+      "250302204792918@lid",
+    );
+
+    expect(r.kind).toBe("dedup");
+    expect(messages).toHaveLength(1);
   });
 
   it("o dedup é por organização — o eco de outro tenant não bloqueia o meu", async () => {

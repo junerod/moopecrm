@@ -20,7 +20,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { ackToStatus } from "@/lib/types/messaging";
 import { ehIdentificadorTecnico, ehLixoDeCanal } from "@/lib/contacts/rotulo-do-contato";
 import { nomeDoPayloadWaha, type WahaEnvelope, type WahaPayload } from "@/lib/waha/envelope";
-import { bareWaMessageId, chatIdFromWaMessageId } from "@/lib/waha/message-id";
+import { bareWaMessageId, chatIdFromWaMessageId, ehOMesmoIdExterno } from "@/lib/waha/message-id";
 import { persistirMidiaDaMensagem } from "@/lib/messaging/media/persistir";
 import { logger } from "@/lib/logger";
 import { avisarConversaAbertaSeNova } from "@/lib/moope/emitir";
@@ -669,6 +669,52 @@ async function handleInbound(
 }
 
 /**
+ * Esta mensagem do WhatsApp já está na organização, em qualquer grafia do id.
+ *
+ * O envio grava o id cru. O webhook e o histórico gravam `true_<chat>_<cru>`,
+ * e o chat ainda muda (`@lid` / `@c.us`). Comparar a string inteira deixa a
+ * segunda linha nascer. A cauda é o que não muda.
+ *
+ * Erro na segunda leitura NÃO vira "já existe": engolir a mensagem do celular
+ * por uma falha de consulta é pior do que uma duplicata, e a remoção do eco
+ * no envio ainda cobre a janela curta.
+ */
+async function envioJaRegistrado(
+  admin: Admin,
+  organizationId: string,
+  externalId: string,
+): Promise<boolean> {
+  const bare = bareWaMessageId(externalId);
+  const idCandidates = bare === externalId ? [externalId] : [externalId, bare];
+  const { data: porId } = await admin
+    .from("messages")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .in("external_id", idCandidates)
+    .limit(1)
+    .maybeSingle();
+  if (porId) return true;
+  if (bare.length < 8) return false;
+
+  const { data: porCauda, error } = await admin
+    .from("messages")
+    .select("id, external_id")
+    .eq("organization_id", organizationId)
+    .like("external_id", `%${bare}`)
+    .limit(8);
+  if (error) {
+    logger.warn("waha.ingest: não conferi a cauda do id", {
+      organization_id: organizationId,
+      detail: error.message.slice(0, 160),
+    });
+    return false;
+  }
+  return (porCauda ?? []).some(
+    (r) => typeof r.external_id === "string" && ehOMesmoIdExterno(r.external_id, externalId),
+  );
+}
+
+/**
  * fromMe=true: operador respondeu direto do WhatsApp dele (não pelo composer).
  * Contato = destinatário (`to`). `from` é o próprio número do operador — nunca
  * vira contato. Registrado como outbound p/ o operador ver o histórico completo.
@@ -725,16 +771,7 @@ async function handleOutboundFromUserPhone(
   //
   // Mesmo par de candidatos que o `handleAck` usa — cobre NOWEB (bare) e WEBJS
   // (full) sem depender do engine.
-  const bare = bareWaMessageId(p.id);
-  const idCandidates = bare === p.id ? [p.id] : [p.id, bare];
-  const { data: jaRegistrada } = await admin
-    .from("messages")
-    .select("id")
-    .eq("organization_id", session.organization_id)
-    .in("external_id", idCandidates)
-    .limit(1)
-    .maybeSingle();
-  if (jaRegistrada) return; // nasceu no envio; quem atualiza o status é o ack
+  if (await envioJaRegistrado(admin, session.organization_id, p.id)) return; // nasceu no envio; quem atualiza o status é o ack
 
   // fromMe: o pushName do payload é o do OPERADOR, não do destinatário —
   // repassá-lo batizaria o contato do cliente com o nome da loja (e o
@@ -843,6 +880,9 @@ export async function ingerirMensagemHistorica(
   const fromMe = p.fromMe === true;
   const chatId = (fromMe ? p.to : p.from) || chatIdForcado;
   if (!chatId || !p.id) return { kind: "pulou" };
+  // O fio ao vivo já gravou esta mensagem com o id cru (ou com outro chat).
+  // Sem isto, puxar o histórico depois de reconectar regrava cada frase.
+  if (await envioJaRegistrado(admin, session.organization_id, p.id)) return { kind: "dedup" };
 
   const parsed = parseChatId(chatId);
   if (parsed.kind === "group") return { kind: "pulou" };

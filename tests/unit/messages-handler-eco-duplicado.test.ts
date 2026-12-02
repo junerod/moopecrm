@@ -94,6 +94,24 @@ function makeSupabase(preexistentes: Row[] = []) {
     if (table !== 'messages') throw new Error(`fake: tabela inesperada '${table}'`);
 
     return {
+      select: () => {
+        const filtros: Array<(r: Row) => boolean> = [];
+        const q = {
+          eq(col: string, val: unknown) {
+            filtros.push((r) => r[col] === val);
+            return q;
+          },
+          neq(col: string, val: unknown) {
+            filtros.push((r) => r[col] !== val);
+            return q;
+          },
+          then(resolve: (v: { data: Row[]; error: null }) => unknown) {
+            const data = filtrar(filtros).map((r) => ({ ...r }));
+            return Promise.resolve({ data, error: null }).then(resolve);
+          },
+        };
+        return q;
+      },
       insert: (row: Row) => {
         const nova: Row = { id: `msg-${messages.length + 1}`, external_id: null, ack: null, error_code: null, error_message: null, ...row };
         messages.push(nova);
@@ -193,6 +211,24 @@ afterEach(() => {
 });
 
 describe('eco do próprio envio na janela em que a linha ainda não tem external_id', () => {
+  it('o eco que chegou com OUTRO chat (@lid contra @c.us) também sai', async () => {
+    // O destinatário do envio é o telefone (@c.us). O webhook grava o mesmo
+    // envio com o chat opaco (@lid). A lista `true_<destino>_<cauda>` não
+    // contém essa string, e a frase ficava duas vezes.
+    wahaRespondendo(BARE);
+    const { supabase, messages } = makeSupabase([
+      ecoDoWebhook({ external_id: `true_250302204792918@lid_${BARE}` }),
+    ]);
+
+    await sendMessageHandler(supabase, ctx, input);
+
+    const daMensagem = messages.filter(
+      (m) => m.external_id === BARE || String(m.external_id).endsWith(`_${BARE}`) || m.external_id === `true_250302204792918@lid_${BARE}`,
+    );
+    expect(daMensagem, 'a mesma frase ficou duas vezes quando o chat do eco diferiu').toHaveLength(1);
+    expect(daMensagem[0]!.sent_via).toBe('user');
+  });
+
   it('o eco que chegou primeiro não deixa a frase duplicada', async () => {
     wahaRespondendo(BARE);
     const { supabase, messages } = makeSupabase([ecoDoWebhook()]);

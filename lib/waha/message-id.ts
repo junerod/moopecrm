@@ -39,6 +39,25 @@ export function bareWaMessageId(id: string): string {
 }
 
 /**
+ * O mesmo envio do WhatsApp, mesmo quando o chat do id muda.
+ *
+ * O NOWEB devolve o id cru (`3EB0…`) e o webhook devolve
+ * `true_<chat>_<3EB0…>`. O chat ainda muda de forma entre o envio e o eco:
+ * mandamos em `@lid` e o eco volta em `@c.us`, ou o contrário. As duas strings
+ * são diferentes, o unique `(organization_id, external_id)` não dispara, e a
+ * mesma frase nasce de novo.
+ *
+ * A cauda depois do último `_` é o id da mensagem. Ela é que identifica o
+ * envio; o miolo é só o chat daquele momento.
+ */
+export function ehOMesmoIdExterno(a: string, b: string): boolean {
+  if (a === b) return true;
+  const caudaA = bareWaMessageId(a);
+  const caudaB = bareWaMessageId(b);
+  return caudaA.length >= 8 && caudaA === caudaB;
+}
+
+/**
  * Extrai o chatId do id composto do WAHA (`{fromMe}_{chatId}_{bareId}`).
  *
  * Existe porque o NOWEB **não manda `to`** no payload de mensagem `fromMe=true`

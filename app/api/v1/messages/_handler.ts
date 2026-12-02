@@ -93,8 +93,9 @@ async function removerEcoDoProprioEnvio(
   minhaLinhaId: string,
   externalId: string | null,
   candidatos: string[],
+  mesmoId?: (stored: string, sent: string) => boolean,
 ): Promise<void> {
-  if (!externalId || candidatos.length === 0) return;
+  if (!externalId || (candidatos.length === 0 && !mesmoId)) return;
 
   // BLINDADO DE PROPÓSITO. Esta chamada roda dentro do `try` do envio, e a
   // mensagem JÁ SAIU quando chegamos aqui: deixar uma exceção subir faria o
@@ -102,21 +103,36 @@ async function removerEcoDoProprioEnvio(
   // trocar uma duplicata visível por um status mentiroso. O pior caso aceitável
   // é não conseguir remover, que é exatamente o mundo de antes desta função.
   try {
+    // A lista de candidatos só conhece o chat para o qual NÓS mandamos. O eco
+    // grava `true_<outro chat>_<cauda>` — @lid contra @c.us — e o `.in` não
+    // acha. Lê as linhas de dispositivo desta conversa e casa pela cauda, que
+    // é o id da mensagem. O recorte continua estreito: mesma conversa, só
+    // `external_device`, nunca a linha que acabou de sair.
+    const { data: ecos, error: leituraErr } = await supabase
+      .from("messages")
+      .select("id, external_id")
+      .eq("organization_id", organizationId)
+      .eq("conversation_id", conversationId)
+      .eq("sent_via", "external_device")
+      .neq("id", minhaLinhaId);
+    if (leituraErr) {
+      console.error("[messages.send] não consegui ler o eco do próprio envio", leituraErr.message);
+      return;
+    }
+    const ids = ((ecos ?? []) as Array<{ id: string; external_id: string | null }>)
+      .filter((r) => {
+        if (!r.external_id) return false;
+        if (candidatos.includes(r.external_id)) return true;
+        return mesmoId ? mesmoId(r.external_id, externalId) : false;
+      })
+      .map((r) => r.id);
+    if (ids.length === 0) return;
     const { error } = await supabase
       .from("messages")
       .delete()
       .eq("organization_id", organizationId)
       .eq("conversation_id", conversationId)
-      .eq("sent_via", "external_device")
-      .in("external_id", candidatos)
-      // ⚠️ SEGUNDA CAMADA, SEM COBERTURA POSSÍVEL — escrito porque medi: trocar
-      // este `neq` por um que nunca casa deixa a suíte VERDE. O filtro de
-      // `sent_via` acima já exclui a linha deste envio (que nasce `user`/`ai`,
-      // nunca `external_device`), então nenhum teste alcança esta cláusula.
-      // Fica porque o desfecho que ela impede é o pior que esta função poderia
-      // produzir: apagar a própria mensagem que acabou de ser entregue. Quem
-      // mexer no filtro de cima não vai ser avisado por teste nenhum.
-      .neq("id", minhaLinhaId);
+      .in("id", ids);
     if (error) console.error("[messages.send] não consegui remover o eco do próprio envio", error.message);
   } catch (err) {
     console.error("[messages.send] a remoção do eco lançou", err instanceof Error ? err.message : err);
@@ -804,6 +820,7 @@ export async function sendMessageHandler(
         message.id,
         externalId,
         externalId ? (adapter.echoExternalIds?.({ externalId, recipient: chatId }) ?? [externalId]) : [],
+        adapter.mesmoExternalId,
       );
       const { data: updated } = await supabase
         .from("messages")

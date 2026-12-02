@@ -240,6 +240,7 @@ aplica.
 | `20260916200000` | `0211_bot_purpose_e_inbound` | **Propósito do quadro.** `followup_flow_pointers.purpose` (`followup` \| `bot`), default `followup`. Sem isto a aba Bots mistura menu de atendimento com lembrete de silêncio. O gatilho `inbound` vive no jsonb `trigger_config`, não numa coluna. |
 | `20261002120000` | `0212_reabre_conversa_fechada_no_inbound` | **Mensagem nova devolve conversa encerrada para a fila.** `fn_mark_conversation_message` no inbound com status closed/archived/resolved passa a `open`, sem dono. Sem isto fechar em massa esconde a próxima mensagem do cliente. |
 | `20261012180000` | `0213_storage_grants_service_role` | **Upload de mídia.** `service_role` volta a ter GRANT em `storage.buckets` e nas demais tabelas do schema. Sem isto foto, vídeo e áudio falham com `permission denied for table buckets`. |
+| `20261202150000` | `0214_eco_do_envio_nao_duplica` | **A frase sai uma vez.** Apaga a cópia `external_device` cujo id é o mesmo envio com o chat escrito de outro jeito (`@lid` contra `@c.us`, ou o id cru). A linha do CRM fica. |
 
 ## Reproducibility
 

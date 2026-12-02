@@ -199,6 +199,20 @@ export interface ChannelAdapter {
   echoExternalIds?(input: { externalId: string; recipient: string }): string[];
 
   /**
+   * O id gravado e o id que o canal acabou de devolver são o MESMO envio,
+   * mesmo quando a string inteira difere.
+   *
+   * `echoExternalIds` só sabe construir a forma com o destinatário que NÓS
+   * usamos. O eco pode trazer outro chat (`@lid` contra `@c.us`) e essa lista
+   * não contém a string que o webhook gravou. Quem implementa compara a cauda
+   * do id, que é o que não muda.
+   *
+   * OPCIONAL: canal simétrico não implementa, e quem chama cai na igualdade
+   * da string.
+   */
+  mesmoExternalId?(stored: string, sent: string): boolean;
+
+  /**
    * O telefone por trás de um identificador opaco, quando o canal souber.
    *
    * OPCIONAL: nem todo canal tem identidade opaca, e nem todo que tem sabe
