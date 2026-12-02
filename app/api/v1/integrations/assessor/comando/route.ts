@@ -9,8 +9,8 @@ import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
-import { mesmoTelefone } from "@/lib/assessor/comando";
-import { lerAssessorNasSettings } from "@/lib/assessor/config";
+import { aplicarAlertaNoContato, mesmoTelefone } from "@/lib/assessor/comando";
+import { blocoAssessor, lerAssessorNasSettings } from "@/lib/assessor/config";
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   const alvos = (data ?? []).filter((org) => {
     const cfg = lerAssessorNasSettings(org.settings);
-    return mesmoTelefone(cfg.phone, body.phone);
+    return cfg.contacts.some((c) => mesmoTelefone(c.phone, body.phone));
   });
   if (!alvos.length) {
     return fail("not_found", "Esse número não está cadastrado no CRM.", 404, { requestId });
@@ -65,11 +65,9 @@ export async function POST(req: NextRequest): Promise<Response> {
         : {};
     const atual = lerAssessorNasSettings(settings);
     const kind = body.kind ?? "lead";
-    settings.assessor = {
-      phone: atual.phone,
-      enabled: kind === "resposta" ? atual.enabled : body.enabled,
-      reply_enabled: kind === "resposta" ? body.enabled : atual.replyEnabled,
-    };
+    settings.assessor = blocoAssessor(
+      aplicarAlertaNoContato(atual.contacts, body.phone, kind, body.enabled),
+    );
     const { error: writeErr } = await admin
       .from("organizations")
       .update({ settings })

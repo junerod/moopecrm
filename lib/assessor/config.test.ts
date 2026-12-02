@@ -105,6 +105,11 @@ describe("Meu Assessor · aviso de cliente novo", () => {
       }),
     ).toEqual(["61911112222"]);
     expect(destinatariosDaResposta(lido.contacts)).toEqual(["11988887777"]);
+    expect(
+      destinatariosDaResposta(lido.contacts, { fluxoComercial: true }).map((p) =>
+        p.replace(/\D/g, ""),
+      ),
+    ).toEqual(["5531984246434", "5561996715985", "5519991853636", "11988887777"]);
   });
 
   it("no comercial da MOOPE avisa Tatiana e o DEV, e distingue a linha", () => {
@@ -116,7 +121,7 @@ describe("Meu Assessor · aviso de cliente novo", () => {
         phoneConfigurado: "",
         enabled: false,
       }).map((p) => p.replace(/\D/g, "")),
-    ).toEqual(["5531984246434", "5561996715985"]);
+    ).toEqual(["5531984246434", "5561996715985", "5519991853636"]);
     expect(
       destinatariosDoAviso({
         fluxoComercial: false,

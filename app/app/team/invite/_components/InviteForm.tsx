@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ROTULO_DO_PAPEL } from "@/lib/auth/types";
 import { ROLES, type Role } from "@/lib/schemas/team";
 
 interface ResultState {
@@ -69,7 +70,7 @@ export function InviteForm() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="role">Role</Label>
+          <Label htmlFor="role">O que essas pessoas podem fazer</Label>
           <Select value={role} onValueChange={(v) => setRole(v as Role)}>
             <SelectTrigger id="role">
               <SelectValue />
@@ -77,7 +78,7 @@ export function InviteForm() {
             <SelectContent>
               {ROLES.map((r) => (
                 <SelectItem key={r} value={r}>
-                  {r}
+                  {ROTULO_DO_PAPEL[r]}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -3,6 +3,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { chamarAssessor } from "./cliente";
 import { avisarPeloWhatsappDoCrm } from "./aviso-waha";
+import { telefonesQueFaltaram } from "./fanout";
 import {
   destinatariosDaQueda,
   destinatariosDaResposta,
@@ -111,15 +112,9 @@ export async function avisarAssessorSeClienteNovo(
       preview: (entrada.texto || "").slice(0, 180),
       organization: org?.display_name || "CRM",
       conversation_id: entrada.conversationId,
-    }, 20000);
-    const semJanela = new Set<string>();
-    for (const r of sent.results || []) {
-      if (!r.ok) semJanela.add(r.phone);
-    }
-    if (!sent.ok && semJanela.size === 0) {
-      for (const p of phones) semJanela.add(p);
-    }
-    if (semJanela.size) {
+    }, 45000);
+    const semJanela = telefonesQueFaltaram(sent, phones);
+    if (semJanela.length) {
       const texto = [
         "🔔 *Cliente novo no MOOPE CRM*",
         lineLabel ? `📥 Entrou pelo *${lineLabel}*` : null,
@@ -132,7 +127,7 @@ export async function avisarAssessorSeClienteNovo(
       ]
         .filter((l): l is string => Boolean(l))
         .join("\n");
-      await avisarPeloWhatsappDoCrm(admin, [...semJanela], texto);
+      await avisarPeloWhatsappDoCrm(admin, semJanela, texto);
     }
     if (!sent.ok) {
       logger.warn("assessor: aviso de cliente novo não saiu", {
@@ -191,7 +186,9 @@ export async function avisarAssessorSeLeadRespondeu(
       .eq("id", entrada.organizationId)
       .maybeSingle();
     const cfg = lerAssessorNasSettings(org?.settings);
-    const phones = destinatariosDaResposta(cfg.contacts);
+    const emails = await emailsDaOrganizacao(admin, entrada.organizationId);
+    const fluxoComercial = ehFluxoComercialMoope(emails);
+    const phones = destinatariosDaResposta(cfg.contacts, { fluxoComercial });
     if (!phones.length) return;
     if (!deveAvisarResposta({
       replyEnabled: true,
@@ -221,15 +218,9 @@ export async function avisarAssessorSeLeadRespondeu(
       organization: org?.display_name || "CRM",
       conversation_id: entrada.conversationId,
       event_id: entrada.messageId,
-    }, 20000);
-    const falhou = new Set<string>();
-    for (const r of sent.results || []) {
-      if (!r.ok) falhou.add(r.phone);
-    }
-    if (!sent.ok && falhou.size === 0) {
-      for (const p of phones) falhou.add(p);
-    }
-    if (falhou.size) {
+    }, 45000);
+    const falhou = telefonesQueFaltaram(sent, phones);
+    if (falhou.length) {
       const texto = [
         "💬 *Lead respondeu no CRM*",
         `👤 *${nomeCliente}*${foneCliente ? ` · ${foneCliente}` : ""}`,
@@ -238,11 +229,11 @@ export async function avisarAssessorSeLeadRespondeu(
           : "💬 Mandou outra mensagem.",
         "Entre no CRM e responda por lá.",
       ].join("\n");
-      await avisarPeloWhatsappDoCrm(admin, [...falhou], texto);
+      await avisarPeloWhatsappDoCrm(admin, falhou, texto);
       logger.warn("assessor: aviso de resposta não saiu pelo Assessor", {
         organization_id: entrada.organizationId,
         error: sent.error,
-        phones: falhou.size,
+        phones: falhou.length,
       });
     }
   } catch (err) {
@@ -309,18 +300,12 @@ export async function avisarAssessorWhatsappCaiu(
       notice: "whatsapp_down",
       phones,
       organization,
-      preview: texto.slice(0, 180),
+      preview: texto.slice(0, 800),
       event_id: `${entrada.organizationId}:${entrada.episodio}:${entrada.apelido}`,
-    }, 20000);
-    const falhou = new Set<string>();
-    for (const r of sent.results || []) {
-      if (!r.ok) falhou.add(r.phone);
-    }
-    if (!sent.ok && falhou.size === 0) {
-      for (const p of phones) falhou.add(p);
-    }
-    if (falhou.size) {
-      await avisarPeloWhatsappDoCrm(admin, [...falhou], texto);
+    }, 45000);
+    const falhou = telefonesQueFaltaram(sent, phones);
+    if (falhou.length) {
+      await avisarPeloWhatsappDoCrm(admin, falhou, texto);
     }
     if (!sent.ok) {
       logger.warn("assessor: aviso de WhatsApp caído não saiu", {

@@ -53,6 +53,7 @@ export const TOM_DA_NAV: Record<string, TomDs> = {
   "/app/ai": "violet",
   "/app/connections": "teal",
   "/app/integrations/moope": "blue",
+  "/app/integrations/assessor": "green",
   "/app/settings/business": "teal",
   "/app/settings": "blue",
   "/app/manual": "amber",

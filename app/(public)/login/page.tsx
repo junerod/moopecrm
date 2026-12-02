@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { LoginForm } from "@/components/auth/LoginForm";
 import { branding } from "@/lib/branding";
+import { verifyInviteToken } from "@/lib/auth/invite-token";
+import { tokenDeConviteNoNext } from "@/lib/auth/token-de-convite-no-next";
 
 export const metadata = { title: "Entrar" };
 
@@ -11,6 +13,11 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; reset?: string; error?: string }>;
 }) {
   const { next, reset, error } = await searchParams;
+  const tokenConvite = tokenDeConviteNoNext(next);
+  const convite = tokenConvite ? verifyInviteToken(tokenConvite) : null;
+  const signupHref = tokenConvite
+    ? `/signup?invite=${encodeURIComponent(tokenConvite)}`
+    : "/signup";
   return (
     <div className="space-y-6">
       <div className="space-y-1.5 text-center">
@@ -70,7 +77,17 @@ export default async function LoginPage({
           Tente entrar novamente em instantes.
         </div>
       )}
-      <LoginForm next={next} />
+      {convite ? (
+        <div
+          className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm"
+          role="status"
+        >
+          Você foi convidado para entrar com <strong>{convite.email}</strong>. Se ainda
+          não criou senha, use Criar conta — o login só abre depois. O time não tem
+          limite de pessoas.
+        </div>
+      ) : null}
+      <LoginForm next={next} emailInicial={convite?.email} veioDeConvite={Boolean(convite)} />
       <div className="space-y-2 text-center text-sm">
         <p>
           <Link
@@ -81,9 +98,9 @@ export default async function LoginPage({
           </Link>
         </p>
         <p className="text-muted-foreground">
-          Não tem conta?{" "}
+          {convite ? "Ainda não criei senha? " : "Não tem conta? "}
           <Link
-            href="/signup"
+            href={signupHref}
             className="font-medium text-foreground underline underline-offset-4"
           >
             Criar conta

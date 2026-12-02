@@ -267,6 +267,17 @@ export async function POST(req: NextRequest): Promise<Response> {
     } catch {
       /* rollback best-effort */
     }
+    // Mesma tradução da rota JSON: 23505 saía como 500 "Erro ao registrar
+    // fonte de conhecimento." — o segundo PDF batia no unique antigo
+    // (uma policy por agente) e a tela mentia erro interno.
+    if (ksErr.code === "23505") {
+      return fail(
+        "knowledge_source_type_in_use",
+        "Já existe um documento ativo para este agente. Arquive o anterior para enviar outro.",
+        409,
+        { requestId },
+      );
+    }
     logger.error("knowledge.upload.insert", { request_id: requestId, erro: ksErr.message });
     return fail("internal_error", "Erro ao registrar fonte de conhecimento.", 500, { requestId });
   }

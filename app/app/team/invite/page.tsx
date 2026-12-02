@@ -18,7 +18,9 @@ export default async function TeamInvitePage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Convidar membros</h1>
         <p className="text-sm text-muted-foreground">
-          Cole até 20 emails (um por linha) e escolha a role compartilhada.
+          O time não tem teto de pessoas. Neste envio cabem até 20 e-mails; mande de novo
+          se precisar de mais. Quem receber o link cria a senha nele — login vazio não
+          entra.
         </p>
       </header>
       <InviteForm />

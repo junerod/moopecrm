@@ -11,7 +11,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signInWithPassword } from "@/app/actions/auth/signInWithPassword";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({
+  next,
+  emailInicial,
+  veioDeConvite,
+}: {
+  next?: string;
+  emailInicial?: string;
+  veioDeConvite?: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -22,7 +30,7 @@ export function LoginForm({ next }: { next?: string }) {
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { email: emailInicial ?? "", password: "" },
   });
 
   const onSubmit = (values: LoginInput) => {
@@ -44,7 +52,11 @@ export function LoginForm({ next }: { next?: string }) {
         return;
       }
       if (res.error === "invalid_credentials") {
-        setServerError("Email ou senha incorretos.");
+        setServerError(
+          veioDeConvite
+            ? "Ainda não há senha neste e-mail. Use Criar conta no convite — não é limite de membros."
+            : "Email ou senha incorretos.",
+        );
       } else if (res.error === "rate_limited") {
         setServerError("Muitas tentativas. Aguarde alguns minutos.");
       } else if (res.error === "validation_error") {

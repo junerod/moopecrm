@@ -47,7 +47,10 @@
 
     { "id": "inbox", "lane": "fora", "col": 4, "type": "frontend", "label": "agent_inbox_items", "sublabel": "demanda sem dono não mora no Kanban" },
     { "id": "inicio-mov", "lane": "humano", "col": 6, "type": "frontend", "label": "Início · alterações do funil", "sublabel": "lê stage_changed, não grava outro rastro" },
-    { "id": "sino-funil", "lane": "humano", "col": 6, "type": "frontend", "label": "Sino · Funil", "sublabel": "separado da Central de avisos" }
+    { "id": "sino-funil", "lane": "humano", "col": 6, "type": "frontend", "label": "Sino · Funil", "sublabel": "separado da Central de avisos" },
+    { "id": "assessor-frases", "lane": "fora", "col": 0, "type": "service", "label": "fraseConsultaCrm", "sublabel": "classifica o texto do Zap" },
+    { "id": "assessor-consulta", "lane": "fora", "col": 1, "type": "api", "label": "POST /assessor/consulta", "sublabel": "enum ou text · org pelo telefone" },
+    { "id": "assessor-painel", "lane": "humano", "col": 0, "type": "frontend", "label": "Painel do Meu Assessor", "sublabel": "KPIs + funil + alerta de queda" }
   ],
   "edges": [
     { "id": "e1", "from": "ritual", "to": "leadstate", "label": "escreve estágio e next_action" },
@@ -97,7 +100,11 @@
     { "id": "e45", "from": "atividades", "to": "inicio-mov", "label": "stage_changed das últimas 48h" },
     { "id": "e46", "from": "atividades", "to": "sino-funil", "label": "a mesma lista, sem agent_inbox_items" },
     { "id": "e47", "from": "inicio-mov", "to": "dossie", "label": "clique abre o negócio" },
-    { "id": "e48", "from": "sino-funil", "to": "inicio-mov", "label": "ver na Início" }
+    { "id": "e48", "from": "sino-funil", "to": "inicio-mov", "label": "ver na Início" },
+    { "id": "e49", "from": "assessor-frases", "to": "assessor-consulta", "label": "resumo, novos, iniciados, funil" },
+    { "id": "e50", "from": "leads", "to": "assessor-consulta", "label": "conta e lista no recorte, org explícita" },
+    { "id": "e51", "from": "assessor-consulta", "to": "assessor-painel", "label": "board com kpis, bars, alerts" },
+    { "id": "e52", "from": "assessor-frases", "to": "assessor-painel", "label": "a tela lista o que pedir no Zap" }
   ],
   "cards": [
     {

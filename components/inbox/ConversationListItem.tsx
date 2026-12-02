@@ -16,6 +16,7 @@ import { metaDaLinha } from "@/lib/inbox/meta-da-linha";
 import { especieDoProvider, rotuloDaEspecie } from "@/lib/channels/especie";
 import { classeFundoDaLinha } from "@/lib/inbox/fundo-da-linha";
 import { SeloDaPessoa } from "./SeloDaPessoa";
+import { TextoWhatsapp } from "./TextoWhatsapp";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -112,8 +113,8 @@ export function ConversationListItem({
   }
   const visibleTags = tags.slice(0, 3);
   const overflow = tags.length - visibleTags.length;
-  const preview = conversation.last_message_preview?.trim() || "Sem mensagens";
-  const truncated = preview.length > 72 ? `${preview.slice(0, 72)}…` : preview;
+  const cru = conversation.last_message_preview?.trim() ?? "";
+  const truncated = cru.length > 72 ? `${cru.slice(0, 72)}…` : cru;
   const time = relativeTime(conversation.last_message_at);
   const unread = conversation.unread_count_for_assignee ?? 0;
   const dot = STATUS_DOT[conversation.status] ?? STATUS_DOT.open;
@@ -227,7 +228,7 @@ export function ConversationListItem({
 
         <p className="mt-0.5 truncate text-[13px] leading-snug text-muted-foreground">
           {isAi ? <Robot size={12} weight="duotone" className="mr-1 inline" aria-hidden /> : null}
-          {truncated}
+          {truncated ? <TextoWhatsapp texto={truncated} inline /> : "Sem mensagens"}
         </p>
 
         {meta ? (

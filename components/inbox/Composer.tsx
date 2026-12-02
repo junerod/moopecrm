@@ -17,7 +17,10 @@ import { ContactPickerDialog } from "@/components/inbox/composer/ContactPickerDi
 import { AudioRecorder } from "@/components/inbox/composer/AudioRecorder";
 import { DraftReplyButton } from "@/components/inbox/composer/DraftReplyButton";
 import { SalvarRespostaRapidaDialog } from "@/components/inbox/composer/SalvarRespostaRapidaDialog";
+import { BarraDeFormatacao } from "@/components/inbox/composer/BarraDeFormatacao";
 import { EmojiButton } from "@/components/inbox/composer/EmojiButton";
+import { TextoWhatsapp } from "@/components/inbox/TextoWhatsapp";
+import { aplicarMarcador, type Marcador } from "@/lib/messaging/formato-whatsapp";
 import {
   deveReabrirMenuSlash,
   resolveSlash,
@@ -230,7 +233,31 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     setPendingFile(imagem);
   }
 
+  function aplicarNoCampo(marcador: Marcador) {
+    const ta = taRef.current;
+    const inicio = ta?.selectionStart ?? text.length;
+    const fim = ta?.selectionEnd ?? text.length;
+    const resultado = aplicarMarcador(text, inicio, fim, marcador);
+    setText(resultado.texto);
+    requestAnimationFrame(() => {
+      const el = taRef.current;
+      if (!el) return;
+      el.focus();
+      el.selectionStart = resultado.inicio;
+      el.selectionEnd = resultado.fim;
+      autoresize();
+    });
+  }
+
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+      const tecla = e.key.toLowerCase();
+      if (tecla === "b" || tecla === "i") {
+        e.preventDefault();
+        aplicarNoCampo(tecla === "b" ? "*" : "_");
+        return;
+      }
+    }
     if (e.key === "Escape" && menuOpen) {
       setMenuDismissed(true);
       setQuickOpen(false);
@@ -334,6 +361,14 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           </div>
         )}
         <div className="flex flex-col gap-1.5">
+          {mode === "reply" && text.trim() ? (
+            <div
+              data-testid="inbox-previa-whatsapp"
+              className="rounded-md bg-muted/50 px-2 py-1 text-sm text-foreground"
+            >
+              <TextoWhatsapp texto={text} />
+            </div>
+          ) : null}
           <div className="flex items-end gap-2">
             <textarea
               ref={taRef}
@@ -429,6 +464,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                 <span className="hidden sm:inline">Respostas rápidas</span>
               </button>
             )}
+            <BarraDeFormatacao
+              disabled={mode === "note" ? isDisabled : respostaBarrada}
+              onAplicar={aplicarNoCampo}
+            />
             <EmojiButton
               disabled={isDisabled}
               onPick={(emoji) => {

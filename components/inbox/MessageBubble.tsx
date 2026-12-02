@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { Message } from "@/lib/types/messaging";
 import { CitationButton } from "@/components/ai/CitationButton";
 import { MediaRenderer } from "@/components/inbox/media/MediaRenderer";
+import { TextoWhatsapp } from "@/components/inbox/TextoWhatsapp";
 import { ContactCard } from "@/components/inbox/media/ContactCard";
 import {
   extractCitations,
@@ -148,7 +149,9 @@ export function MessageBubble({ message, debugCitations, onResponder, citada }: 
             <div className={cn("line-clamp-2 opacity-70", citada.revoked_at && "italic")}>
               {citada.revoked_at
                 ? "Esta mensagem foi apagada"
-                : citada.body?.trim() || "(sem texto)"}
+                : citada.body?.trim()
+                  ? <TextoWhatsapp texto={citada.body} inline />
+                  : "(sem texto)"}
             </div>
           </div>
         )}
@@ -182,9 +185,7 @@ export function MessageBubble({ message, debugCitations, onResponder, citada }: 
               </div>
             )}
 
-            {message.body && !isContact && (
-              <p className="whitespace-pre-wrap break-words leading-snug">{message.body}</p>
-            )}
+            {message.body && !isContact && <TextoWhatsapp texto={message.body} />}
           </>
         )}
 

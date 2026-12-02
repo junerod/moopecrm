@@ -187,7 +187,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     numero: 4,
     titulo: "Como mandar e receber mensagem",
     resumo: "Inbox, assumir a conversa, respostas prontas e anexo.",
-    palavras: ["inbox", "enviar", "composer", "assumir", "anexo", "áudio", "template"],
+    palavras: ["inbox", "enviar", "composer", "assumir", "anexo", "áudio", "template", "negrito", "emoji"],
     blocos: [
       {
         tipo: "passos",
@@ -195,6 +195,7 @@ export const CAPITULOS: readonly Capitulo[] = [
           "Atendimento › Caixa de entrada.",
           "À esquerda, a lista. Clique numa conversa.",
           "Embaixo, o campo de texto. Escreva e aperte Enter, ou o botão Enviar.",
+          "Negrito, itálico, tachado e monoespaçado ficam na barra do campo. A conversa mostra o texto como o cliente vê no WhatsApp. O rosto abre o emoji.",
           "Atalho A, ou o botão Assumir: você fica com a conversa e o automático cala a boca.",
           "Uma barra no começo da linha abre Respostas rápidas.",
           "O + anexa foto, vídeo, documento ou contato. Dá para gravar áudio.",

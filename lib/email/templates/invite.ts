@@ -70,6 +70,7 @@ export function buildInviteEmail(opts: InviteEmailOptions): {
     <p style="margin:0 0 16px;font-size:15px;line-height:1.5">
       ${escapeHtml(opts.inviterName)} convidou você como
       <strong>${escapeHtml(opts.role)}</strong> no ${escapeHtml(marca)}.
+      No link, crie a senha se ainda não tiver — o login só abre depois.
     </p>
     <p style="margin:24px 0">
       <a href="${opts.acceptUrl}" style="display:inline-block;padding:12px 24px;background:${opts.marca.accent};color:${opts.marca.accentFg};border-radius:6px;text-decoration:none;font-weight:600">
@@ -89,6 +90,7 @@ export function buildInviteEmail(opts: InviteEmailOptions): {
 
   const text = [
     `Você foi convidado para a ${opts.orgName} como ${opts.role} no ${marca}.`,
+    "No link, crie a senha se ainda não tiver — o login só abre depois.",
     "",
     `Aceitar: ${opts.acceptUrl}`,
     "",

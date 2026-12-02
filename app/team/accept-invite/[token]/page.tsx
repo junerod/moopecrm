@@ -12,8 +12,13 @@ import Link from "next/link";
 
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
+import { ROTULO_DO_PAPEL, type Role } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { acceptInviteAction } from "@/app/actions/team/acceptInvite";
+
+function rotuloDoConvite(role: string): string {
+  return role in ROTULO_DO_PAPEL ? ROTULO_DO_PAPEL[role as Role] : role;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -63,26 +68,31 @@ export default async function AcceptInvitePage({ params }: PageProps) {
       <Shell>
         <h1 className="text-xl font-semibold">Você foi convidado</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Para aceitar o convite como <strong>{payload.role}</strong>, faça login com o email{" "}
-          <strong>{payload.email}</strong>.
+          Para entrar como <strong>{rotuloDoConvite(payload.role)}</strong> com o email{" "}
+          <strong>{payload.email}</strong>, crie a senha agora. Login só funciona depois
+          dessa senha — o time não tem teto de pessoas.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Link
-            href={`/login?next=${next}`}
-            className="inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-          >
-            Fazer login
-          </Link>
           {/*
-            O caminho que faltava. Quem é convidado e ainda NÃO tem conta só
-            tinha "Fazer login" — então criava conta pelo caminho comum, e o
-            provisionamento, sem achar vínculo, abria uma empresa e o tornava
-            admin dela. O token viaja no link para que a conta nova já nasça
-            amarrada a este convite.
+            Quem é convidado e ainda NÃO tem conta. Era o link miúdo: a pessoa
+            clicava em "Fazer login", não tinha senha e achava que o convite
+            tinha estourado um limite.
           */}
           <Link
             href={`/signup?invite=${encodeURIComponent(token)}`}
+            className="inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Criar senha e entrar
+          </Link>
+          <Link
+            href={`/login?next=${next}`}
             className="text-sm underline underline-offset-4"
+          >
+            Já tenho senha — fazer login
+          </Link>
+          <Link
+            href={`/signup?invite=${encodeURIComponent(token)}`}
+            className="sr-only"
           >
             Ainda não tenho conta
           </Link>
@@ -121,7 +131,7 @@ export default async function AcceptInvitePage({ params }: PageProps) {
     <Shell>
       <h1 className="text-xl font-semibold">Aceitar convite</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Você foi convidado para entrar como <strong>{payload.role}</strong>. Confirme abaixo para
+        Você foi convidado para entrar como <strong>{rotuloDoConvite(payload.role)}</strong>. Confirme abaixo para
         ativar seu acesso.
       </p>
       <form action={accept} className="mt-4">

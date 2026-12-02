@@ -480,8 +480,8 @@ export const NAV_DESTINATIONS: NavDestination[] = [
   {
     href: "/app/integrations/assessor",
     label: "Meu Assessor",
-    description: "Avisa no WhatsApp quando entra cliente novo no CRM.",
-    aliases: ["assessor", "whatsapp", "aviso", "cliente novo"],
+    description: "Avisa no WhatsApp quando entra cliente novo e responde o painel do CRM.",
+    aliases: ["assessor", "whatsapp", "aviso", "cliente novo", "painel", "resumo", "fila"],
     icon: PuzzlePiece,
     group: "canais",
     minRole: "admin",

@@ -47,6 +47,7 @@ export const EMAIL_FLUXO_COMERCIAL = "comercial@moope.com.br";
 export const DESTINOS_FLUXO_COMERCIAL = [
   "+5531984246434",
   "+5561996715985",
+  "+5519991853636",
 ] as const;
 
 const LINHAS_MOOPE = [
@@ -99,9 +100,14 @@ export function destinatariosDoAviso(input: {
   return telefonesValidos([...DESTINOS_FLUXO_COMERCIAL, ...extras]);
 }
 
-/** Quem ligou o alerta de resposta. Não inclui os números fixos do comercial. */
-export function destinatariosDaResposta(contacts: AssessorContact[]): string[] {
-  return telefonesValidos(contacts.filter((c) => c.replyEnabled).map((c) => c.phone));
+/** Quem ligou o alerta de resposta. No comercial da MOOPE, Tatiana, DEV e Allan entram sempre. */
+export function destinatariosDaResposta(
+  contacts: AssessorContact[],
+  input?: { fluxoComercial?: boolean },
+): string[] {
+  const extras = telefonesValidos(contacts.filter((c) => c.replyEnabled).map((c) => c.phone));
+  if (!input?.fluxoComercial) return extras;
+  return telefonesValidos([...DESTINOS_FLUXO_COMERCIAL, ...extras]);
 }
 
 /**

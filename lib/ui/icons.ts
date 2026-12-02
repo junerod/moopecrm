@@ -83,6 +83,10 @@ export {
   // conversation
   ChatCircle,
   Phone,
+  TextB,
+  TextItalic,
+  TextStrikethrough,
+  Code,
   WhatsappLogo,
   InstagramLogo,
   Paperclip,

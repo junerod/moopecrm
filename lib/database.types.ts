@@ -4282,6 +4282,7 @@ export type Database = {
           id: string
           name: string
           organization_id: string
+          purpose: string
           status: string
           trigger_config: Json
           updated_at: string
@@ -4294,6 +4295,7 @@ export type Database = {
           id?: string
           name: string
           organization_id: string
+          purpose?: string
           status?: string
           trigger_config?: Json
           updated_at?: string
@@ -4306,6 +4308,7 @@ export type Database = {
           id?: string
           name?: string
           organization_id?: string
+          purpose?: string
           status?: string
           trigger_config?: Json
           updated_at?: string

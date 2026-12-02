@@ -137,6 +137,8 @@ describe("carro citado vai no parâmetro q", () => {
           valor_diario: 150,
           valor_semanal: null,
           valor_mensal: null,
+          lugares: null,
+          volta_em: null,
           status: "DISPONIVEL",
           propulsao: null,
           eletrico: false,
