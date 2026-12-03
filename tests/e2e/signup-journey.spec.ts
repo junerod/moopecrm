@@ -1,57 +1,19 @@
 /**
- * E2E — jornada completa de criação de conta (usuário real, browser real):
- *
- * 1. /login → clica "Criar conta"
- * 2. preenche o formulário de signup e envia
- * 3. abre o e-mail de confirmação (Mailpit) e clica no link
- * 4. cai autenticado no onboarding (tenant provisionado)
- * 5. sai e entra de novo com as credenciais criadas
- *
- * Pré-requisitos: Supabase local com Mailpit + app `next start` (ver README
- * da suíte / playwright.config.ts).
+ * Cadastro aberto não existe. Quem não tem conta cai na página comercial.
+ * Conta nova nasce só por convite do administrador (coberto em invite-lifecycle).
  */
 import { test, expect } from "@playwright/test";
 
-import { waitForEmail, extractAuthConfirmLink, uniqueEmail } from "./helpers/auth";
-
-test("criar conta: signup → e-mail de confirmação → onboarding → re-login", async ({
-  page,
-  context,
-  baseURL,
-}) => {
-  test.setTimeout(120_000);
-  const email = uniqueEmail("signup");
-  const password = "SenhaForte!123";
-
-  // 1. Login → botão "Criar conta"
+test("sem conta: login leva à página comercial e /signup não abre cadastro", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("link", { name: "Criar conta" }).click();
-  await expect(page).toHaveURL(/\/signup$/);
+  await expect(page.getByRole("link", { name: "Criar conta" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Não tem conta?" }).click();
+  await expect(page).toHaveURL(/\/comercial$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Cliente novo no WhatsApp");
+  await expect(page.getByRole("link", { name: "Falar no WhatsApp" }).first()).toBeVisible();
+  await expect(page.getByText("comercial@moope.com.br").first()).toBeVisible();
 
-  // 2. Formulário de signup
-  await page.getByLabel("Nome da empresa").fill("Loja E2E Signup");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Senha", { exact: true }).fill(password);
-  await page.getByLabel("Confirmar senha").fill(password);
-  await page.getByRole("button", { name: "Criar conta" }).click();
-  await expect(page.getByText("Confirme seu e-mail")).toBeVisible();
-
-  // 3. Abre o e-mail real no Mailpit e segue o link
-  const html = await waitForEmail(email, "Confirme seu e-mail");
-  const link = extractAuthConfirmLink(html, baseURL!);
-  await page.goto(link);
-
-  // 4. Autenticado no onboarding — tenant provisionado
-  await expect(page).toHaveURL(/\/onboarding\/welcome/);
-  await expect(page.getByText(/Boas-vindas ao /)).toBeVisible();
-  await expect(page.getByText("Loja E2E Signup")).toBeVisible();
-
-  // 5. Sai (limpa sessão) e entra de novo com as credenciais criadas
-  await context.clearCookies();
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await page.waitForURL(/\/(app|onboarding)\//, { timeout: 30_000 });
-  await expect(page).not.toHaveURL(/\/login/);
+  await page.goto("/signup");
+  await expect(page).toHaveURL(/\/comercial$/);
+  await expect(page.getByRole("button", { name: "Criar conta" })).toHaveCount(0);
 });

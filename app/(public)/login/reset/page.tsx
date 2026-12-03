@@ -17,7 +17,7 @@ export default async function ResetPasswordPage({
         </h1>
         <p className="text-sm text-muted-foreground">
           {inicial
-            ? "A senha 12345678 vale só para o primeiro acesso. Escolha outra com pelo menos 8 caracteres."
+            ? "Essa senha vale só para o primeiro acesso. Escolha outra com pelo menos 8 caracteres."
             : "Escolha uma nova senha para sua conta"}
         </p>
       </div>

@@ -1,20 +1,19 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { SignupForm } from "@/components/auth/SignupForm";
-import { branding } from "@/lib/branding";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 
 export const metadata = { title: "Criar conta" };
 
 /**
- * Aceita `?invite=<token>`: é o caminho de quem foi convidado e ainda não tem
- * conta. Sem isso, essa pessoa criava uma conta comum, e o provisionamento —
- * sem encontrar vínculo nenhum — abria uma organização e a tornava admin dela.
+ * Só existe para quem foi convidado. Sem `?invite=` a página vai para
+ * `/comercial` — não há cadastro aberto nem plano gratuito.
  *
  * O token só é lido aqui para MONTAR a tela (esconder o nome da empresa, travar
  * o e-mail). Quem decide o que ele vale é o servidor: com convite válido a
  * conta já nasce confirmada e vai ao aceite — o clique no convite já prova o
- * e-mail. Sem convite, o GoTrue ainda manda o e-mail de confirmação.
+ * e-mail.
  */
 export default async function SignupPage({
   searchParams,
@@ -22,9 +21,10 @@ export default async function SignupPage({
   searchParams: Promise<{ invite?: string }>;
 }) {
   const { invite } = await searchParams;
-  const payload = invite ? verifyInviteToken(invite) : null;
-  const convite = invite && payload ? { token: invite, email: payload.email } : undefined;
-  const conviteExpirado = Boolean(invite) && !payload;
+  if (!invite) redirect("/comercial");
+
+  const payload = verifyInviteToken(invite);
+  const convite = payload ? { token: invite, email: payload.email } : undefined;
 
   return (
     <div className="space-y-6">
@@ -33,21 +33,21 @@ export default async function SignupPage({
         <p className="text-sm text-muted-foreground">
           {convite
             ? "Crie sua senha para entrar na empresa que te convidou"
-            : `Comece a usar o ${branding().name} em minutos`}
+            : "Este convite não abre mais uma conta"}
         </p>
       </div>
 
-      {conviteExpirado && (
+      {!convite && (
         <p
           role="alert"
           className="rounded-md border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-950/20"
         >
-          Esse convite expirou ou não é mais válido. Peça um novo a quem te convidou — criar uma
-          conta agora abriria uma empresa nova, e não é isso que você quer.
+          Esse convite expirou ou não é mais válido. Peça um novo a quem te convidou. Não há
+          cadastro aberto por aqui.
         </p>
       )}
 
-      <SignupForm convite={convite} />
+      {convite ? <SignupForm convite={convite} /> : null}
 
       <p className="text-center text-sm text-muted-foreground">
         Já tem conta?{" "}

@@ -14,32 +14,30 @@ import {
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { criarOuConfirmarContaConvidada } from "@/lib/auth/criar-conta-convidada";
 import { audit, hashEmail } from "@/lib/audit";
-import { enviarLinkDeAcesso } from "@/lib/auth/correio-de-acesso";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
-import { env } from "@/lib/env";
 
 export type SignUpResult =
   | { ok: true }
   | {
       ok: false;
-      error: "validation_error" | "rate_limited" | "signup_failed" | "account_exists";
+      error:
+        | "validation_error"
+        | "rate_limited"
+        | "signup_failed"
+        | "account_exists"
+        | "signup_closed";
       details?: Record<string, unknown>;
     };
 
 /**
- * Signup self-service: cria o usuário no GoTrue e dispara o e-mail de
- * confirmação. O tenant só é provisionado quando o link é confirmado em
- * /auth/confirm (evita orgs órfãs de cadastros nunca confirmados).
+ * Conta nova só nasce por CONVITE. Quem administra a empresa convida; a pessoa
+ * cria a senha aqui. Não há cadastro aberto e não há plano gratuito: sem token
+ * válido a action recusa e não fala com o GoTrue.
  *
  * Convite: o clique no e-mail do convite já prova o endereço. Esse caminho
  * NÃO manda o segundo e-mail do GoTrue — cria (ou confirma) a conta com
  * `email_confirm: true` e entra direto no aceite. Sem isso, instalação sem
  * correio do Auth deixa a pessoa presa em "Confirme seu e-mail".
- *
- * Anti-enumeração no caminho SEM convite: e-mail já cadastrado recebe a MESMA
- * resposta de sucesso — o GoTrue devolve um usuário ofuscado (identities
- * vazio) sem erro, e nós não diferenciamos. Rate limit de envio de e-mail é
- * do próprio GoTrue.
  */
 export async function signUp(
   input: SignupInput | SignupComConviteInput,
@@ -65,13 +63,11 @@ export async function signUp(
   }
 
   const hdrs = await headers();
-  const origin = hdrs.get("origin") ?? env.NEXT_PUBLIC_APP_URL;
   const requestId = hdrs.get("x-request-id");
   const ip = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const userAgent = hdrs.get("user-agent") ?? null;
 
-  // Criar conta é fluxo raro por pessoa: teto baixo por IP evita fábrica de
-  // organizações (cada signup provisiona tenant). Issue #64.
+  // Criar senha de convite é raro por pessoa: teto baixo por IP. Issue #64.
   if (await authRateLimited("signup", null, AUTH_LIMITS.signup)) {
     return { ok: false, error: "rate_limited" };
   }
@@ -102,56 +98,17 @@ export async function signUp(
     });
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: {
-      // Ver comentário equivalente em requestPasswordReset.ts: ?type=signup
-      // sobrevive ao redirect do GoTrue e é o que distingue este fluxo do de
-      // recovery quando a verificação chega via `code` (PKCE), não `token_hash`.
-      emailRedirectTo: `${origin}/auth/confirm?type=signup`,
-      data: { org_name: (parsed.data as SignupInput).org_name },
-    },
-  });
-
-  if (error) {
-    if (error.status === 429) return { ok: false, error: "rate_limited" };
-    await audit({
-      action: "auth.signup_failed",
-      metadata: {
-        email_hash: hashEmail(parsed.data.email),
-        reason: error.message,
-      },
-      requestId,
-      ip,
-      userAgent,
-    });
-    return { ok: false, error: "signup_failed" };
-  }
-
   await audit({
-    action: "auth.signup_requested",
-    actorUserId: data.user?.id ?? null,
-    metadata: { email_hash: hashEmail(parsed.data.email) },
+    action: "auth.signup_failed",
+    metadata: {
+      email_hash: hashEmail(parsed.data.email),
+      reason: "signup_closed",
+    },
     requestId,
     ip,
     userAgent,
   });
-
-  // O GoTrue desta instalação manda o link para o coletor local, num endereço
-  // que o Gmail não abre. O correio do app manda o mesmo token no domínio
-  // público. Se o correio não estiver configurado, o cadastro continua —
-  // a pessoa não fica com uma mensagem de erro no lugar do "confirme o e-mail".
-  if (!data.session) {
-    try {
-      await enviarLinkDeAcesso(parsed.data.email, "signup");
-    } catch {
-      // falha de correio não desfaz a conta
-    }
-  }
-
-  return { ok: true };
+  return { ok: false, error: "signup_closed" };
 }
 
 async function entrarPorConvite(args: {

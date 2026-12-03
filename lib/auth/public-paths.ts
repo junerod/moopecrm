@@ -6,6 +6,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   /^\/$/,
   /^\/login(\/.*)?$/,
   /^\/signup$/,
+  // Página comercial. Quem não tem conta não se cadastra: a conta nasce com o
+  // administrador. O link "Não tem conta?" do login aponta para cá.
+  /^\/comercial$/,
   /^\/auth\/confirm$/,
   /^\/403$/,
   /^\/admin\/forbidden$/,

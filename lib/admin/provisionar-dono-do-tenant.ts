@@ -1,8 +1,9 @@
 /**
  * Cria (ou reusa) o dono de um tenant e manda o e-mail de entrada.
  *
- * Senha inicial só é gravada em usuário NOVO. Conta que já existia continua
- * com a senha dela — criar um tenant não pode resetar o login de outra empresa.
+ * Senha nova só entra em usuário que ainda não logou. Quem já entrou
+ * continua com a senha dele. Senha que a própria pessoa escolheu não
+ * pede troca no primeiro acesso e não vai no e-mail.
  */
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -85,10 +86,17 @@ export async function provisionarDonoDoTenant(
     orgName: string;
     email: string;
     senha?: string | null;
+    /**
+     * A própria pessoa escolheu esta senha (confirmação na locadora).
+     * Entra com ela. Não força troca e o e-mail não repete o segredo.
+     * Senha que um administrador digitou continua provisória.
+     */
+    senhaEscolhida?: boolean;
   },
 ): Promise<DonoProvisionado> {
   const email = args.email.trim().toLowerCase();
   const senhaNova = args.senha?.trim() ?? "";
+  const senhaEscolhida = args.senhaEscolhida === true && senhaNova.length >= 8;
   const jaTinha = await acharUsuarioPorEmail(admin, email);
 
   let userId: string;
@@ -105,10 +113,16 @@ export async function provisionarDonoDoTenant(
       const { error } = await admin.auth.admin.updateUserById(userId, {
         password: senhaNova,
         email_confirm: true,
-        app_metadata: { ...jaTinha.app_metadata, must_change_password: true },
+        app_metadata: { ...jaTinha.app_metadata, must_change_password: !senhaEscolhida },
       });
       if (error) throw new Error(`liberar conta que nunca entrou: ${error.message}`);
       senhaDefinidaAqui = true;
+    } else if (senhaEscolhida && jaTinha.app_metadata.must_change_password === true) {
+      // Trava antiga: a senha que a pessoa escolheu tinha sido marcada como provisória.
+      const { error } = await admin.auth.admin.updateUserById(userId, {
+        app_metadata: { ...jaTinha.app_metadata, must_change_password: false },
+      });
+      if (error) throw new Error(`liberar senha escolhida: ${error.message}`);
     }
   } else {
     const senha = senhaNova.length >= 8 ? senhaNova : randomBytes(24).toString("base64url");
@@ -118,7 +132,7 @@ export async function provisionarDonoDoTenant(
       password: senha,
       email_confirm: true,
       user_metadata: { full_name: args.orgName },
-      app_metadata: senhaFoiDefinida ? { must_change_password: true } : {},
+      app_metadata: senhaFoiDefinida && !senhaEscolhida ? { must_change_password: true } : {},
     });
     if (error || !data.user) throw new Error(`criar dono: ${error?.message ?? "sem usuário"}`);
     userId = data.user.id;
@@ -137,12 +151,25 @@ export async function provisionarDonoDoTenant(
 
   await garantirMembroAdmin(admin, userId, args.orgId);
 
+  const mudouAcesso = criadoAgora || senhaDefinidaAqui || definirSenhaUrl !== null;
+  if (!mudouAcesso) {
+    return {
+      userId,
+      email,
+      criadoAgora,
+      senhaDefinidaAqui,
+      emailEnviado: false,
+      definirSenhaUrl: null,
+    };
+  }
+
   const marca = await marcaDaSaida(args.orgId);
   const loginUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/login`;
   const { subject, html, text } = buildBoasVindasDoTenant({
     orgName: args.orgName,
     loginUrl,
-    senha: senhaDefinidaAqui ? senhaNova : undefined,
+    senha: senhaDefinidaAqui && !senhaEscolhida ? senhaNova : undefined,
+    senhaEscolhida: senhaEscolhida && senhaDefinidaAqui,
     definirSenhaUrl: definirSenhaUrl ?? undefined,
     marca,
   });

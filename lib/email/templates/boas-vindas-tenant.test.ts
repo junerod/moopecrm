@@ -24,6 +24,20 @@ describe("boas-vindas do tenant", () => {
     expect(html).toContain("MOOPE CRM");
   });
 
+  it("senha escolhida pelo dono não aparece no e-mail", () => {
+    const { html, text } = buildBoasVindasDoTenant({
+      orgName: "Locadora Norte",
+      loginUrl: "https://crm.exemplo.com/login",
+      senha: "nao-pode-sair",
+      senhaEscolhida: true,
+      marca: MARCA,
+    });
+    expect(text).toContain("senha que você escolheu");
+    expect(text).not.toContain("nao-pode-sair");
+    expect(html).not.toContain("Senha inicial");
+    expect(html).toContain("Entrar");
+  });
+
   it("sem senha, o botão é criar senha — não entrar", () => {
     const { html, text } = buildBoasVindasDoTenant({
       orgName: "Escritório Sul",

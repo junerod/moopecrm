@@ -25,6 +25,7 @@ import {
 } from "@/lib/ai/rag/version";
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { logger } from "@/lib/logger";
+import { loadActiveProviderKey } from "@/lib/ai/credentials";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NuvemshopApiClient } from "@/lib/nuvemshop/api-client";
 
@@ -163,6 +164,7 @@ async function fetchNuvemshopProduct(
 async function handleProductSynced(
   row: EventRow,
   agentId: string,
+  apiKey?: string,
 ): Promise<ProcessResult> {
   const productId = String(row.payload["product_id"] ?? "");
   if (!productId) {
@@ -203,7 +205,7 @@ async function handleProductSynced(
 
     let embedding: number[];
     try {
-      const result = await embedText(content, { organizationId: row.organization_id });
+      const result = await embedText(content, { organizationId: row.organization_id, apiKey });
       embedding = result.embedding;
     } catch (err) {
       // If embedding fails mid-way, abort and fail the version.
@@ -483,6 +485,7 @@ async function handleKnowledgeSourceUpdated(
   row: EventRow,
   agentId: string,
   kbVersionAnterior: string | null,
+  apiKey?: string,
 ): Promise<ProcessResult> {
   const admin = createAdminClient();
   const forcarDownload = row.payload["triggered_by"] === "manual_reindex";
@@ -605,7 +608,7 @@ async function handleKnowledgeSourceUpdated(
       if (p.embedding && p.embedding.length > 0) {
         embedding = p.embedding;
       } else {
-        const r = await embedText(p.content, { organizationId: row.organization_id });
+        const r = await embedText(p.content, { organizationId: row.organization_id, apiKey });
         embedding = r.embedding;
       }
     } catch (err) {
@@ -698,8 +701,13 @@ export async function processRagIndexer(row: EventRow): Promise<HandlerResult> {
     );
   }
 
-  // Guard: embedding provider must be configured.
-  if (!isEmbeddingProviderConfigured()) {
+  // A instalação guarda a chave OpenAI na organização, não no ambiente.
+  // Sem este fallback o evento era "done" com zero trechos e a tela ficava
+  // em Indexando para sempre.
+  const apiKey = isEmbeddingProviderConfigured()
+    ? undefined
+    : (await loadActiveProviderKey(row.organization_id, "openai")) ?? undefined;
+  if (!isEmbeddingProviderConfigured() && !apiKey) {
     return { consumer_key: consumerKey, status: "skipped", detail: "openai_key_missing" };
   }
 
@@ -740,11 +748,11 @@ export async function processRagIndexer(row: EventRow): Promise<HandlerResult> {
 
     switch (row.event_type) {
       case "nuvemshop.product_synced":
-        result = await handleProductSynced(row, agentId);
+        result = await handleProductSynced(row, agentId, apiKey);
         break;
 
       case "knowledge_source.updated":
-        result = await handleKnowledgeSourceUpdated(row, agentId, kbAtiva);
+        result = await handleKnowledgeSourceUpdated(row, agentId, kbAtiva, apiKey);
         break;
 
       default:

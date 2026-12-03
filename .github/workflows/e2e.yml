@@ -252,9 +252,10 @@ jobs:
       #
       #   (2) `orgRow()` (`:41-43`) faz `.limit(1).single()` em `organizations` —
       #       pressupõe banco de UMA organização só. O banco do CI é compartilhado
-      #       entre as duas partes do job, e `signup-journey.spec.ts:32` cria uma
-      #       segunda org sem cleanup: quando a parte 2 começa há ≥2, e o `.single()`
-      #       falha. Esta razão NÃO se resolve com variável de ambiente — é o desenho
+      #       entre as duas partes do job, e outras specs criam organização sem
+      #       cleanup: quando a parte 2 começa pode haver ≥2, e o `.single()` falha.
+      #       (`signup-journey` deixou de criar org — o cadastro aberto fechou.)
+      #       Esta razão NÃO se resolve com variável de ambiente — é o desenho
       #       do rig, e é por isso que "basta dar as credenciais" não destrava.
       #
       # Continua sendo a P0 da doutrina de QA Visual: `e2e` verde NÃO prova a

@@ -37,8 +37,7 @@ export default async function LoginPage({
           className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
           role="alert"
         >
-          Link inválido ou expirado. Peça um novo em Recuperar senha ou refaça o
-          cadastro.
+          Link inválido ou expirado. Peça um novo em Recuperar senha.
         </div>
       )}
       {/*
@@ -97,15 +96,26 @@ export default async function LoginPage({
             Esqueci minha senha
           </Link>
         </p>
-        <p className="text-muted-foreground">
-          {convite ? "Ainda não criei senha? " : "Não tem conta? "}
-          <Link
-            href={signupHref}
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            Criar conta
-          </Link>
-        </p>
+        {convite ? (
+          <p className="text-muted-foreground">
+            Ainda não criei senha?{" "}
+            <Link
+              href={signupHref}
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Criar conta
+            </Link>
+          </p>
+        ) : (
+          <p>
+            <Link
+              href="/comercial"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Não tem conta?
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

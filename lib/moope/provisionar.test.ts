@@ -4,6 +4,7 @@ import {
   PISO_DO_SEGREDO_DE_PROVISION,
   orfaParaReabrir,
   provisionSecretBate,
+  senhaQueODonoEscolheu,
   slugDoTenantParceiro,
   urlDeLeituraDoProvision,
 } from "@/lib/moope/provisionar";
@@ -45,6 +46,18 @@ describe("urlDeLeituraDoProvision", () => {
     expect(urlDeLeituraDoProvision("https://finance-backend.moope.com.br")).toBe(
       "https://finance-backend.moope.com.br",
     );
+  });
+});
+
+describe("senhaQueODonoEscolheu", () => {
+  it("guarda a senha que a pessoa digitou", () => {
+    expect(senhaQueODonoEscolheu("SenhaForte1")).toBe("SenhaForte1");
+  });
+
+  it("vazio ou curto não inventa senha", () => {
+    expect(senhaQueODonoEscolheu(null)).toBeNull();
+    expect(senhaQueODonoEscolheu("")).toBeNull();
+    expect(senhaQueODonoEscolheu("1234567")).toBeNull();
   });
 });
 

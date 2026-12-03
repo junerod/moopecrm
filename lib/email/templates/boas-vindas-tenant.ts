@@ -8,6 +8,8 @@ export interface BoasVindasDoTenant {
   orgName: string;
   loginUrl: string;
   senha?: string;
+  /** A pessoa já escolheu a senha. O e-mail não a repete. */
+  senhaEscolhida?: boolean;
   definirSenhaUrl?: string;
   marca: MarcaDeSaida;
 }
@@ -34,10 +36,17 @@ export function buildBoasVindasDoTenant(opts: BoasVindasDoTenant): {
 
   const ctaHref = opts.definirSenhaUrl ?? opts.loginUrl;
   const ctaRotulo = opts.definirSenhaUrl ? "Criar sua senha" : "Entrar";
-  const senhaHtml = opts.senha
-    ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Senha inicial: <strong>${escapeHtml(opts.senha)}</strong></p>`
+  const mostraSenha = Boolean(opts.senha) && opts.senhaEscolhida !== true;
+  const senhaHtml = mostraSenha
+    ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Senha inicial: <strong>${escapeHtml(opts.senha ?? "")}</strong></p>`
     : "";
-  const senhaTxt = opts.senha ? [`Senha inicial: ${opts.senha}`, ""] : [];
+  const senhaTxt = mostraSenha ? [`Senha inicial: ${opts.senha}`, ""] : [];
+  const corpo = opts.senhaEscolhida
+    ? `Sua empresa já está no ${escapeHtml(marca)}. Entre com o e-mail desta mensagem e a senha que você escolheu ao confirmar.`
+    : `Sua empresa já está no ${escapeHtml(marca)}. Use o e-mail desta mensagem para entrar.`;
+  const corpoTxt = opts.senhaEscolhida
+    ? `Sua empresa já está no ${marca}. Entre com o e-mail desta mensagem e a senha que você escolheu ao confirmar.`
+    : `Bem-vindo à ${opts.orgName} no ${marca}.`;
 
   const html = `<!doctype html>
 <html lang="pt-BR">
@@ -48,7 +57,7 @@ export function buildBoasVindasDoTenant(opts: BoasVindasDoTenant): {
       Bem-vindo à ${escapeHtml(opts.orgName)}
     </h1>
     <p style="margin:0 0 16px;font-size:15px;line-height:1.5">
-      Sua empresa já está no ${escapeHtml(marca)}. Use o e-mail desta mensagem para entrar.
+      ${corpo}
     </p>
     ${senhaHtml}
     <p style="margin:24px 0">
@@ -64,7 +73,7 @@ export function buildBoasVindasDoTenant(opts: BoasVindasDoTenant): {
 </html>`;
 
   const text = [
-    `Bem-vindo à ${opts.orgName} no ${marca}.`,
+    corpoTxt,
     "",
     ...senhaTxt,
     `${ctaRotulo}: ${ctaHref}`,

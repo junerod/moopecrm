@@ -17,8 +17,14 @@ import { encryptWebhookSecret } from "@/lib/webhooks/secrets";
 
 export const PISO_DO_SEGREDO_DE_PROVISION = 16;
 
-/** Senha do dono NOVO. Conta existente não é resetada. O CRM exige troca no 1º login. */
-export const SENHA_INICIAL_LOCADORA = "12345678";
+/**
+ * Senha que a pessoa digitou na locadora. Vazio ou curto não vira senha
+ * padrão: reabrir o tenant (preparar atendimento) não pode trocar o login.
+ */
+export function senhaQueODonoEscolheu(ownerPassword: string | null | undefined): string | null {
+  const s = ownerPassword?.trim() ?? "";
+  return s.length >= 8 && s.length <= 72 ? s : null;
+}
 
 export type PedidoDeProvisionamento = {
   partner_tenant_id: string;
@@ -394,12 +400,12 @@ async function garantirDonoEPerfil(
   orgId: string,
   pedido: PedidoDeProvisionamento,
 ): Promise<{ criadoAgora: boolean; senhaDefinidaAqui: boolean; userId: string }> {
-  const senhaPedida = pedido.owner_password?.trim() ?? "";
+  const senhaPedida = senhaQueODonoEscolheu(pedido.owner_password);
   const dono = await provisionarDonoDoTenant(admin, {
     orgId,
     orgName: pedido.display_name.trim(),
     email: pedido.owner_email,
-    senha: senhaPedida.length >= 8 ? senhaPedida : SENHA_INICIAL_LOCADORA,
+    ...(senhaPedida ? { senha: senhaPedida, senhaEscolhida: true } : {}),
   });
   try {
     const definition = resolverDefinition("locacao", "veiculos");

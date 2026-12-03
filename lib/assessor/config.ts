@@ -50,9 +50,16 @@ export const DESTINOS_FLUXO_COMERCIAL = [
   "+5519991853636",
 ] as const;
 
+/** A linha que a página comercial oferece a quem ainda não tem conta. */
+export const LINHA_COMERCIAL_MOOPE = {
+  sufixo: "61992089343",
+  rotulo: "COMERCIAL",
+  display: "+55 61 99208-9343",
+} as const;
+
 const LINHAS_MOOPE = [
   { sufixo: "61994114879", rotulo: "SUPORTE", display: "+55 61 99411-4879" },
-  { sufixo: "61992089343", rotulo: "COMERCIAL", display: "+55 61 99208-9343" },
+  LINHA_COMERCIAL_MOOPE,
 ] as const;
 
 export function ehFluxoComercialMoope(emails: string[]): boolean {

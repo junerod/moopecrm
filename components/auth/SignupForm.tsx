@@ -70,6 +70,8 @@ export function SignupForm({ convite }: { convite?: ConviteDoSignup }) {
         setServerError("Dados inválidos. Confira os campos.");
       } else if (res.error === "account_exists") {
         setServerError("Você já tem uma conta neste e-mail. Entre com a senha que já usa.");
+      } else if (res.error === "signup_closed") {
+        setServerError("Não há cadastro aberto. A conta é criada por quem administra.");
       } else {
         setServerError("Não foi possível criar a conta. Tente novamente.");
       }

@@ -127,6 +127,61 @@ describe("provisionar dono do tenant", () => {
     expect(db.auth.admin.createUser).not.toHaveBeenCalled();
   });
 
+  it("senha escolhida pelo dono: entra com ela, sem troca forçada e sem a senha no e-mail", async () => {
+    const db = adminNovoUsuario();
+    const r = await provisionarDonoDoTenant(db as never, {
+      orgId: "org-1",
+      orgName: "Locadora Norte",
+      email: "dono@locadora.com",
+      senha: "SenhaForte1",
+      senhaEscolhida: true,
+    });
+    expect(r.senhaDefinidaAqui).toBe(true);
+    expect(r.emailEnviado).toBe(true);
+    expect(db.auth.admin.createUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        password: "SenhaForte1",
+        app_metadata: {},
+      }),
+    );
+    const payload = vi.mocked(sendEmail).mock.calls[0]![0];
+    expect(payload.text).not.toContain("SenhaForte1");
+    expect(payload.text).toContain("senha que você escolheu");
+  });
+
+  it("conta que já entrou com a trava antiga: solta a trava e não manda outro e-mail", async () => {
+    const updateUserById = vi.fn(async () => ({ data: { user: { id: "user-velho" } }, error: null }));
+    const db = adminNovoUsuario();
+    db.auth.admin.listUsers.mockResolvedValue({
+      data: {
+        users: [{
+          id: "user-velho",
+          email: "dono@locadora.com",
+          last_sign_in_at: "2026-01-01T00:00:00Z",
+          app_metadata: { must_change_password: true },
+        }],
+      },
+      error: null,
+    });
+    db.auth.admin.updateUserById = updateUserById;
+    const r = await provisionarDonoDoTenant(db as never, {
+      orgId: "org-1",
+      orgName: "Locadora Norte",
+      email: "dono@locadora.com",
+      senha: "SenhaForte1",
+      senhaEscolhida: true,
+    });
+    expect(r.senhaDefinidaAqui).toBe(false);
+    expect(r.emailEnviado).toBe(false);
+    expect(updateUserById).toHaveBeenCalledWith(
+      "user-velho",
+      expect.objectContaining({
+        app_metadata: { must_change_password: false },
+      }),
+    );
+    expect(vi.mocked(sendEmail)).not.toHaveBeenCalled();
+  });
+
   it("conta que já entrou não tem a senha trocada", async () => {
     const updateUserById = vi.fn();
     const db = adminNovoUsuario();
@@ -149,7 +204,9 @@ describe("provisionar dono do tenant", () => {
       senha: "SenhaForte1",
     });
     expect(r.senhaDefinidaAqui).toBe(false);
+    expect(r.emailEnviado).toBe(false);
     expect(updateUserById).not.toHaveBeenCalled();
+    expect(vi.mocked(sendEmail)).not.toHaveBeenCalled();
   });
 
   it("usuário novo sem senha: manda link de criar senha, não inventa senha no e-mail", async () => {

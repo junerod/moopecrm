@@ -95,12 +95,8 @@ describe("signUp — convite não manda e-mail de confirmação", () => {
     });
   });
 
-  it("sem convite: continua no signUp do GoTrue (e-mail de confirmação do dono)", async () => {
+  it("sem convite: recusa e não abre conta no GoTrue", async () => {
     const { signUp } = await import("./signUp");
-    signUpGoTrue.mockResolvedValue({
-      data: { user: { id: "dono" } },
-      error: null,
-    });
 
     const r = await signUp({
       org_name: "Empresa Nova",
@@ -109,14 +105,10 @@ describe("signUp — convite não manda e-mail de confirmação", () => {
       password_confirm: "senha-nova-123",
     });
 
-    expect(r).toEqual({ ok: true });
-    expect(signUpGoTrue).toHaveBeenCalledTimes(1);
+    expect(r).toEqual({ ok: false, error: "signup_closed" });
+    expect(signUpGoTrue).not.toHaveBeenCalled();
     expect(criarOuConfirmarContaConvidada).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
-    const opts = signUpGoTrue.mock.calls[0]?.[0] as {
-      options: { emailRedirectTo: string };
-    };
-    expect(opts.options.emailRedirectTo).toContain("/auth/confirm?type=signup");
   });
 
   it("conta já confirmada e senha errada: avisa para entrar, não finge que mandou e-mail", async () => {

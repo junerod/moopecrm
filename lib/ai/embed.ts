@@ -21,6 +21,12 @@ import {
 export interface EmbedOptions {
   organizationId: string;
   model?: ModelId;
+  /**
+   * Chave OpenAI da organização, quando a instalação não tem `OPENAI_API_KEY`
+   * no ambiente. Sem isto o indexador pulava a base inteira e a tela ficava
+   * em "Indexando · 0 trechos".
+   */
+  apiKey?: string;
 }
 
 export interface EmbedResult {
@@ -33,7 +39,8 @@ export async function embedText(
   content: string,
   opts: EmbedOptions,
 ): Promise<EmbedResult> {
-  if (!isEmbeddingProviderConfigured()) {
+  const chaveDaOrg = opts.apiKey?.trim() ?? "";
+  if (!isEmbeddingProviderConfigured() && !chaveDaOrg) {
     throw new Error("embed_unavailable: no AI_GATEWAY_API_KEY or OPENAI_API_KEY configured");
   }
   const model = opts.model ?? DEFAULT_EMBEDDING_MODEL;
@@ -50,7 +57,7 @@ export async function embedText(
   // Este arquivo prometia esse caminho no cabeçalho desde sempre e não o tinha.
   const resolvido = cfg
     ? model
-    : createOpenAI({ apiKey: env.OPENAI_API_KEY }).textEmbeddingModel(
+    : createOpenAI({ apiKey: chaveDaOrg || env.OPENAI_API_KEY }).textEmbeddingModel(
         String(model).replace(/^openai\//, ""),
       );
 

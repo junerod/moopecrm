@@ -198,6 +198,14 @@ const KNOWN_DEBT: { reason: string; files: string[] }[] = [
       "lib/moope/reconectar-parceiro.ts",
     ],
   },
+  {
+    reason:
+      "Fallback do alerta do Meu Assessor. Manda pela sessão de canal da " +
+      "própria organização; o nome do provider está na coluna da sessão e no " +
+      "cliente de transporte. Limpar é absorver esse cliente na Fase 3, junto " +
+      "com `lib/waha/`.",
+    files: ["lib/assessor/aviso-canal.ts"],
+  },
 ];
 
 const DEBT = new Set(KNOWN_DEBT.flatMap((g) => g.files));

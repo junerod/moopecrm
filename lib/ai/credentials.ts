@@ -99,3 +99,32 @@ export async function loadCredential(
 
   return { apiKey, provider: data.provider, label: data.label };
 }
+
+/**
+ * A chave ativa e já validada da organização, para um provedor.
+ * A instalação self-host guarda a chave aqui, não no ambiente. `null` quando
+ * não há nenhuma — o chamador decide se isso é erro ou ausência.
+ */
+export async function loadActiveProviderKey(
+  organizationId: string,
+  provider: Provider,
+): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("ai_provider_credentials")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("provider", provider)
+    .eq("is_active", true)
+    .not("validated_at", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+  if (error || !data?.id) return null;
+  try {
+    const loaded = await loadCredential(data.id, organizationId);
+    return loaded.provider === provider ? loaded.apiKey : null;
+  } catch {
+    return null;
+  }
+}
