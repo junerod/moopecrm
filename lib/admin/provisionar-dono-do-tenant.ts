@@ -21,15 +21,30 @@ export type DonoProvisionado = {
   definirSenhaUrl: string | null;
 };
 
+type UsuarioExistente = {
+  id: string;
+  last_sign_in_at: string | null;
+  app_metadata: Record<string, unknown>;
+};
+
 async function acharUsuarioPorEmail(
   admin: SupabaseClient,
   email: string,
-): Promise<{ id: string } | null> {
+): Promise<UsuarioExistente | null> {
   for (let page = 1; page <= 10; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
     if (error) throw new Error(`listar usuários: ${error.message}`);
     const achado = data.users.find((u) => u.email?.trim().toLowerCase() === email);
-    if (achado) return { id: achado.id };
+    if (achado) {
+      return {
+        id: achado.id,
+        last_sign_in_at: achado.last_sign_in_at ?? null,
+        app_metadata:
+          achado.app_metadata && typeof achado.app_metadata === "object"
+            ? (achado.app_metadata as Record<string, unknown>)
+            : {},
+      };
+    }
     if (data.users.length < 200) return null;
   }
   return null;
@@ -83,6 +98,18 @@ export async function provisionarDonoDoTenant(
 
   if (jaTinha) {
     userId = jaTinha.id;
+    // Cadastrou e nunca entrou (link de e-mail que não chegou, ou a locadora
+    // pediu de novo). A senha que está chegando agora é a que a pessoa vai usar.
+    // Quem já entrou alguma vez não tem a senha trocada por este caminho.
+    if (!jaTinha.last_sign_in_at && senhaNova.length >= 8) {
+      const { error } = await admin.auth.admin.updateUserById(userId, {
+        password: senhaNova,
+        email_confirm: true,
+        app_metadata: { ...jaTinha.app_metadata, must_change_password: true },
+      });
+      if (error) throw new Error(`liberar conta que nunca entrou: ${error.message}`);
+      senhaDefinidaAqui = true;
+    }
   } else {
     const senha = senhaNova.length >= 8 ? senhaNova : randomBytes(24).toString("base64url");
     const senhaFoiDefinida = senhaNova.length >= 8;

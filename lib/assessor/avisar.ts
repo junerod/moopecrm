@@ -2,7 +2,9 @@ import { logger } from "@/lib/logger";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { chamarAssessor } from "./cliente";
-import { avisarPeloWhatsappDoCrm } from "./aviso-waha";
+import { destinosLiberadosDoLead } from "./destino";
+import { enfileirarAlertaDeLead } from "./fila-lead";
+import { avisarPeloWhatsappDoCrm } from "./aviso-canal";
 import { telefonesQueFaltaram } from "./fanout";
 import {
   destinatariosDaQueda,
@@ -10,36 +12,30 @@ import {
   destinatariosDoAviso,
   deveAvisarQueda,
   deveAvisarResposta,
-  ehFluxoComercialMoope,
   lerAssessorNasSettings,
   rotuloDaLinha,
 } from "./config";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-async function emailsDaOrganizacao(admin: Admin, organizationId: string): Promise<string[]> {
+/**
+ * Só a organização que TEM a linha comercial da MOOPE é o fluxo comercial.
+ * Um e-mail da MOOPE como membro de um cliente não transforma o cliente
+ * nisso: lead do escritório não pode cair no assessor de outra conta.
+ */
+async function estaNoFluxoComercialMoope(admin: Admin, organizationId: string): Promise<boolean> {
   const { data } = await admin
-    .from("user_organizations")
-    .select("user_id")
+    .from("channel_sessions")
+    .select("phone_number")
     .eq("organization_id", organizationId)
-    .is("revoked_at", null);
-  const ids = (data ?? [])
-    .map((r) => r.user_id)
-    .filter(Boolean)
-    .slice(0, 40);
-  const emails: string[] = [];
-  for (const id of ids) {
-    const { data: user } = await admin.auth.admin.getUserById(id);
-    const email = user.user?.email?.trim().toLowerCase();
-    if (email) emails.push(email);
-  }
-  return emails;
+    .is("archived_at", null);
+  return (data ?? []).some((s) => rotuloDaLinha(s.phone_number) !== null);
 }
 
 /**
- * Primeira mensagem de um cliente → WhatsApp de quem está no Meu Assessor.
- * No fluxo comercial@moope.com.br, Tatiana e o DEV recebem sempre, com a linha de entrada.
- * Nunca derruba a ingestão.
+ * Primeira mensagem de um cliente → WhatsApp de quem está no cadastro com
+ * alerta de lead. Não entra número de fora dessa lista. Se não sair na hora,
+ * fica na fila e tenta de novo. Nunca derruba a ingestão.
  */
 export async function avisarAssessorSeClienteNovo(
   admin: Admin,
@@ -75,12 +71,8 @@ export async function avisarAssessorSeClienteNovo(
       .eq("id", entrada.organizationId)
       .maybeSingle();
     const cfg = lerAssessorNasSettings(org?.settings);
-    const emails = await emailsDaOrganizacao(admin, entrada.organizationId);
-    const fluxoComercial = ehFluxoComercialMoope(emails);
-    const phones = destinatariosDoAviso({
-      fluxoComercial,
-      phones: cfg.contacts.filter((c) => c.leadEnabled).map((c) => c.phone),
-    });
+    const fluxoComercial = await estaNoFluxoComercialMoope(admin, entrada.organizationId);
+    const phones = destinosLiberadosDoLead(cfg.contacts);
     if (!phones.length) return;
 
     let lineLabel: string | null = null;
@@ -98,45 +90,34 @@ export async function avisarAssessorSeClienteNovo(
       .from("contacts")
       .select("display_name, name, phone_number")
       .eq("id", entrada.contactId)
+      .eq("organization_id", entrada.organizationId)
       .maybeSingle();
 
     const nomeCliente =
       contato?.display_name || contato?.name || entrada.nomeDoContato || "Cliente";
     const foneCliente = contato?.phone_number || "";
-    const sent = await chamarAssessor({
-      action: "alert",
-      phones,
-      line_label: lineLabel,
-      client_name: nomeCliente,
-      client_phone: foneCliente || null,
+    const texto = [
+      "🔔 *Cliente novo no MOOPE CRM*",
+      lineLabel ? `📥 Entrou pelo *${lineLabel}*` : null,
+      `👤 *${nomeCliente}*${foneCliente ? ` · ${foneCliente}` : ""}`,
+      (entrada.texto || "").trim()
+        ? `💬 ${(entrada.texto || "").trim().slice(0, 180)}`
+        : "💬 Mandou a primeira mensagem.",
+      "Entre no MOOPE CRM e responda por lá.",
+      "_Não precisa responder neste WhatsApp._",
+    ]
+      .filter((l): l is string => Boolean(l))
+      .join("\n");
+    await enfileirarAlertaDeLead(admin, {
+      organizationId: entrada.organizationId,
+      conversationId: entrada.conversationId,
+      texto,
+      clientName: nomeCliente,
+      clientPhone: foneCliente || null,
       preview: (entrada.texto || "").slice(0, 180),
       organization: org?.display_name || "CRM",
-      conversation_id: entrada.conversationId,
-    }, 45000);
-    const semJanela = telefonesQueFaltaram(sent, phones);
-    if (semJanela.length) {
-      const texto = [
-        "🔔 *Cliente novo no MOOPE CRM*",
-        lineLabel ? `📥 Entrou pelo *${lineLabel}*` : null,
-        `👤 *${nomeCliente}*${foneCliente ? ` · ${foneCliente}` : ""}`,
-        (entrada.texto || "").trim()
-          ? `💬 ${(entrada.texto || "").trim().slice(0, 180)}`
-          : "💬 Mandou a primeira mensagem.",
-        "Entre no MOOPE CRM e responda por lá.",
-        "_Não precisa responder neste WhatsApp._",
-      ]
-        .filter((l): l is string => Boolean(l))
-        .join("\n");
-      await avisarPeloWhatsappDoCrm(admin, semJanela, texto);
-    }
-    if (!sent.ok) {
-      logger.warn("assessor: aviso de cliente novo não saiu", {
-        organization_id: entrada.organizationId,
-        conversation_id: entrada.conversationId,
-        error: sent.error,
-        phones: phones.length,
-      });
-    }
+      lineLabel,
+    });
   } catch (err) {
     logger.warn("assessor: aviso de cliente novo falhou", {
       organization_id: entrada.organizationId,
@@ -186,8 +167,7 @@ export async function avisarAssessorSeLeadRespondeu(
       .eq("id", entrada.organizationId)
       .maybeSingle();
     const cfg = lerAssessorNasSettings(org?.settings);
-    const emails = await emailsDaOrganizacao(admin, entrada.organizationId);
-    const fluxoComercial = ehFluxoComercialMoope(emails);
+    const fluxoComercial = await estaNoFluxoComercialMoope(admin, entrada.organizationId);
     const phones = destinatariosDaResposta(cfg.contacts, { fluxoComercial });
     if (!phones.length) return;
     if (!deveAvisarResposta({
@@ -229,7 +209,7 @@ export async function avisarAssessorSeLeadRespondeu(
           : "💬 Mandou outra mensagem.",
         "Entre no CRM e responda por lá.",
       ].join("\n");
-      await avisarPeloWhatsappDoCrm(admin, falhou, texto);
+      await avisarPeloWhatsappDoCrm(admin, entrada.organizationId, falhou, texto, phones);
       logger.warn("assessor: aviso de resposta não saiu pelo Assessor", {
         organization_id: entrada.organizationId,
         error: sent.error,
@@ -280,8 +260,7 @@ export async function avisarAssessorWhatsappCaiu(
       .eq("id", entrada.organizationId)
       .maybeSingle();
     const cfg = lerAssessorNasSettings(org?.settings);
-    const emails = await emailsDaOrganizacao(admin, entrada.organizationId);
-    const fluxoComercial = ehFluxoComercialMoope(emails);
+    const fluxoComercial = await estaNoFluxoComercialMoope(admin, entrada.organizationId);
     const phones = destinatariosDoAviso({
       fluxoComercial,
       phones: destinatariosDaQueda(cfg.contacts),
@@ -305,7 +284,7 @@ export async function avisarAssessorWhatsappCaiu(
     }, 45000);
     const falhou = telefonesQueFaltaram(sent, phones);
     if (falhou.length) {
-      await avisarPeloWhatsappDoCrm(admin, falhou, texto);
+      await avisarPeloWhatsappDoCrm(admin, entrada.organizationId, falhou, texto, phones);
     }
     if (!sent.ok) {
       logger.warn("assessor: aviso de WhatsApp caído não saiu", {

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, type ForgotPasswordInput } from "@/lib/auth/schemas";
 import { audit, hashEmail } from "@/lib/audit";
+import { enviarLinkDeAcesso } from "@/lib/auth/correio-de-acesso";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
 import { env } from "@/lib/env";
 
@@ -76,6 +77,12 @@ export async function requestPasswordReset(
     ip,
     userAgent,
   });
+
+  try {
+    await enviarLinkDeAcesso(parsed.data.email, "recovery");
+  } catch {
+    // o pedido no GoTrue já foi aceito; o correio do app é o link que abre
+  }
 
   return { ok: true };
 }

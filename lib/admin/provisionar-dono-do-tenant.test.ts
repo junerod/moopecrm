@@ -93,6 +93,65 @@ describe("provisionar dono do tenant", () => {
     expect(payload.text).toContain("SenhaForte1");
   });
 
+  it("conta que nunca entrou recebe a senha nova e fica confirmada", async () => {
+    const updateUserById = vi.fn(async () => ({ data: { user: { id: "user-parado" } }, error: null }));
+    const db = adminNovoUsuario();
+    db.auth.admin.listUsers.mockResolvedValue({
+      data: {
+        users: [{
+          id: "user-parado",
+          email: "dono@locadora.com",
+          last_sign_in_at: null,
+          app_metadata: {},
+        }],
+      },
+      error: null,
+    });
+    db.auth.admin.updateUserById = updateUserById;
+    const r = await provisionarDonoDoTenant(db as never, {
+      orgId: "org-1",
+      orgName: "Locadora Norte",
+      email: "dono@locadora.com",
+      senha: "SenhaForte1",
+    });
+    expect(r.criadoAgora).toBe(false);
+    expect(r.senhaDefinidaAqui).toBe(true);
+    expect(updateUserById).toHaveBeenCalledWith(
+      "user-parado",
+      expect.objectContaining({
+        password: "SenhaForte1",
+        email_confirm: true,
+        app_metadata: { must_change_password: true },
+      }),
+    );
+    expect(db.auth.admin.createUser).not.toHaveBeenCalled();
+  });
+
+  it("conta que já entrou não tem a senha trocada", async () => {
+    const updateUserById = vi.fn();
+    const db = adminNovoUsuario();
+    db.auth.admin.listUsers.mockResolvedValue({
+      data: {
+        users: [{
+          id: "user-velho",
+          email: "dono@locadora.com",
+          last_sign_in_at: "2026-01-01T00:00:00Z",
+          app_metadata: {},
+        }],
+      },
+      error: null,
+    });
+    db.auth.admin.updateUserById = updateUserById;
+    const r = await provisionarDonoDoTenant(db as never, {
+      orgId: "org-1",
+      orgName: "Locadora Norte",
+      email: "dono@locadora.com",
+      senha: "SenhaForte1",
+    });
+    expect(r.senhaDefinidaAqui).toBe(false);
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
   it("usuário novo sem senha: manda link de criar senha, não inventa senha no e-mail", async () => {
     const db = adminNovoUsuario();
     const r = await provisionarDonoDoTenant(db as never, {

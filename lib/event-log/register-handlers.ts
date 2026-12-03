@@ -19,6 +19,7 @@ import { followupGatilhoInboundHandler } from "@/lib/followup/gatilho-inbound.ha
 import { mediaPersistHandler } from "@/workers/media-persist-worker.handler";
 import { mediaDeriveHandler } from "@/workers/media-derive-worker.handler";
 import { moopeOutboundHandler } from "@/lib/moope/eventos-outbound.handler";
+import { assessorLeadAlertHandler } from "@/workers/assessor-lead-alert.handler";
 import { registerHandler } from "@/lib/event-log/dispatcher";
 
 let _registered = false;
@@ -39,5 +40,6 @@ export function ensureHandlersRegistered(): void {
   registerHandler(mediaPersistHandler);
   registerHandler(mediaDeriveHandler);
   registerHandler(moopeOutboundHandler);
+  registerHandler(assessorLeadAlertHandler);
   _registered = true;
 }

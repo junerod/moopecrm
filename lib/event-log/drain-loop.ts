@@ -129,6 +129,14 @@ export async function runEventLogDrainLoop(
     // transformaria a indisponibilidade numa tempestade de tentativas.
     let espera = knobs.idleIntervalMs;
     try {
+      try {
+        const { recolocarAlertasDeLeadPresos } = await import("@/lib/assessor/fila-lead");
+        await recolocarAlertasDeLeadPresos(deps.admin);
+      } catch (err) {
+        log.warn('event-log drain: não recoloquei alerta de lead preso', {
+          error: (err instanceof Error ? err.message : String(err)).slice(0, 300),
+        });
+      }
       const resumo = await deps.drainEventLog(deps.admin, { limit: knobs.batchSize });
       espera = proximaEspera(resumo, knobs);
       if (resumo.done + resumo.retried + resumo.failed + resumo.dead > 0) {

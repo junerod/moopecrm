@@ -81,8 +81,9 @@ function telefonesValidos(phones: string[]): string[] {
 }
 
 /**
- * Comercial MOOPE: Tatiana + DEV, mais cada número com alerta de lead.
- * Demais orgs: só quem está com alerta de lead.
+ * Lista fixa do comercial, mais os extras que o chamador passar.
+ * Alerta de lead NÃO usa isto: lead só vai para quem está com alerta de
+ * lead no cadastro da organização (`destinosLiberadosDoLead`).
  */
 export function destinatariosDoAviso(input: {
   fluxoComercial: boolean;

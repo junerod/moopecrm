@@ -14,6 +14,7 @@ import {
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { criarOuConfirmarContaConvidada } from "@/lib/auth/criar-conta-convidada";
 import { audit, hashEmail } from "@/lib/audit";
+import { enviarLinkDeAcesso } from "@/lib/auth/correio-de-acesso";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
 import { env } from "@/lib/env";
 
@@ -137,6 +138,18 @@ export async function signUp(
     ip,
     userAgent,
   });
+
+  // O GoTrue desta instalação manda o link para o coletor local, num endereço
+  // que o Gmail não abre. O correio do app manda o mesmo token no domínio
+  // público. Se o correio não estiver configurado, o cadastro continua —
+  // a pessoa não fica com uma mensagem de erro no lugar do "confirme o e-mail".
+  if (!data.session) {
+    try {
+      await enviarLinkDeAcesso(parsed.data.email, "signup");
+    } catch {
+      // falha de correio não desfaz a conta
+    }
+  }
 
   return { ok: true };
 }

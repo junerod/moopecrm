@@ -11,7 +11,7 @@ describe("telefonesQueFaltaram", () => {
           ok: false,
           results: [
             { phone: trio[0], ok: true },
-            { phone: trio[1], ok: false, error: "zernio_send_failed" },
+            { phone: trio[1], ok: false, error: "envio_falhou" },
             { phone: trio[2], ok: false, error: "no_conversation" },
           ],
         },
@@ -20,7 +20,7 @@ describe("telefonesQueFaltaram", () => {
     ).toEqual([trio[1], trio[2]]);
   });
 
-  it("sem results e ok falso tenta todos no WAHA", () => {
+  it("sem results e ok falso tenta todos no canal", () => {
     expect(telefonesQueFaltaram({ ok: false, error: "timeout" }, trio)).toEqual(
       trio,
     );
