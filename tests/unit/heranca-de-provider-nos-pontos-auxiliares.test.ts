@@ -74,6 +74,7 @@ const PONTOS_AUXILIARES = [
   "jailbreak_detect",
   "promise_semantic",
   "compaction",
+  "flush",
   "checkpoint",
   "draft_suggestion",
   "automation_ai_message",
@@ -212,8 +213,8 @@ describe("o seam instancia o modelo do agente, não o do padrão da org", () => 
  * O eixo é o objeto literal passado a `runModelCall`: se ele empresta o modelo
  * do agente publicado (`model: agentConfig.…` / `agent.…`), tem de emprestar
  * `llmOverride` no MESMO objeto. Ler o objeto balanceado, e não o arquivo,
- * é o que separa `compaction` (empresta) de `flush` (não empresta) — os dois
- * moram em `compaction.ts`.
+ * é o que separa quem empresta o par de quem passa só uma string. `flush` e
+ * `compaction` moram no mesmo arquivo e os dois emprestam.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";

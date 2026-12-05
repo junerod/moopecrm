@@ -133,15 +133,16 @@ export const PONTOS_DO_AGENTE_PUBLICADO: ReadonlySet<string> = new Set([
  * a anunciar herança em ponto que não herda — a mesma mentira de antes, virada
  * do avesso.
  *
- * Fonte: os quatro `argsAux(...)` de `inbound-turn.ts` mais o `checkpoint`, que
- * passa o mesmo par direto. Ponto que entrar ou sair daquele conjunto entra ou
- * sai daqui no mesmo commit.
+ * Fonte: os quatro `argsAux(...)` de `inbound-turn.ts`, o `checkpoint` e o
+ * `flush`, que passam o mesmo par direto. Ponto que entrar ou sair daquele
+ * conjunto entra ou sai daqui no mesmo commit.
  */
 export const PONTOS_QUE_HERDAM_DO_AGENTE: ReadonlySet<string> = new Set([
   "stage_classifier",
   "jailbreak_detect",
   "promise_semantic",
   "compaction",
+  "flush",
   "checkpoint",
   "draft_suggestion",
   "automation_ai_message",

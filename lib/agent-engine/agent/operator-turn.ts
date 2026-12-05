@@ -433,6 +433,7 @@ export function createOperatorTurnHandler(deps: InboundTurnDeps) {
             // que conversa (…)"). Sem o `??`, vazio caía no `default_model` da
             // organização: o controle mostrava uma promessa e entregava outra.
             model: agentConfig.operatorModel ?? agentConfig.model,
+            manterModelo: Boolean(agentConfig.operatorModel?.trim()),
             llmOverride: {
               provider: agentConfig.provider,
               credentialId: agentConfig.credentialId,

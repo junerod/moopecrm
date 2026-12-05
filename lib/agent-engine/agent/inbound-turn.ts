@@ -391,6 +391,15 @@ export interface LeadCheckpointRow extends Omit<CheckpointContent, 'declaracao'>
  * argumento que este arquivo já usa para o checkpoint — e sai de graça, porque
  * é a mesma chamada de modelo.
  */
+/**
+ * O fechamento não relê o playbook, a memória e o índice de skills. Isso já
+ * foi pago na resposta que o cliente leu. Aqui só entra a conversa e o pedido
+ * de JSON.
+ */
+export const CHECKPOINT_SYSTEM =
+  'Você só registra o fechamento deste turno. Não fala com o cliente e não pede ferramenta. ' +
+  'Responda só o JSON pedido na última mensagem.';
+
 export const CHECKPOINT_INSTRUCTION =
   'Feche o turno AGORA. Responda SOMENTE com um JSON válido no formato ' +
   '{"commitments": string[], "objections": string[], "next_action": string|null, "rolling_summary": string} ' +
@@ -2798,7 +2807,7 @@ async function executarTurnoDoAgente(
             llmOverride: { provider: agentConfig.provider, credentialId: agentConfig.credentialId },
           }
         : {}),
-      system,
+      system: CHECKPOINT_SYSTEM,
       messages: [
         // prune: o checkpoint reusa a abertura só como texto — a mídia nativa (cara) já
         // fez seu trabalho na 1ª chamada e não precisa ir de novo.

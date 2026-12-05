@@ -19,7 +19,7 @@ import { generateText, stepCountIs, type ModelMessage, type ToolSet } from 'ai';
 import type pg from 'pg';
 import { z } from 'zod';
 
-import { modeloEnxuto } from '@/lib/ai/pontos/modelo-enxuto';
+import { modeloEnxuto, registroPodeUsarModeloBarato } from '@/lib/ai/pontos/modelo-enxuto';
 import { scrubMessage } from '@/lib/sentry/scrub';
 
 import type { Logger } from '../../obs/logger';
@@ -109,6 +109,12 @@ export interface RunModelCallInput {
    * não é vazia. NUNCA um id hardcoded: o valor vem de config de quem chama.
    */
   model?: string;
+  /**
+   * O chamador escolheu este modelo de propósito (o campo do operador, por
+   * exemplo). Herança do modelo da conversa não marca isto, e aí o registro
+   * pode descer para o modelo menor.
+   */
+  manterModelo?: boolean;
   /**
    * Teto do loop de tool-calls do generateText (vira stopWhen: stepCountIs). Sem
    * ele o SDK para no 1º step (default stepCountIs(1)) — tools executam mas o
@@ -355,16 +361,22 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
   }
   // Registro e classificação herdados de um Sonnet/Opus passam a Haiku.
   // Binding, variável de ambiente e a frase que o cliente lê ficam como vieram.
-  // Se a org liberou uma lista e o Haiku não está nela, o modelo herdado segue:
-  // trocar e cair no gate abaixo mataria a resposta do cliente.
-  const model = modeloEnxuto({
-    purpose,
-    provider: config.provider,
-    modelId: decisao.modelId,
-    origem: decisao.origem,
-    modelosLiberados: config.enabledModels,
-  });
-  if (config.enabledModels.length > 0 && !config.enabledModels.includes(model)) {
+  // Quem marcou manterModelo escolheu aquele modelo de propósito.
+  const model = input.manterModelo
+    ? decisao.modelId
+    : modeloEnxuto({
+        purpose,
+        provider: config.provider,
+        modelId: decisao.modelId,
+        origem: decisao.origem,
+        modelosLiberados: config.enabledModels,
+      });
+  const registroBarato = registroPodeUsarModeloBarato(purpose, model);
+  if (
+    config.enabledModels.length > 0 &&
+    !config.enabledModels.includes(model) &&
+    !registroBarato
+  ) {
     throw new LlmModelNotEnabledError(model);
   }
   const factory = registry[config.provider];
