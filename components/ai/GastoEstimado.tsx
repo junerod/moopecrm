@@ -52,6 +52,48 @@ export function GastoEstimado({
         </p>
       </section>
 
+      {payload.por_modelo.length > 0 && (
+        <section className="rounded-lg border bg-card p-4" data-testid="gasto-por-modelo">
+          <h2 className="text-sm font-medium">Por modelo</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Qualquer provedor e qualquer modelo que tenha passado pelo CRM.
+            A linha maior é onde o dinheiro se concentrou.
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Modelo</th>
+                  <th className="py-2 pr-3 font-medium">Vezes</th>
+                  <th className="py-2 pr-3 font-medium">Entrada</th>
+                  <th className="py-2 pr-3 font-medium">Saída</th>
+                  <th className="py-2 pr-3 font-medium">Cache</th>
+                  <th className="py-2 font-medium">Custo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payload.por_modelo.map((linha) => (
+                  <tr key={`${linha.provider}:${linha.model}`} className="border-t">
+                    <td className="py-2 pr-3">
+                      <span className="block">{linha.model}</span>
+                      <span className="text-xs text-muted-foreground">{linha.provider}</span>
+                    </td>
+                    <td className="py-2 pr-3">{linha.chamadas.toLocaleString("pt-BR")}</td>
+                    <td className="py-2 pr-3">{formatTokens(linha.input_tokens)}</td>
+                    <td className="py-2 pr-3">{formatTokens(linha.output_tokens)}</td>
+                    <td className="py-2 pr-3">{formatTokens(linha.cache_read_tokens)}</td>
+                    <td className="py-2">
+                      {formatCentsUSD(linha.cost_cents)}
+                      {linha.sem_preco > 0 ? ` (${linha.sem_preco} sem preço)` : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {payload.por_chamada.length > 0 && (
         <section className="rounded-lg border bg-card p-4">
           <h2 className="text-sm font-medium">Onde o dinheiro foi</h2>

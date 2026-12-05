@@ -57,9 +57,9 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Uso de IA</h1>
         <p className="text-sm text-muted-foreground">
-          Quanto a inteligência artificial custou, quantos atendimentos ela fez, quanto
-          demorou para responder e quantas vezes precisou chamar uma pessoa — nos
-          últimos 30 dias. A projeção e o alerta ficam nesta tela.
+          O histórico do que já foi gasto, em qualquer modelo conectado. Sem um
+          período, são os últimos 30 dias. A projeção, o alerta e onde o dinheiro
+          se concentrou ficam nesta tela.
         </p>
       </header>
       <BudgetCard initialData={budget} isAdmin={isAdmin} />

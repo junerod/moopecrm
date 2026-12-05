@@ -6,6 +6,7 @@ import { useAiUsage, type AiUsageFilters } from "@/hooks/ai/useAiUsage";
 import { UsageFilters, type UsageFiltersAgent } from "@/components/ai/UsageFilters";
 import { UsageChart } from "@/components/ai/UsageChart";
 import { GastoEstimado } from "@/components/ai/GastoEstimado";
+import { ManualDoGasto } from "@/components/ai/ManualDoGasto";
 import type { ModoDeAlerta } from "@/lib/ai/usage/projecao";
 import { formatCentsUSD } from "@/lib/money";
 
@@ -78,7 +79,15 @@ export function UsageDashboardClient({ agents, initial, orcamento }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      <ManualDoGasto />
       <UsageFilters agents={agents} initial={initial} />
+      {q.data && q.data.avisos.length > 0 && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          {q.data.avisos.map((aviso) => (
+            <p key={aviso}>{aviso}</p>
+          ))}
+        </div>
+      )}
 
       {q.isLoading || !q.data ? (
         <>
@@ -95,8 +104,18 @@ export function UsageDashboardClient({ agents, initial, orcamento }: Props) {
               value={formatCentsUSD(q.data.totals.cost_cents)}
             />
             <StatCard
-              label="Atendimentos com IA"
+              label="Tokens no período"
+              value={q.data.totals.total_tokens.toLocaleString("pt-BR")}
+              hint={`${q.data.totals.input_tokens.toLocaleString("pt-BR")} de entrada, ${q.data.totals.output_tokens.toLocaleString("pt-BR")} de saída${
+                q.data.totals.cache_read_tokens > 0
+                  ? `, ${q.data.totals.cache_read_tokens.toLocaleString("pt-BR")} lidos do cache`
+                  : ""
+              }`}
+            />
+            <StatCard
+              label="Chamadas"
               value={q.data.totals.invocations.toLocaleString("pt-BR")}
+              hint="cada vez que um modelo foi chamado, em qualquer provedor"
             />
             <StatCard
               label="Passaram para uma pessoa"

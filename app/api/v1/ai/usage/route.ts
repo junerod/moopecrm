@@ -17,12 +17,14 @@ import { z } from "zod";
 import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
-import { aggregateUsage, type InvocationRow } from "@/lib/ai/usage/aggregate";
+import { aggregateUsage, toUtcDay, type InvocationRow } from "@/lib/ai/usage/aggregate";
+import { avisosDoPeriodo } from "@/lib/ai/usage/periodo";
 
 export const dynamic = "force-dynamic";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_RANGE_DAYS = 90;
+const TETO_DE_LINHAS = 50_000;
 
 const querySchema = z.object({
   agent_id: z.string().uuid().optional(),
@@ -92,12 +94,14 @@ export async function GET(req: NextRequest): Promise<Response> {
   // ninguém mais escreve nela.
   let invQ = supabase
     .from("llm_calls")
-    .select("created_at, purpose, cost_cents, input_tokens, output_tokens, latency_ms, agent_id")
+    .select(
+      "created_at, purpose, cost_cents, input_tokens, output_tokens, cache_read_tokens, latency_ms, agent_id, provider, model",
+    )
     .eq("organization_id", activeOrg.orgId)
     .gte("created_at", fromIso)
     .lte("created_at", toIso)
     .order("created_at", { ascending: true })
-    .limit(50_000);
+    .limit(TETO_DE_LINHAS);
 
   // O filtro por agente continua existindo: a 0130 levou `agent_id` para
   // `llm_calls` justamente para a unificação não custar essa capacidade — é
@@ -112,15 +116,20 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
   const invRows = ((invRowsRaw ?? []) as unknown as Array<{
     created_at: string; purpose: string | null; cost_cents: number | null;
-    input_tokens: number | null; output_tokens: number | null; latency_ms: number | null;
+    input_tokens: number | null; output_tokens: number | null;
+    cache_read_tokens: number | null; latency_ms: number | null;
+    provider: string | null; model: string | null;
   }>).map((r) => ({
     created_at: r.created_at,
     invocation_kind: r.purpose ?? "turno",
     cost_cents: r.cost_cents,
     prompt_tokens: r.input_tokens,
     completion_tokens: r.output_tokens,
+    cache_read_tokens: r.cache_read_tokens,
     total_tokens: (r.input_tokens ?? 0) + (r.output_tokens ?? 0),
     latency_ms: r.latency_ms,
+    provider: r.provider,
+    model: r.model,
   }));
 
   // ---- 2. inbound messages per day ----------------------------------------
@@ -168,11 +177,22 @@ export async function GET(req: NextRequest): Promise<Response> {
   // disparar na metade do gasto real. Guardado por
   // `tests/unit/usage-nao-conta-em-dobro.test.ts`.
 
+  const hoje = toUtcDay(startOfUtcDay(new Date()));
+  const avisos = avisosDoPeriodo({
+    pedidoDe: parsed.data.from,
+    pedidoAte: parsed.data.to,
+    mostradoDe: toUtcDay(range.from),
+    mostradoAte: toUtcDay(range.to),
+    hoje,
+    linhas: invRows.length,
+    tetoDeLinhas: TETO_DE_LINHAS,
+  });
   const payload = aggregateUsage(
     invRows as InvocationRow[],
     dailyInbounds,
     dailyHandoffs,
     range,
+    avisos,
   );
 
   return ok(payload, { requestId });

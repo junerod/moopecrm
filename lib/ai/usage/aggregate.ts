@@ -16,6 +16,11 @@ export interface InvocationRow {
   completion_tokens: number | null;
   total_tokens: number | null;
   latency_ms: number | null;
+  /** Ausente nas linhas antigas do teste: a tela agrupa como "não informado". */
+  model?: string | null;
+  provider?: string | null;
+  cache_read_tokens?: number | null;
+  cache_write_tokens?: number | null;
 }
 
 export interface GastoPorChamada {
@@ -30,11 +35,27 @@ export interface GastoPorChamada {
   output_tokens: number;
 }
 
+export interface GastoPorModelo {
+  provider: string;
+  model: string;
+  chamadas: number;
+  cost_cents: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  sem_preco: number;
+}
+
 export interface UsagePayload {
   range: { from: string; to: string };
+  /** Avisos do período: recorte, data futura, amostra cortada. */
+  avisos: string[];
   totals: {
     cost_cents: number;
     total_tokens: number;
+    input_tokens: number;
+    output_tokens: number;
+    cache_read_tokens: number;
     invocations: number;
     p50_latency_ms: number;
     p95_latency_ms: number;
@@ -51,6 +72,8 @@ export interface UsagePayload {
   by_kind: Record<string, number>;
   /** Onde o dinheiro foi, uma linha por tipo de chamada. Maior custo primeiro. */
   por_chamada: GastoPorChamada[];
+  /** O mesmo gasto, agora por provedor e modelo. Vale para qualquer um conectado. */
+  por_modelo: GastoPorModelo[];
 }
 
 /** Format a Date as YYYY-MM-DD in UTC. */
@@ -87,6 +110,7 @@ export function aggregateUsage(
   dailyInbounds: Map<string, number>,
   dailyHandoffs: Map<string, number>,
   range: { from: Date; to: Date },
+  avisos: string[] = [],
 ): UsagePayload {
   const days = daysBetween(range.from, range.to);
 
@@ -104,8 +128,15 @@ export function aggregateUsage(
     string,
     { chamadas: number; cost: number; sem: number; input: number; output: number }
   >();
+  const porModelo = new Map<
+    string,
+    GastoPorModelo
+  >();
   let totalCost = 0;
   let totalTokens = 0;
+  let totalInput = 0;
+  let totalOutput = 0;
+  let totalCache = 0;
   let semPreco = 0;
   const allLatencies: number[] = [];
 
@@ -127,6 +158,9 @@ export function aggregateUsage(
 
     totalCost += cost;
     totalTokens += tokens;
+    totalInput += row.prompt_tokens ?? 0;
+    totalOutput += row.completion_tokens ?? 0;
+    totalCache += row.cache_read_tokens ?? 0;
 
     const kind = row.invocation_kind;
     byKind[kind] = (byKind[kind] ?? 0) + 1;
@@ -141,6 +175,27 @@ export function aggregateUsage(
       linha.cost += row.cost_cents;
     }
     porChamada.set(kind, linha);
+
+    const provider = row.provider?.trim() || "não informado";
+    const model = row.model?.trim() || "não informado";
+    const chave = `${provider}\u0000${model}`;
+    const modelo = porModelo.get(chave) ?? {
+      provider,
+      model,
+      chamadas: 0,
+      cost_cents: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      cache_read_tokens: 0,
+      sem_preco: 0,
+    };
+    modelo.chamadas += 1;
+    modelo.input_tokens += row.prompt_tokens ?? 0;
+    modelo.output_tokens += row.completion_tokens ?? 0;
+    modelo.cache_read_tokens += row.cache_read_tokens ?? 0;
+    if (row.cost_cents == null) modelo.sem_preco += 1;
+    else modelo.cost_cents += row.cost_cents;
+    porModelo.set(chave, modelo);
   }
 
   const costSeries: Array<{ day: string; value: number }> = [];
@@ -185,9 +240,13 @@ export function aggregateUsage(
       from: toUtcDay(range.from),
       to: toUtcDay(range.to),
     },
+    avisos,
     totals: {
       cost_cents: totalCost,
       total_tokens: totalTokens,
+      input_tokens: totalInput,
+      output_tokens: totalOutput,
+      cache_read_tokens: totalCache,
       invocations: totalInvocations,
       p50_latency_ms: p50All,
       p95_latency_ms: p95All,
@@ -213,5 +272,8 @@ export function aggregateUsage(
         output_tokens: linha.output,
       }))
       .sort((a, b) => b.cost_cents - a.cost_cents || b.chamadas - a.chamadas),
+    por_modelo: [...porModelo.values()].sort(
+      (a, b) => b.cost_cents - a.cost_cents || b.chamadas - a.chamadas,
+    ),
   };
 }
