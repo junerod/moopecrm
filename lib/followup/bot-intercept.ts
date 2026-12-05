@@ -8,6 +8,7 @@ import type pg from "pg";
 import { triggerConfigSchema } from "./api-schemas";
 import { flowGraphSchema } from "./graph-schema";
 import { decidirArmacaoAutomatica, fluxoPublicadoDoGrafo } from "./fluxo-requer-ia";
+import { menuDoBotDeveCalar, SQL_TEM_ASSISTENTE_PUBLICADO } from "./menu-automatico";
 
 export const BOT_LIVE_STATUSES = ["active", "waiting_reply", "paused_handoff"] as const;
 
@@ -37,9 +38,46 @@ export async function contatoTemBotAtivo(
   return enrollmentDeBotCalaIa(rows);
 }
 
+export async function empresaTemAssistentePublicado(
+  pool: pg.Pool,
+  orgId: string,
+): Promise<boolean> {
+  const { rows } = await pool.query<{ tem: boolean }>(SQL_TEM_ASSISTENTE_PUBLICADO, [orgId]);
+  return rows[0]?.tem === true;
+}
+
+/**
+ * Fecha o menu que já estava esperando resposta. Não toca em `paused_handoff`:
+ * essa conversa já pediu uma pessoa, e a assistente não toma o lugar dela.
+ */
+export async function encerrarMenuAguardando(
+  pool: pg.Pool,
+  orgId: string,
+  contactId: string,
+): Promise<void> {
+  await pool.query(
+    `update followup_enrollments e
+        set status = 'completed',
+            cancel_reason = 'assistente_publicado',
+            completed_at = now(),
+            next_eval_at = null,
+            claimed_until = null,
+            updated_at = now()
+       from followup_flow_pointers p
+      where p.id = e.pointer_id
+        and p.organization_id = e.organization_id
+        and p.purpose = 'bot'
+        and e.organization_id = $1
+        and e.contact_id = $2
+        and e.status = any($3::text[])`,
+    [orgId, contactId, ["active", "waiting_reply"]],
+  );
+}
+
 /**
  * Enrolla bots inbound publicados para este contato. Idempotente (23505).
  * Omite `next_eval_at` — o default now() do banco decide (migration 0147).
+ * Empresa que já publicou assistente não ganha menu novo.
  */
 export async function enrollBotsInboundSePreciso(
   pool: pg.Pool,
@@ -47,6 +85,8 @@ export async function enrollBotsInboundSePreciso(
   contactId: string,
   conversationId: string,
 ): Promise<number> {
+  if (menuDoBotDeveCalar("bot", await empresaTemAssistentePublicado(pool, orgId))) return 0;
+
   const { rows: pointers } = await pool.query<{
     id: string;
     active_version_id: string;

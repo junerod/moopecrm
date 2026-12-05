@@ -30,6 +30,10 @@ import {
 import { executarConsultaDoBot, type ResultadoDaConsulta } from "./consulta-gestao";
 import { estaDentroDoHorario } from "./horario";
 import { coletarEsperasAdaptativas, type EsperaAdaptativa, type TimingPlan } from "./timing-plan";
+import {
+  empresaTemAssistentePublicadoNoCliente,
+  menuDoBotDeveCalar,
+} from "./menu-automatico";
 
 const MAX_STEPS = 30;
 const CLAIM_LEASE_SECONDS = 120;
@@ -110,6 +114,11 @@ export interface AdminClient {
   }): Promise<{ inserted: boolean }>;
   updateEnrollment(id: string, orgId: string, patch: EnrollmentPatch): Promise<void>;
   loadFlowPointerName(orgId: string, pointerId: string): Promise<string | null>;
+  /**
+   * Menu de primeira mensagem (purpose=bot) com assistente já publicado na
+   * empresa: o tick encerra sem mandar o texto. Ausente nos fakes de teste.
+   */
+  botDeveFicarQuieto?(orgId: string, pointerId: string): Promise<boolean>;
   insertDeadInboxItem(item: { organization_id: string; title: string; body: string; ref_id: string }): Promise<void>;
 }
 
@@ -439,6 +448,22 @@ async function applyResult(
 
 async function processEnrollment(deps: TickDeps, enrollment: EnrollmentRow, summary: TickSummary): Promise<void> {
   const { db, clock } = deps;
+
+  if (
+    enrollment.status !== "paused_handoff" &&
+    db.botDeveFicarQuieto &&
+    (await db.botDeveFicarQuieto(enrollment.organization_id, enrollment.pointer_id))
+  ) {
+    await db.updateEnrollment(enrollment.id, enrollment.organization_id, {
+      status: "completed",
+      cancel_reason: "assistente_publicado",
+      next_eval_at: null,
+      claimed_until: null,
+      completed_at: clock().toISOString(),
+      updated_at: clock().toISOString(),
+    });
+    return;
+  }
 
   if (enrollment.steps_taken > MAX_STEPS) {
     await markDead(db, clock, enrollment, "max_steps");
@@ -783,6 +808,18 @@ export function createSupabaseAdminClient(admin: SupabaseClient): AdminClient {
     async updateEnrollment(id, orgId, patch) {
       const { error } = await admin.from("followup_enrollments").update(patch).eq("id", id).eq("organization_id", orgId);
       if (error) throw new Error(error.message);
+    },
+    async botDeveFicarQuieto(orgId, pointerId) {
+      const { data: pointer, error } = await admin
+        .from("followup_flow_pointers")
+        .select("purpose")
+        .eq("organization_id", orgId)
+        .eq("id", pointerId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (pointer?.purpose !== "bot") return false;
+      const tem = await empresaTemAssistentePublicadoNoCliente(admin, orgId);
+      return menuDoBotDeveCalar(pointer.purpose, tem);
     },
     async loadFlowPointerName(orgId, pointerId) {
       const { data, error } = await admin

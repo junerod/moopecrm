@@ -14,6 +14,10 @@ import {
   fluxoPublicadoDoGrafo,
   type FluxoPublicado,
 } from "./fluxo-requer-ia";
+import {
+  empresaTemAssistentePublicadoNoCliente,
+  menuDoBotDeveCalar,
+} from "./menu-automatico";
 
 export const EVENTO_INBOUND = "message.received";
 
@@ -46,6 +50,8 @@ export interface GatilhoInboundDb {
     payload: Record<string, unknown>;
     idempotency_key: string;
   }): Promise<void>;
+  /** Ausente nos fakes antigos: sem o método, o menu segue como antes. */
+  empresaTemAssistentePublicado?(orgId: string): Promise<boolean>;
 }
 
 export interface GatilhoInboundSummary {
@@ -56,6 +62,7 @@ export interface GatilhoInboundSummary {
   vencidos: number;
   sem_contato: number;
   pointers_barrados_pelo_gate: number;
+  calados_pelo_assistente: number;
 }
 
 function vazio(): GatilhoInboundSummary {
@@ -67,6 +74,7 @@ function vazio(): GatilhoInboundSummary {
     vencidos: 0,
     sem_contato: 0,
     pointers_barrados_pelo_gate: 0,
+    calados_pelo_assistente: 0,
   };
 }
 
@@ -104,6 +112,14 @@ export async function aplicaGatilhoInbound(
   if (passouDoTeto(row, deps.clock())) {
     summary.vencidos = armados.length;
     return summary;
+  }
+
+  if (deps.db.empresaTemAssistentePublicado) {
+    const tem = await deps.db.empresaTemAssistentePublicado(row.organization_id);
+    if (menuDoBotDeveCalar("bot", tem)) {
+      summary.calados_pelo_assistente = armados.length;
+      return summary;
+    }
   }
 
   const contatoId =
@@ -222,6 +238,10 @@ export function createSupabaseGatilhoInboundDb(admin: SupabaseClient): GatilhoIn
     async insereEventoDoEnrollment(evento) {
       const { error } = await admin.from("followup_enrollment_events").insert(evento);
       if (error && error.code !== "23505") throw new Error(error.message);
+    },
+
+    async empresaTemAssistentePublicado(orgId) {
+      return empresaTemAssistentePublicadoNoCliente(admin, orgId);
     },
   };
 }

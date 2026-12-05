@@ -30,7 +30,7 @@ export const followupGatilhoInboundHandler: EventHandler = {
         detail:
           `armados=${summary.pointers_armados} enrolled=${summary.enrolled} ` +
           `ja_vivo=${summary.skipped_existing} gate=${summary.pointers_barrados_pelo_gate} ` +
-          `sem_contato=${summary.sem_contato}`,
+          `calados=${summary.calados_pelo_assistente} sem_contato=${summary.sem_contato}`,
       };
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);

@@ -19,8 +19,13 @@ describe("inbound-turn chama a guarda — sabote e este teste falha", () => {
     const handler = src.slice(src.indexOf("export function createInboundTurnHandler"));
     expect(handler).toMatch(/contatoTemBotAtivo/);
     expect(handler).toMatch(/enrollBotsInboundSePreciso/);
+    expect(handler).toMatch(/empresaTemAssistentePublicado/);
+    expect(handler).toMatch(/encerrarMenuAguardando/);
     const semGuarda = handler.replace(/if \(await contatoTemBotAtivo[\s\S]*?return;\s*\}/, "");
     expect(semGuarda).not.toMatch(/contatoTemBotAtivo/);
+    expect(handler.indexOf("empresaTemAssistentePublicado")).toBeLessThan(
+      handler.indexOf("enrollBotsInboundSePreciso"),
+    );
     expect(handler.indexOf("contatoTemBotAtivo")).toBeLessThan(handler.indexOf("runAgentTurn"));
   });
 });

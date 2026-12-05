@@ -63,4 +63,29 @@ describe("aplicaGatilhoInbound", () => {
     expect(s.vencidos).toBe(1);
     expect(s.enrolled).toBe(0);
   });
+
+  it("não enrolla o menu quando a empresa já publicou assistente", async () => {
+    const db: GatilhoInboundDb = {
+      async carregaPointersDeInbound() {
+        return [{ id: "ptr-bot", organization_id: "org-1", active_version_id: "ver-1" }];
+      },
+      async carregaContatoDaConversa() {
+        return "ct-1";
+      },
+      async carregaFluxoPublicado() {
+        return { triggerNodeId: "t1", graph: grafoBotRecepcao() };
+      },
+      async insereEnrollment() {
+        throw new Error("não deveria insertar");
+      },
+      async insereEventoDoEnrollment() {},
+      async empresaTemAssistentePublicado() {
+        return true;
+      },
+    };
+    const s = await aplicaGatilhoInbound({ db, clock: () => new Date() }, row());
+    expect(s.matched).toBe(true);
+    expect(s.enrolled).toBe(0);
+    expect(s.calados_pelo_assistente).toBe(1);
+  });
 });
