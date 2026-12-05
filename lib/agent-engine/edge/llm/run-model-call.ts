@@ -19,6 +19,7 @@ import { generateText, stepCountIs, type ModelMessage, type ToolSet } from 'ai';
 import type pg from 'pg';
 import { z } from 'zod';
 
+import { modeloEnxuto } from '@/lib/ai/pontos/modelo-enxuto';
 import { scrubMessage } from '@/lib/sentry/scrub';
 
 import type { Logger } from '../../obs/logger';
@@ -346,13 +347,23 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       })
     : padrao;
 
-  const model = decisao.modelId;
-  if (model === null || model === undefined) {
+  if (decisao.modelId === null || decisao.modelId === undefined) {
     throw new Error(
       'modelo LLM não definido — configure o ponto no painel de provedores, ' +
         'organizations.settings.llm.default_model, ou passe input.model',
     );
   }
+  // Registro e classificação herdados de um Sonnet/Opus passam a Haiku.
+  // Binding, variável de ambiente e a frase que o cliente lê ficam como vieram.
+  // Se a org liberou uma lista e o Haiku não está nela, o modelo herdado segue:
+  // trocar e cair no gate abaixo mataria a resposta do cliente.
+  const model = modeloEnxuto({
+    purpose,
+    provider: config.provider,
+    modelId: decisao.modelId,
+    origem: decisao.origem,
+    modelosLiberados: config.enabledModels,
+  });
   if (config.enabledModels.length > 0 && !config.enabledModels.includes(model)) {
     throw new LlmModelNotEnabledError(model);
   }

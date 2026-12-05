@@ -5,6 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAiUsage, type AiUsageFilters } from "@/hooks/ai/useAiUsage";
 import { UsageFilters, type UsageFiltersAgent } from "@/components/ai/UsageFilters";
 import { UsageChart } from "@/components/ai/UsageChart";
+import { GastoEstimado } from "@/components/ai/GastoEstimado";
+import type { ModoDeAlerta } from "@/lib/ai/usage/projecao";
 import { formatCentsUSD } from "@/lib/money";
 
 interface Props {
@@ -15,6 +17,7 @@ interface Props {
     from?: string;
     to?: string;
   };
+  orcamento: { tetoCents: number; limiarPct: number; modo: ModoDeAlerta };
 }
 
 function StatCard({
@@ -61,7 +64,7 @@ function ChartSkeletons() {
   );
 }
 
-export function UsageDashboardClient({ agents, initial }: Props) {
+export function UsageDashboardClient({ agents, initial, orcamento }: Props) {
   const searchParams = useSearchParams();
 
   const filters: AiUsageFilters = {
@@ -117,6 +120,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
             />
           </div>
 
+          <GastoEstimado payload={q.data} orcamento={orcamento} />
           <UsageChart payload={q.data} />
         </>
       )}

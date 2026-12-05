@@ -1,3 +1,5 @@
+import { PONTO_POR_ID } from "@/lib/ai/pontos/registro";
+
 /**
  * Pure aggregator for the AI usage observability dashboard.
  *
@@ -16,6 +18,18 @@ export interface InvocationRow {
   latency_ms: number | null;
 }
 
+export interface GastoPorChamada {
+  purpose: string;
+  rotulo: string;
+  chamadas: number;
+  /** Centavos de dólar. Chamada sem preço conhecido não entra aqui. */
+  cost_cents: number;
+  /** Chamadas cujo modelo não tem preço na tabela — o total da tela é menor que a fatura. */
+  sem_preco: number;
+  input_tokens: number;
+  output_tokens: number;
+}
+
 export interface UsagePayload {
   range: { from: string; to: string };
   totals: {
@@ -25,6 +39,7 @@ export interface UsagePayload {
     p50_latency_ms: number;
     p95_latency_ms: number;
     handoff_rate: number;
+    sem_preco: number;
   };
   series: {
     cost_cents: Array<{ day: string; value: number }>;
@@ -34,6 +49,8 @@ export interface UsagePayload {
     handoff_rate: Array<{ day: string; value: number }>;
   };
   by_kind: Record<string, number>;
+  /** Onde o dinheiro foi, uma linha por tipo de chamada. Maior custo primeiro. */
+  por_chamada: GastoPorChamada[];
 }
 
 /** Format a Date as YYYY-MM-DD in UTC. */
@@ -83,8 +100,13 @@ export function aggregateUsage(
   }
 
   const byKind: Record<string, number> = {};
+  const porChamada = new Map<
+    string,
+    { chamadas: number; cost: number; sem: number; input: number; output: number }
+  >();
   let totalCost = 0;
   let totalTokens = 0;
+  let semPreco = 0;
   const allLatencies: number[] = [];
 
   for (const row of rows) {
@@ -108,6 +130,17 @@ export function aggregateUsage(
 
     const kind = row.invocation_kind;
     byKind[kind] = (byKind[kind] ?? 0) + 1;
+    const linha = porChamada.get(kind) ?? { chamadas: 0, cost: 0, sem: 0, input: 0, output: 0 };
+    linha.chamadas += 1;
+    linha.input += row.prompt_tokens ?? 0;
+    linha.output += row.completion_tokens ?? 0;
+    if (row.cost_cents == null) {
+      linha.sem += 1;
+      semPreco += 1;
+    } else {
+      linha.cost += row.cost_cents;
+    }
+    porChamada.set(kind, linha);
   }
 
   const costSeries: Array<{ day: string; value: number }> = [];
@@ -159,6 +192,7 @@ export function aggregateUsage(
       p50_latency_ms: p50All,
       p95_latency_ms: p95All,
       handoff_rate: Number(overallRate.toFixed(4)),
+      sem_preco: semPreco,
     },
     series: {
       cost_cents: costSeries,
@@ -168,5 +202,16 @@ export function aggregateUsage(
       handoff_rate: handoffSeries,
     },
     by_kind: byKind,
+    por_chamada: [...porChamada.entries()]
+      .map(([purpose, linha]) => ({
+        purpose,
+        rotulo: PONTO_POR_ID.get(purpose)?.rotulo ?? purpose,
+        chamadas: linha.chamadas,
+        cost_cents: linha.cost,
+        sem_preco: linha.sem,
+        input_tokens: linha.input,
+        output_tokens: linha.output,
+      }))
+      .sort((a, b) => b.cost_cents - a.cost_cents || b.chamadas - a.chamadas),
   };
 }

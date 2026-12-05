@@ -59,11 +59,19 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
         <p className="text-sm text-muted-foreground">
           Quanto a inteligência artificial custou, quantos atendimentos ela fez, quanto
           demorou para responder e quantas vezes precisou chamar uma pessoa — nos
-          últimos 30 dias.
+          últimos 30 dias. A projeção e o alerta ficam nesta tela.
         </p>
       </header>
       <BudgetCard initialData={budget} isAdmin={isAdmin} />
-      <UsageDashboardClient agents={agents} initial={initial} />
+      <UsageDashboardClient
+        agents={agents}
+        initial={initial}
+        orcamento={{
+          tetoCents: budget.monthly_limit_cents,
+          limiarPct: budget.alarm_threshold_pct,
+          modo: budget.enforcement_mode,
+        }}
+      />
     </div>
   );
 }
