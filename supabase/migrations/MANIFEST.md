@@ -241,6 +241,7 @@ aplica.
 | `20261002120000` | `0212_reabre_conversa_fechada_no_inbound` | **Mensagem nova devolve conversa encerrada para a fila.** `fn_mark_conversation_message` no inbound com status closed/archived/resolved passa a `open`, sem dono. Sem isto fechar em massa esconde a próxima mensagem do cliente. |
 | `20261012180000` | `0213_storage_grants_service_role` | **Upload de mídia.** `service_role` volta a ter GRANT em `storage.buckets` e nas demais tabelas do schema. Sem isto foto, vídeo e áudio falham com `permission denied for table buckets`. |
 | `20261202150000` | `0214_eco_do_envio_nao_duplica` | **A frase sai uma vez.** Apaga a cópia `external_device` cujo id é o mesmo envio com o chat escrito de outro jeito (`@lid` contra `@c.us`, ou o id cru). A linha do CRM fica. |
+| `20261207180000` | `0215_preco_sonnet_5_vigente` | **O preço de introdução do Sonnet 5 venceu.** O catálogo 0104 já dizia: até 31/08/2026, US$ 2/US$ 10 por milhão; depois, US$ 3/US$ 15 (300/1500 centavos). A data passou e `ai_models` + `ai_pricing` continuaram no preço velho. Update idempotente nas duas tabelas. Não reescreve `llm_calls.cost_cents` — o teto não pula. |
 
 ## Reproducibility
 

@@ -9,7 +9,8 @@ import { formatCentsUSD } from "@/lib/money";
 import { Input } from "@/components/ui/input";
 
 const MODELOS = [
-  { id: "claude-sonnet-4-6", rotulo: "Sonnet — a conversa" },
+  { id: "claude-sonnet-5", rotulo: "Sonnet 5 — a conversa" },
+  { id: "claude-sonnet-4-6", rotulo: "Sonnet 4.6 — a conversa" },
   { id: "claude-haiku-4-5", rotulo: "Haiku — o registro" },
 ] as const;
 
@@ -140,7 +141,7 @@ function Calculadora() {
   const [chamadas, setChamadas] = useState(100);
   const [entrada, setEntrada] = useState(8000);
   const [saida, setSaida] = useState(400);
-  const [modelo, setModelo] = useState<(typeof MODELOS)[number]["id"]>("claude-sonnet-4-6");
+  const [modelo, setModelo] = useState<(typeof MODELOS)[number]["id"]>("claude-sonnet-5");
 
   const conta = useMemo(() => {
     const vezes = Number.isFinite(chamadas) ? Math.max(0, chamadas) : 0;

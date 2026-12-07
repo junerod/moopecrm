@@ -17,6 +17,7 @@ import { z } from "zod";
 import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
+import { custoDaLinha } from "@/lib/agent-engine/edge/llm/pricing";
 import { aggregateUsage, toUtcDay, type InvocationRow } from "@/lib/ai/usage/aggregate";
 import { avisosDoPeriodo } from "@/lib/ai/usage/periodo";
 
@@ -95,7 +96,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   let invQ = supabase
     .from("llm_calls")
     .select(
-      "created_at, purpose, cost_cents, input_tokens, output_tokens, cache_read_tokens, latency_ms, agent_id, provider, model",
+      "created_at, purpose, cost_cents, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, latency_ms, agent_id, provider, model",
     )
     .eq("organization_id", activeOrg.orgId)
     .gte("created_at", fromIso)
@@ -115,22 +116,30 @@ export async function GET(req: NextRequest): Promise<Response> {
     return fail("internal_error", "Erro ao agregar o uso de IA.", 500, { requestId });
   }
   const invRows = ((invRowsRaw ?? []) as unknown as Array<{
-    created_at: string; purpose: string | null; cost_cents: number | null;
-    input_tokens: number | null; output_tokens: number | null;
-    cache_read_tokens: number | null; latency_ms: number | null;
+    created_at: string; purpose: string | null; cost_cents: number | string | null;
+    input_tokens: number | string | null; output_tokens: number | string | null;
+    cache_read_tokens: number | string | null; cache_write_tokens: number | string | null;
+    latency_ms: number | null;
     provider: string | null; model: string | null;
-  }>).map((r) => ({
-    created_at: r.created_at,
-    invocation_kind: r.purpose ?? "turno",
-    cost_cents: r.cost_cents,
-    prompt_tokens: r.input_tokens,
-    completion_tokens: r.output_tokens,
-    cache_read_tokens: r.cache_read_tokens,
-    total_tokens: (r.input_tokens ?? 0) + (r.output_tokens ?? 0),
-    latency_ms: r.latency_ms,
-    provider: r.provider,
-    model: r.model,
-  }));
+  }>).map((r) => {
+    const entrada = r.input_tokens == null ? null : Number(r.input_tokens);
+    const saida = r.output_tokens == null ? null : Number(r.output_tokens);
+    const cache = r.cache_read_tokens == null ? null : Number(r.cache_read_tokens);
+    return {
+      created_at: r.created_at,
+      invocation_kind: r.purpose ?? "turno",
+      // Linha antiga de Sonnet 5 ficou com cost_cents nulo. A tela calcula;
+      // o teto continua lendo só o que foi gravado.
+      cost_cents: custoDaLinha(r),
+      prompt_tokens: entrada,
+      completion_tokens: saida,
+      cache_read_tokens: cache,
+      total_tokens: (entrada ?? 0) + (saida ?? 0),
+      latency_ms: r.latency_ms,
+      provider: r.provider,
+      model: r.model,
+    };
+  });
 
   // ---- 2. inbound messages per day ----------------------------------------
   const dailyInbounds = new Map<string, number>();

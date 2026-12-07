@@ -36,6 +36,7 @@ import {
   SQL_ORCAMENTO,
   type ChaveDeOrcamento,
 } from './orcamento';
+import { cacheDaChamada, cacheRecusado } from './cache-da-chamada';
 import { costCents } from './pricing';
 import { createDefaultRegistry, type ProviderRegistry } from './providers';
 import { buildStablePrefix } from './stable-prefix';
@@ -415,19 +416,22 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
   // Disciplina de cache: o prefixo estável org-wide (system do playbook + tools
   // em ordem determinística) ganha os breakpoints AQUI, no seam — call sites
   // passam system/tools crus. Tudo por-lead vive em input.messages, DEPOIS do
-  // breakpoint. TTL: knob LLM_CACHE_TTL; '1h' é a doutrina.
-  const prefix = buildStablePrefix({
-    system: input.system,
-    tools: input.tools,
-    cacheTtl: cfg.cacheTtl ?? '1h',
+  // breakpoint. Anthropic: 1h, o máximo da API. OpenAI: 24h, ou 30min no GPT-5.6.
+  const cache = cacheDaChamada({
+    provider: config.provider,
+    model,
+    organizationId: input.tenantId,
   });
-
-  const startedAt = Date.now();
-  let result: Awaited<ReturnType<typeof generateText>>;
-  try {
-    // `system` aceita SystemModelMessage (com providerOptions de cache) — igual
-    // em v6 e v7 (smoke prova que o cacheControl continua virando cache_control).
-    result = await generateText({
+  const prefixoDe = (comMarcaDaOpenAI: boolean) =>
+    buildStablePrefix({
+      system: input.system,
+      tools: input.tools,
+      cacheTtl: cfg.cacheTtl ?? '1h',
+      breakpointDaOpenAI: comMarcaDaOpenAI && cache.breakpointExplicito,
+    });
+  const chamar = (comCache: boolean) => {
+    const prefix = prefixoDe(comCache);
+    return generateText({
       // `decisao.baseUrl` só é preenchido quando o painel apontou um endpoint
       // (gateway OpenAI-compatível, ou modelo local). Providers canônicos
       // ignoram o terceiro argumento e vão ao endpoint intrínseco.
@@ -440,7 +444,32 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       topP,
       topK,
       maxOutputTokens,
+      ...(comCache && cache.providerOptions !== undefined
+        ? { providerOptions: cache.providerOptions }
+        : {}),
     });
+  };
+
+  const startedAt = Date.now();
+  let result: Awaited<ReturnType<typeof generateText>>;
+  try {
+    // `system` aceita SystemModelMessage (com providerOptions de cache) — igual
+    // em v6 e v7 (smoke prova que o cacheControl continua virando cache_control).
+    try {
+      result = await chamar(true);
+    } catch (err) {
+      // Modelo que não aceita o prazo longo recusa o campo e a resposta ao
+      // cliente morreria. Uma segunda chamada, sem o campo, entrega a frase.
+      if (cache.providerOptions === undefined || !cacheRecusado(err)) throw err;
+      deps.log?.warn('llm: provedor recusou o prazo de cache — segue sem ele', {
+        organization_id: input.tenantId,
+        provider: config.provider,
+        model,
+        purpose,
+        prazo: cache.prazo,
+      });
+      result = await chamar(false);
+    }
   } catch (err) {
     // ─── A LINHA QUE FALTAVA ────────────────────────────────────────────────
     //
@@ -521,6 +550,7 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
     // confirma o que aconteceu e um que explica uma configuração que não
     // pegou. Vira coluna em llm_calls na frente de logs.
     origem_da_escolha: decisao.origem,
+    cache_prazo: cache.prazo,
     ...usage,
     cost_cents: cost,
     latency_ms: latencyMs,

@@ -10,10 +10,13 @@
  *     Anthropic — hit parcial quando o playbook muda mas as tools não);
  *   - no system message (fim do prefixo estável — cobre tools + system).
  *   Paths reais dos tipos: `cacheControl` em `anthropicLanguageModelOptions`
- *   (@ai-sdk/anthropic/dist/index.d.ts, `{ type: 'ephemeral', ttl?: '5m'|'1h' }`);
+ *   (@ai-sdk/anthropic/dist/index.d.ts, `{ type: 'ephemeral', ttl?: '5m'|'1h' }`).
+ *   1h é o máximo que a API aceita — não existe TTL maior.
  *   `providerOptions` por SystemModelMessage e por Tool (BaseTool) em
  *   @ai-sdk/provider-utils/dist/index.d.ts — o provider converte em cache_control
  *   no bloco correspondente. Providers não-Anthropic ignoram o namespace.
+ *   No GPT-5.6 a marca equivalente é `openai.promptCacheBreakpoint` no system:
+ *   o histórico fica depois dela e não entra no bloco de 30 minutos.
  *
  * REGRA DURA deste módulo: NADA volátil (timestamp, random, lead, contador) entra
  * aqui — o teste de byte-identidade (llm-cache.test.ts) quebra se entrar.
@@ -34,9 +37,10 @@ export interface StablePrefix {
 
 type PrefixProviderOptions = NonNullable<SystemModelMessage['providerOptions']>;
 
-function withAnthropicCache(
+function withCacheMarks(
   existing: PrefixProviderOptions | undefined,
   ttl: CacheTtl,
+  breakpointDaOpenAI: boolean,
 ): PrefixProviderOptions {
   return {
     ...existing,
@@ -44,6 +48,14 @@ function withAnthropicCache(
       ...existing?.['anthropic'],
       cacheControl: { type: 'ephemeral', ttl },
     },
+    ...(breakpointDaOpenAI
+      ? {
+          openai: {
+            ...existing?.['openai'],
+            promptCacheBreakpoint: { mode: 'explicit' },
+          },
+        }
+      : {}),
   };
 }
 
@@ -55,6 +67,8 @@ export function buildStablePrefix(input: {
   system?: string | undefined;
   tools?: ToolSet | undefined;
   cacheTtl: CacheTtl;
+  /** Só no GPT-5.6. Nos outros a marca da OpenAI no corpo pode ser recusada. */
+  breakpointDaOpenAI?: boolean;
 }): StablePrefix {
   let tools: ToolSet | undefined;
   if (input.tools !== undefined && Object.keys(input.tools).length > 0) {
@@ -67,7 +81,7 @@ export function buildStablePrefix(input: {
     const lastTool = tools[last]!;
     tools[last] = {
       ...lastTool,
-      providerOptions: withAnthropicCache(lastTool.providerOptions, input.cacheTtl),
+      providerOptions: withCacheMarks(lastTool.providerOptions, input.cacheTtl, false),
     };
   }
   return {
@@ -77,7 +91,7 @@ export function buildStablePrefix(input: {
         : {
             role: 'system',
             content: input.system,
-            providerOptions: withAnthropicCache(undefined, input.cacheTtl),
+            providerOptions: withCacheMarks(undefined, input.cacheTtl, input.breakpointDaOpenAI === true),
           },
     tools,
   };
