@@ -37,6 +37,7 @@ import {
   type ChaveDeOrcamento,
 } from './orcamento';
 import { cacheDaChamada, cacheRecusado } from './cache-da-chamada';
+import { chamarComRecuo, esforcoDaResposta, juntarOpcoesDoProvedor } from './esforco-da-resposta';
 import { costCents } from './pricing';
 import { createDefaultRegistry, type ProviderRegistry } from './providers';
 import { buildStablePrefix } from './stable-prefix';
@@ -422,6 +423,7 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
     model,
     organizationId: input.tenantId,
   });
+  const esforco = esforcoDaResposta(config.provider, purpose);
   const prefixoDe = (comMarcaDaOpenAI: boolean) =>
     buildStablePrefix({
       system: input.system,
@@ -429,8 +431,14 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       cacheTtl: cfg.cacheTtl ?? '1h',
       breakpointDaOpenAI: comMarcaDaOpenAI && cache.breakpointExplicito,
     });
-  const chamar = (comCache: boolean) => {
+  const opcoesDe = (comCache: boolean, comEsforco: boolean) =>
+    juntarOpcoesDoProvedor(
+      comCache ? cache.providerOptions : undefined,
+      comEsforco ? esforco : undefined,
+    );
+  const chamar = (comCache: boolean, comEsforco: boolean) => {
     const prefix = prefixoDe(comCache);
+    const providerOptions = opcoesDe(comCache, comEsforco);
     return generateText({
       // `decisao.baseUrl` só é preenchido quando o painel apontou um endpoint
       // (gateway OpenAI-compatível, ou modelo local). Providers canônicos
@@ -444,9 +452,7 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       topP,
       topK,
       maxOutputTokens,
-      ...(comCache && cache.providerOptions !== undefined
-        ? { providerOptions: cache.providerOptions }
-        : {}),
+      ...(providerOptions !== undefined ? { providerOptions } : {}),
     });
   };
 
@@ -455,21 +461,25 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
   try {
     // `system` aceita SystemModelMessage (com providerOptions de cache) — igual
     // em v6 e v7 (smoke prova que o cacheControl continua virando cache_control).
-    try {
-      result = await chamar(true);
-    } catch (err) {
-      // Modelo que não aceita o prazo longo recusa o campo e a resposta ao
-      // cliente morreria. Uma segunda chamada, sem o campo, entrega a frase.
-      if (cache.providerOptions === undefined || !cacheRecusado(err)) throw err;
-      deps.log?.warn('llm: provedor recusou o prazo de cache — segue sem ele', {
-        organization_id: input.tenantId,
-        provider: config.provider,
-        model,
-        purpose,
-        prazo: cache.prazo,
-      });
-      result = await chamar(false);
-    }
+    result = await chamarComRecuo(chamar, {
+      temCache: cache.providerOptions !== undefined,
+      temEsforco: esforco !== undefined,
+      aoRecusarCache: () =>
+        deps.log?.warn('llm: provedor recusou o prazo de cache — segue sem ele', {
+          organization_id: input.tenantId,
+          provider: config.provider,
+          model,
+          purpose,
+          prazo: cache.prazo,
+        }),
+      aoRecusarEsforco: () =>
+        deps.log?.warn('llm: provedor recusou o esforço baixo — segue no padrão dele', {
+          organization_id: input.tenantId,
+          provider: config.provider,
+          model,
+          purpose,
+        }),
+    });
   } catch (err) {
     // ─── A LINHA QUE FALTAVA ────────────────────────────────────────────────
     //

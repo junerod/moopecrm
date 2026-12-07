@@ -16,7 +16,7 @@ import type { MoopeConnectionRow } from "@/lib/moope/tipos";
 export const TIMEOUT_LOCADORA_MS = 4_000;
 
 const COLS_CONEXAO =
-  "id, organization_id, kind, partner_webhook_url, partner_api_url, inbound_key_prefix, inbound_key_hash, outbound_secret_enc, status";
+  "id, organization_id, kind, partner_webhook_url, partner_api_url, inbound_key_prefix, inbound_key_hash, outbound_secret_enc, status, resposta_direta";
 
 export type FalhaLocadora =
   | { ok: false; codigo: "sem_integracao" }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { blocoDaPerguntaDeFrota, lerPerguntaDeFrota } from "@/lib/moope/pergunta-frota";
+import { blocoDaPerguntaDeFrota, lerPerguntaDeFrota, resolverPerguntaDeFrota } from "@/lib/moope/pergunta-frota";
 
 vi.mock("@/lib/webhooks/secrets", () => ({
   decryptWebhookSecret: vi.fn(async () => "segredo-teste"),
@@ -250,5 +250,99 @@ describe("a resposta nasce da consulta, não do 'vou verificar'", () => {
     expect(bloco).toMatch(/não está disponível/);
     expect(bloco).toMatch(/Volta em 02\/12\/2026/);
     expect(bloco).toMatch(/Onix/);
+  });
+});
+
+describe("fala pronta, sem modelo", () => {
+  it("carro livre vira a frase do cliente e não a instrução interna", async () => {
+    const fetchFn: typeof fetch = async () =>
+      new Response(JSON.stringify({ data: { situacao: "disponivel", preco: 210 } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    const resolucao = await resolverPerguntaDeFrota(
+      adminCom({ ...CONN, resposta_direta: true }) as never,
+      "org-1",
+      "Saveiro de 28/11 a 30/11",
+      HOJE,
+      { fetchFn },
+    );
+    expect(resolucao.fala).toBe(
+      "Saveiro está disponível de 28/11/2026 a 30/11/2026. O valor é R$ 210,00.",
+    );
+    expect(resolucao.fala).not.toMatch(/equipe|Consulta ao Frotas|Não diga/);
+  });
+
+  it("sem as datas pede o período e não chama o modelo", async () => {
+    const fetchFn = vi.fn();
+    const resolucao = await resolverPerguntaDeFrota(
+      adminCom({ ...CONN, resposta_direta: true }) as never,
+      "org-1",
+      "a Saveiro está livre?",
+      HOJE,
+      { fetchFn: fetchFn as typeof fetch },
+    );
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(resolucao.fala).toBe("Para ver a Saveiro, me fala o dia de início e o dia de fim.");
+  });
+
+  it("preço mensal vazio não vira frase pronta", async () => {
+    const fetchFn: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({ data: [{ modelo: "Saveiro", valor_diario: 150, valor_mensal: null }] }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    const resolucao = await resolverPerguntaDeFrota(
+      adminCom({ ...CONN, resposta_direta: true }) as never,
+      "org-1",
+      "quanto fica a Saveiro no mês?",
+      HOJE,
+      { fetchFn },
+    );
+    expect(resolucao.fala).toBeNull();
+    expect(resolucao.instrucao).toMatch(/não vira número/);
+  });
+
+  it("desligada, a mesma consulta não vira frase do cliente", async () => {
+    const fetchFn: typeof fetch = async () =>
+      new Response(JSON.stringify({ data: { situacao: "disponivel", preco: 210 } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    const resolucao = await resolverPerguntaDeFrota(
+      adminCom(CONN) as never,
+      "org-1",
+      "Saveiro de 28/11 a 30/11",
+      HOJE,
+      { fetchFn },
+    );
+    expect(resolucao.fala).toBeNull();
+    expect(resolucao.instrucao).toMatch(/Não diga que vai verificar com a equipe/);
+  });
+
+  it("Facejus não recebe a frase mesmo com o campo marcado", async () => {
+    const fetchFn: typeof fetch = async () =>
+      new Response(JSON.stringify({ data: { situacao: "disponivel", preco: 210 } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    const resolucao = await resolverPerguntaDeFrota(
+      adminCom({ ...CONN, kind: "juridico", resposta_direta: true }) as never,
+      "org-1",
+      "Saveiro de 28/11 a 30/11",
+      HOJE,
+      { fetchFn },
+    );
+    expect(resolucao.fala).toBeNull();
+  });
+
+  it("cumprimento não consulta e não tem frase", async () => {
+    const resolucao = await resolverPerguntaDeFrota(
+      adminCom({ ...CONN, resposta_direta: true }) as never,
+      "org-1",
+      "oi bom dia",
+      HOJE,
+    );
+    expect(resolucao).toEqual({ instrucao: "", fala: null });
   });
 });

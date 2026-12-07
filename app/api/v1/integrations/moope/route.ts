@@ -16,6 +16,7 @@ import {
   garantirAgenteAtendimentoLocadora,
   NOME_AGENTE_ATENDIMENTO_LOCADORA,
 } from "@/lib/moope/agente-atendimento-locadora";
+import { respostaDiretaDaConexao } from "@/lib/moope/resposta-direta";
 import { MOOPE_KINDS } from "@/lib/moope/tipos";
 import { encryptWebhookSecret } from "@/lib/webhooks/secrets";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,7 +25,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const COLS =
-  "id, organization_id, kind, partner_webhook_url, partner_api_url, inbound_key_prefix, status, created_at, updated_at";
+  "id, organization_id, kind, partner_webhook_url, partner_api_url, inbound_key_prefix, status, resposta_direta, created_at, updated_at";
 
 const urlOpcional = z.string().url().optional().or(z.literal(""));
 
@@ -39,6 +40,7 @@ const patchSchema = z.object({
   partner_webhook_url: urlOpcional.nullable(),
   partner_api_url: urlOpcional.nullable(),
   status: z.enum(["active", "disabled"]).optional(),
+  resposta_direta: z.boolean().optional(),
   rotate_inbound: z.boolean().optional(),
   rotate_outbound: z.boolean().optional(),
 });
@@ -212,10 +214,19 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   const admin = createAdminClient();
   const { data: atual } = await admin
     .from("moope_connections")
-    .select("id")
+    .select("id, kind")
     .eq("organization_id", authz.org.orgId)
     .maybeSingle();
   if (!atual) return fail("not_found", "Não há conexão MOOPE nesta organização.", 404, { requestId });
+  const kindEfetivo = body.kind ?? (atual as { kind: string }).kind;
+  if (body.resposta_direta === true && kindEfetivo !== "locadora") {
+    return fail(
+      "validation_failed",
+      "Resposta direta só existe na locadora. Facejus e quem atende na mão não usam este caminho.",
+      422,
+      { requestId },
+    );
+  }
 
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (body.kind) patch.kind = body.kind;
@@ -229,6 +240,15 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   if (body.partner_api_url !== undefined) {
     patch.partner_api_url =
       body.partner_api_url && body.partner_api_url.length > 0 ? body.partner_api_url : null;
+  }
+  if (kindEfetivo !== "locadora") {
+    patch.resposta_direta = false;
+  } else if (body.resposta_direta !== undefined) {
+    patch.resposta_direta = respostaDiretaDaConexao({
+      kind: "locadora",
+      status: "active",
+      resposta_direta: body.resposta_direta,
+    });
   }
 
   let inboundPlain: string | undefined;
@@ -270,6 +290,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
     metadata: {
       rotate_inbound: Boolean(body.rotate_inbound),
       rotate_outbound: Boolean(body.rotate_outbound),
+      resposta_direta: patch.resposta_direta === true,
     },
   });
 

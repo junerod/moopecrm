@@ -46,6 +46,8 @@ export interface MoopeConnectionRow {
   inbound_key_hash: string;
   outbound_secret_enc: string | null;
   status: "active" | "disabled";
+  /** Locadora: frase fechada na API sai sem modelo. Nasce false. */
+  resposta_direta?: boolean;
 }
 
 export interface PessoaDoParceiro {

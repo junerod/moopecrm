@@ -16711,4 +16711,14 @@ on conflict (model) do update set
   notes = excluded.notes,
   superseded_at = null;
 
+-- ---- resposta direta da gestão (migration 0216) ----
+-- Nasce desligada. Quem não tem locadora (Facejus, atendimento na mão) não
+-- ganha este caminho: o motor só lê a coluna em conexão kind locadora e
+-- status active. Idempotente.
+alter table public.moope_connections
+  add column if not exists resposta_direta boolean not null default false;
+
+comment on column public.moope_connections.resposta_direta is
+  'Locadora: pergunta de frota fechada na API sai sem modelo. Nasce false. Jurídico ignora.';
+
 

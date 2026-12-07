@@ -25,6 +25,7 @@ interface Conexao {
   partner_api_url: string | null;
   inbound_key_prefix: string;
   status: "active" | "disabled";
+  resposta_direta?: boolean;
   public_url: string;
   inbound_key?: string;
   outbound_secret?: string;
@@ -173,6 +174,13 @@ export function MoopeConnectionClient() {
         </CardHeader>
         <CardContent className="space-y-4">
           {kind === "locadora" ? <ConferenciaDaFrota conexao={conexao} /> : null}
+          {conexao && conexao.kind === "locadora" ? (
+            <RespostaDireta
+              ligada={conexao.resposta_direta === true}
+              pendente={pendente}
+              onChange={(ligada) => void salvar({ resposta_direta: ligada })}
+            />
+          ) : null}
 
           <div className="space-y-2">
             <Label htmlFor="kind">Tipo do parceiro</Label>
@@ -320,6 +328,42 @@ function ConferenciaDaFrota({ conexao }: { conexao: Conexao | null }) {
             ? "A locadora não mandou a URL da API. O CRM está usando o domínio do aviso de volta. Confira se é a frota certa."
             : "Sem este endereço o bot não consulta carro, boleto nem cadastro."}
       </p>
+    </div>
+  );
+}
+
+function RespostaDireta({
+  ligada,
+  pendente,
+  onChange,
+}: {
+  ligada: boolean;
+  pendente: boolean;
+  onChange: (ligada: boolean) => void;
+}) {
+  return (
+    <div
+      className="space-y-2 rounded-lg border border-border p-3 text-sm"
+      data-testid="resposta-direta-gestao"
+    >
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={ligada}
+          disabled={pendente}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <span>
+          <span className="font-medium">Responder pela gestão, sem a IA</span>
+          <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+            Ligado, a pergunta de carro, preço, lugares ou data de volta que a
+            locadora já fechou sai direto no WhatsApp. Desligado, a IA escreve.
+            Facejus e quem atende na mão não têm este interruptor: sem a conexão
+            de locadora, esse caminho não existe.
+          </span>
+        </span>
+      </label>
     </div>
   );
 }

@@ -8,6 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
+  carregarConexaoLocadora,
   consultarDisponibilidade,
   listarOferta,
   type AlternativaDeFrota,
@@ -15,6 +16,7 @@ import {
   type ResultadoDisponibilidade,
   type ResultadoOferta,
 } from "@/lib/moope/cliente-locadora";
+import { respostaDiretaDaConexao } from "@/lib/moope/resposta-direta";
 
 const PARADA = new Set([
   "a", "o", "as", "os", "um", "uma", "de", "da", "do", "das", "dos", "em", "no", "na",
@@ -287,21 +289,122 @@ export function fraseDoPreco(q: string, pedido: string, resultado: ResultadoOfer
   );
 }
 
-export async function blocoDaPerguntaDeFrota(
+/**
+ * Uma parte da pergunta. `fala` é o que o cliente pode ler, já fechada pela
+ * gestão. `null` significa que o número não veio — aí quem escreve é o modelo,
+ * com a `instrucao`, e a resposta inteira deixa de sair sem ele.
+ */
+interface ParteDaPergunta {
+  instrucao: string;
+  fala: string | null;
+}
+
+export interface ResolucaoDaFrota {
+  /** O que o modelo lia antes. Vazio quando a mensagem não é de carro. */
+  instrucao: string;
+  /**
+   * Texto para o cliente. Só existe quando TODAS as partes perguntadas fecharam
+   * na gestão e a locadora ligou a resposta direta. Facejus e quem atende na
+   * mão ficam com fala nula: o modelo continua escrevendo.
+   */
+  fala: string | null;
+}
+
+function fechar(partes: ParteDaPergunta[]): ResolucaoDaFrota {
+  const instrucao = partes.map((p) => p.instrucao).filter((t) => t !== "").join("\n");
+  if (partes.length === 0 || partes.some((p) => p.fala === null)) {
+    return { instrucao, fala: null };
+  }
+  return { instrucao, fala: partes.map((p) => p.fala).join("\n\n") };
+}
+
+function parteSemDatas(q: string): ParteDaPergunta {
+  return {
+    instrucao:
+      `A pessoa perguntou da ${q} sem dizer as datas. Peça o dia de início e o de fim. Não diga que vai verificar com a equipe.`,
+    fala: `Para ver a ${q}, me fala o dia de início e o dia de fim.`,
+  };
+}
+
+function parteDisponibilidade(
+  pergunta: PerguntaDeFrota,
+  resultado: ResultadoDisponibilidade,
+): ParteDaPergunta {
+  const instrucao = fraseDaDisponibilidade(pergunta, resultado);
+  if (!resultado.ok || resultado.situacao === "consulta_indisponivel" || !pergunta.q) {
+    return { instrucao, fala: null };
+  }
+  const quando =
+    pergunta.inicio && pergunta.fim ? periodo(pergunta.inicio, pergunta.fim) : "nesse período";
+  if (resultado.situacao === "disponivel") {
+    const preco = resultado.preco != null ? ` O valor é ${reais(resultado.preco)}.` : "";
+    return { instrucao, fala: `${pergunta.q} está disponível ${quando}.${preco}` };
+  }
+  const outros = nomesDasAlternativas(resultado.alternativas);
+  const oferta = outros
+    ? `Posso te oferecer: ${outros}.`
+    : "Não tenho outro carro nesse período.";
+  const volta = resultado.volta_em != null ? ` Volta em ${diaBr(resultado.volta_em)}.` : "";
+  return {
+    instrucao,
+    fala: `${pergunta.q} não está disponível ${quando}.${volta} ${oferta}`,
+  };
+}
+
+function partePreco(q: string, pedido: string, resultado: ResultadoOferta): ParteDaPergunta {
+  const instrucao = fraseDoPreco(q, pedido, resultado);
+  if (!resultado.ok || resultado.itens.length === 0) return { instrucao, fala: null };
+  const n = semAcento(pedido);
+  const linhas: string[] = [];
+  for (const item of resultado.itens.slice(0, 4)) {
+    const valor = precoDoItem(item, n);
+    if (!valor) return { instrucao, fala: null };
+    linhas.push(`${item.modelo}: ${valor}`);
+  }
+  return { instrucao, fala: `Sobre ${q}: ${linhas.join("; ")}.` };
+}
+
+function parteLugares(lugares: number, resultado: ResultadoOferta): ParteDaPergunta {
+  const instrucao = fraseDosLugares(lugares, resultado);
+  if (!resultado.ok || resultado.itens.length === 0) return { instrucao, fala: null };
+  const comNumero = resultado.itens.filter((item) => item.lugares != null);
+  if (comNumero.length === 0) return { instrucao, fala: null };
+  const cabem = comNumero.filter((item) => (item.lugares ?? 0) >= lugares);
+  if (cabem.length === 0) {
+    const veio = comNumero.map((item) => `${item.modelo} (${item.lugares} lugares)`).join("; ");
+    return { instrucao, fala: `Nenhum carro da lista cabe ${lugares} pessoas. Os que vieram: ${veio}.` };
+  }
+  const linhas = cabem.slice(0, 4).map((item) => `${item.modelo} (${item.lugares} lugares)`);
+  return { instrucao, fala: `Para ${lugares} pessoas: ${linhas.join("; ")}.` };
+}
+
+function parteVolta(q: string | null, resultado: ResultadoOferta): ParteDaPergunta {
+  const instrucao = fraseDaVolta(q, resultado);
+  if (!resultado.ok || resultado.itens.length === 0) return { instrucao, fala: null };
+  const comData = resultado.itens.filter((item) => item.volta_em != null);
+  if (comData.length === 0) return { instrucao, fala: null };
+  const linhas = comData.slice(0, 4).map((item) => `${item.modelo} volta em ${diaBr(item.volta_em!)}`);
+  return { instrucao, fala: `${linhas.join("; ")}.` };
+}
+
+/**
+ * CRM → gestão, sem modelo. A `fala` sai direto para o cliente quando a
+ * consulta fechou. A `instrucao` continua existindo para o modelo só no
+ * caso em que o número não veio.
+ */
+export async function resolverPerguntaDeFrota(
   admin: SupabaseClient,
   orgId: string,
   texto: string,
   hoje: Date,
   deps: { fetchFn?: typeof fetch } = {},
-): Promise<string> {
+): Promise<ResolucaoDaFrota> {
   const pergunta = lerPerguntaDeFrota(texto, hoje);
-  if (!pergunta) return "";
-  const partes: string[] = [];
+  if (!pergunta) return { instrucao: "", fala: null };
+  const partes: ParteDaPergunta[] = [];
   if (pergunta.querDisponibilidade && pergunta.q) {
     if (!pergunta.inicio || !pergunta.fim) {
-      partes.push(
-        `A pessoa perguntou da ${pergunta.q} sem dizer as datas. Peça o dia de início e o de fim. Não diga que vai verificar com a equipe.`,
-      );
+      partes.push(parteSemDatas(pergunta.q));
     } else {
       const disp = await consultarDisponibilidade(
         admin,
@@ -309,26 +412,41 @@ export async function blocoDaPerguntaDeFrota(
         { inicio: pergunta.inicio, fim: pergunta.fim, q: pergunta.q },
         deps,
       );
-      partes.push(fraseDaDisponibilidade(pergunta, disp));
+      partes.push(parteDisponibilidade(pergunta, disp));
     }
   }
   if (pergunta.querPreco && pergunta.q) {
     const oferta = await listarOferta(admin, orgId, deps, { q: pergunta.q });
-    partes.push(fraseDoPreco(pergunta.q, semAcento(texto), oferta));
+    partes.push(partePreco(pergunta.q, semAcento(texto), oferta));
   }
   if (pergunta.lugares != null) {
     const oferta = await listarOferta(admin, orgId, deps, {
       q: pergunta.q ?? undefined,
       lugares: pergunta.lugares,
     });
-    partes.push(fraseDosLugares(pergunta.lugares, oferta));
+    partes.push(parteLugares(pergunta.lugares, oferta));
   }
   if (pergunta.querVolta && !pergunta.querDisponibilidade) {
     const oferta = await listarOferta(admin, orgId, deps, {
       q: pergunta.q ?? undefined,
       visao: pergunta.q ? undefined : "alugados_fim",
     });
-    partes.push(fraseDaVolta(pergunta.q, oferta));
+    partes.push(parteVolta(pergunta.q, oferta));
   }
-  return partes.join("\n");
+  const fechado = fechar(partes);
+  if (fechado.fala === null) return fechado;
+  const conn = await carregarConexaoLocadora(admin, orgId);
+  if (!respostaDiretaDaConexao(conn)) return { instrucao: fechado.instrucao, fala: null };
+  return fechado;
+}
+
+export async function blocoDaPerguntaDeFrota(
+  admin: SupabaseClient,
+  orgId: string,
+  texto: string,
+  hoje: Date,
+  deps: { fetchFn?: typeof fetch } = {},
+): Promise<string> {
+  const resolucao = await resolverPerguntaDeFrota(admin, orgId, texto, hoje, deps);
+  return resolucao.instrucao;
 }
