@@ -19,6 +19,7 @@ import {
   EXEMPLO_DE_PESSOA,
   EXEMPLOS_DE_PERGUNTA,
   FORMATOS_COM_A_MOOPE,
+  GANCHOS_DA_VITRINE,
   O_QUE_NAO_COLAR,
   O_QUE_NAO_FAZ,
   PASSO_ASSISTENTE,
@@ -171,24 +172,15 @@ export function GuiaIntegracaoMoope() {
           </div>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <Gancho
-            icone={MessageCircle}
-            tom="bg-emerald-600"
-            titulo="Menu pronto"
-            texto="O bot manda o texto da gestão. O cliente escolhe. Este caminho não gasta chave de IA."
-          />
-          <Gancho
-            icone={Sparkles}
-            tom="bg-violet-600"
-            titulo="Pergunta livre"
-            texto="O assistente entende do jeito da pessoa, consulta a Moope e fala só o que voltou. A chave de IA é a da locadora."
-          />
-          <Gancho
-            icone={ShieldOff}
-            tom="bg-amber-600"
-            titulo="Sem chute"
-            texto="Se a gestão não devolver o dado, a conversa passa para uma pessoa. Ninguém inventa preço, placa ou boleto."
-          />
+          {GANCHOS_DA_VITRINE.map((gancho) => (
+            <Gancho
+              key={gancho.id}
+              icone={gancho.id === "menu" ? MessageCircle : gancho.id === "livre" ? Sparkles : ShieldOff}
+              tom={gancho.id === "menu" ? "bg-emerald-600" : gancho.id === "livre" ? "bg-violet-600" : "bg-amber-600"}
+              titulo={gancho.titulo}
+              texto={gancho.texto}
+            />
+          ))}
         </div>
         <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {FORMATOS_COM_A_MOOPE.map((formato) => {

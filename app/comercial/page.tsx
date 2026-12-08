@@ -9,13 +9,14 @@ import {
   Users,
 } from "lucide-react";
 
+import { VitrineMoopePublica } from "@/components/comercial/VitrineMoopePublica";
 import { EMAIL_FLUXO_COMERCIAL, LINHA_COMERCIAL_MOOPE } from "@/lib/assessor/config";
 import { marcaDaSaida } from "@/lib/branding/saida";
 
 export const metadata: Metadata = {
   title: "Conheça",
   description:
-    "CRM no WhatsApp: o cliente novo cai na caixa, entra no funil e não fica sem resposta. A conta abre com a operação — não há cadastro gratuito.",
+    "CRM no WhatsApp ligado à Moope: a resposta sai da frota, do contrato e do boleto que a gestão já tem. A conta abre com a operação — não há cadastro gratuito.",
 };
 
 const CAMINHO = [
@@ -261,6 +262,8 @@ export default async function ComercialPage() {
             })}
           </ul>
         </section>
+
+        <VitrineMoopePublica />
 
         <section className="border-y border-border bg-muted/40">
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[0.8fr_1.2fr]">

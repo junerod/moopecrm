@@ -30,6 +30,25 @@ export const VITRINE_MOOPE = {
     "A gestão continua dona do carro, do contrato e do boleto. O CRM atende. A frase que sai é só o que a Moope devolveu — no menu pronto ou na pergunta livre.",
 } as const;
 
+export const GANCHOS_DA_VITRINE = [
+  {
+    id: "menu",
+    titulo: "Menu pronto",
+    texto: "O bot manda o texto da gestão. O cliente escolhe. Este caminho não gasta chave de IA.",
+  },
+  {
+    id: "livre",
+    titulo: "Pergunta livre",
+    texto:
+      "O assistente entende do jeito da pessoa, consulta a Moope e fala só o que voltou. A chave de IA é a da locadora.",
+  },
+  {
+    id: "chute",
+    titulo: "Sem chute",
+    texto: "Se a gestão não devolver o dado, a conversa passa para uma pessoa. Ninguém inventa preço, placa ou boleto.",
+  },
+] as const;
+
 export const FORMATOS_COM_A_MOOPE: readonly FormatoComAMoope[] = [
   {
     id: "leitura",
