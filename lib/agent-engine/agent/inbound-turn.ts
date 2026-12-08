@@ -129,6 +129,7 @@ import { decidePromise } from '../guardrails/promise/engine';
 import { loadPromiseTable } from '../guardrails/promise/table';
 import { classifyPromise } from '../guardrails/promise/semantic';
 import { expectativaDeAtendimento } from '@/lib/escalacao/disponibilidade';
+import { resolverPerguntaDeCadastro } from '@/lib/moope/pergunta-cadastro';
 import { resolverPerguntaDeFrota } from '@/lib/moope/pergunta-frota';
 import { diffCheckpoint } from '@/lib/leads/checkpoint-diff';
 import { emitAgentActivityForContact } from '@/lib/leads/agent-activity';
@@ -2701,6 +2702,32 @@ async function executarTurnoDoAgente(
       runLog.warn('consulta da frota nesta mensagem falhou', {
         error: err instanceof Error ? err.message : 'erro',
       });
+    }
+  }
+  // Pergunta de carro que não fechou continua no modelo. Cadastro (boleto,
+  // contrato, documento) só entra quando a mensagem não é de frota.
+  if (falaDaGestao === null && frotaBlock === '') {
+    const ferramentas = agentConfig?.toolIds ?? [];
+    const boleto =
+      ferramentas.includes('moope_obter_segunda_via') ||
+      ferramentas.includes('moope_consultar_financeiro');
+    const contrato = ferramentas.includes('moope_consultar_locacao');
+    const documentos = ferramentas.includes('moope_consultar_documentos');
+    if (boleto || contrato || documentos) {
+      try {
+        const cadastro = await resolverPerguntaDeCadastro(
+          deps.crmCfg.supabase,
+          tenantId,
+          skillSignal,
+          effectiveContext.contact.phone,
+          { boleto, contrato, documentos },
+        );
+        if (cadastro.fala) falaDaGestao = cadastro.fala;
+      } catch (err) {
+        runLog.warn('consulta do cadastro nesta mensagem falhou', {
+          error: err instanceof Error ? err.message : 'erro',
+        });
+      }
     }
   }
   if (falaDaGestao !== null) {

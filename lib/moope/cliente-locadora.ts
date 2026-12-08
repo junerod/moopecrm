@@ -508,6 +508,7 @@ export interface LocacaoResumo {
   inicio: string | null;
   termino: string | null;
   veiculo: string | null;
+  placa: string | null;
   valor: number | null;
   renovacao: string | null;
 }
@@ -541,6 +542,10 @@ export interface DisponibilidadePeriodo {
   inicio: string | null;
   fim: string | null;
   preco: number | null;
+  /** Tarifas do carro citado, quando a consulta achou um só. Vazio não vira número. */
+  valor_diario: number | null;
+  valor_semanal: number | null;
+  valor_mensal: number | null;
   /** Dia em que o carro indisponível volta. Ausente não vira data. */
   volta_em: string | null;
   alternativas: AlternativaDeFrota[];
@@ -606,8 +611,9 @@ export async function consultarLocacao(
     locacao_id: texto(row.locacao_id) ?? texto(row.id) ?? "",
     status: texto(row.status),
     inicio: texto(row.inicio) ?? texto(row.data_inicio),
-    termino: texto(row.termino) ?? texto(row.data_termino),
-    veiculo: texto(row.veiculo) ?? texto(row.veiculo_modelo),
+    termino: texto(row.termino) ?? texto(row.data_termino) ?? texto(row.data_fim),
+    veiculo: texto(row.veiculo) ?? texto(row.veiculo_modelo) ?? texto(row.modelo),
+    placa: texto(row.placa),
     valor: dinheiro(row.valor) ?? dinheiro(row.valor_total),
     renovacao: texto(row.renovacao) ?? texto(row.prorrogacao),
   })).filter((x) => x.locacao_id);
@@ -680,6 +686,7 @@ export async function consultarDisponibilidade(
   const situacao = situacaoDaGestao(r.data.situacao ?? corpo.situacao);
   const comAlternativas = alternativasDaResposta(r.data);
   const alternativas = comAlternativas.length > 0 ? comAlternativas : alternativasDaResposta(corpo);
+  const tarifas = tarifasDoCorpo(r.data);
   return {
     ok: true,
     situacao,
@@ -689,9 +696,40 @@ export async function consultarDisponibilidade(
     inicio: texto(r.data.inicio) ?? inicio,
     fim: texto(r.data.fim) ?? fim,
     preco: dinheiro(r.data.preco ?? corpo.preco),
-    volta_em: dataIso(r.data.volta_em ?? corpo.volta_em),
+    valor_diario: tarifas.valor_diario,
+    valor_semanal: tarifas.valor_semanal,
+    valor_mensal: tarifas.valor_mensal,
+    volta_em: dataIso(r.data.volta_em ?? corpo.volta_em) ?? voltaDoCorpo(r.data),
     alternativas,
   };
+}
+
+/** A tarifa da raiz ganha. Se não veio, usa o único carro de `veiculos`. */
+function tarifasDoCorpo(data: Record<string, unknown>): {
+  valor_diario: number | null;
+  valor_semanal: number | null;
+  valor_mensal: number | null;
+} {
+  const lista = Array.isArray(data.veiculos) ? data.veiculos : [];
+  const unico = lista.length === 1 && lista[0] && typeof lista[0] === "object"
+    ? (lista[0] as Record<string, unknown>)
+    : null;
+  const pegar = (chave: string) => dinheiro(data[chave]) ?? (unico ? dinheiro(unico[chave]) : null);
+  return {
+    valor_diario: pegar("valor_diario"),
+    valor_semanal: pegar("valor_semanal"),
+    valor_mensal: pegar("valor_mensal"),
+  };
+}
+
+function voltaDoCorpo(data: Record<string, unknown>): string | null {
+  const lista = Array.isArray(data.veiculos) ? data.veiculos : [];
+  if (lista.length === 0) return null;
+  const datas = lista.map((item) =>
+    item && typeof item === "object" ? dataIso((item as Record<string, unknown>).volta_em) : null,
+  );
+  if (datas.some((dia) => !dia)) return null;
+  return (datas as string[]).reduce((maior, dia) => (dia > maior ? dia : maior));
 }
 
 export async function consultarManutencao(

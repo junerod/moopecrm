@@ -273,6 +273,30 @@ describe("fala pronta, sem modelo", () => {
     expect(resolucao.fala).not.toMatch(/equipe|Consulta ao Frotas|Não diga/);
   });
 
+  it("lê a diária que a gestão manda dentro do carro, e não inventa o mensal", async () => {
+    const fetchFn: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          data: {
+            situacao: "disponivel",
+            veiculos: [{ modelo: "Saveiro", valor_diario: 210, valor_mensal: null }],
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    const resolucao = await resolverPerguntaDeFrota(
+      adminCom({ ...CONN, resposta_direta: true }) as never,
+      "org-1",
+      "Saveiro de 28/11 a 30/11",
+      HOJE,
+      { fetchFn },
+    );
+    expect(resolucao.fala).toBe(
+      "Saveiro está disponível de 28/11/2026 a 30/11/2026. Diária R$ 210,00.",
+    );
+    expect(resolucao.fala).not.toMatch(/Mensal|mês/);
+  });
+
   it("sem as datas pede o período e não chama o modelo", async () => {
     const fetchFn = vi.fn();
     const resolucao = await resolverPerguntaDeFrota(

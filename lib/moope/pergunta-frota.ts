@@ -134,6 +134,19 @@ export function lerPerguntaDeFrota(texto: string, hoje: Date): PerguntaDeFrota |
   return { q, inicio, fim, querPreco, querDisponibilidade, lugares, querVolta };
 }
 
+function textoDasTarifas(item: {
+  valor_diario: number | null;
+  valor_semanal: number | null;
+  valor_mensal: number | null;
+}): string {
+  const partes: string[] = [];
+  if (item.valor_diario != null) partes.push(`Diária ${reais(item.valor_diario)}`);
+  if (item.valor_semanal != null) partes.push(`Semanal ${reais(item.valor_semanal)}`);
+  if (item.valor_mensal != null) partes.push(`Mensal ${reais(item.valor_mensal)}`);
+  if (partes.length === 0) return "";
+  return ` ${partes.join(". ")}.`;
+}
+
 function reais(n: number): string {
   const fixo = n.toFixed(2);
   const ponto = fixo.indexOf(".");
@@ -337,7 +350,8 @@ function parteDisponibilidade(
   const quando =
     pergunta.inicio && pergunta.fim ? periodo(pergunta.inicio, pergunta.fim) : "nesse período";
   if (resultado.situacao === "disponivel") {
-    const preco = resultado.preco != null ? ` O valor é ${reais(resultado.preco)}.` : "";
+    const tarifas = textoDasTarifas(resultado);
+    const preco = tarifas || (resultado.preco != null ? ` O valor é ${reais(resultado.preco)}.` : "");
     return { instrucao, fala: `${pergunta.q} está disponível ${quando}.${preco}` };
   }
   const outros = nomesDasAlternativas(resultado.alternativas);
