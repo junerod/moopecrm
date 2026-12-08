@@ -53,6 +53,12 @@ describe("guia da integração Moope", () => {
 
   it("mostra as duas portas, o exemplo do carro e o limite de lugares", () => {
     render(<GuiaIntegracaoMoope />);
+    const vitrine = screen.getByTestId("vitrine-moope").textContent ?? "";
+    expect(vitrine).toMatch(/O WhatsApp fala o que a frota já sabe/);
+    expect(vitrine).toMatch(/Somente leitura/);
+    expect(vitrine).toMatch(/Não abre o WhatsApp/);
+    expect(vitrine).toMatch(/Não acorda o assistente/);
+    expect(screen.getByTestId("o-que-nao-faz").textContent).toMatch(/Não dá baixa/);
     expect(screen.getByTestId("porta-bot").textContent).toMatch(/não gasta chave de IA/i);
     expect(screen.getByTestId("porta-assistente").textContent).toMatch(/Credenciais/);
     expect(screen.getByTestId("exemplo-oferta").textContent).toMatch(/Quais carros vocês têm disponível/);

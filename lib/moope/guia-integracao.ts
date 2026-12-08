@@ -14,6 +14,75 @@ import { TOOLS_LOCADORA } from "@/lib/mcp/tools/catalogo/locadora";
 
 export const ABA_COMO_USAR = "como-usar";
 
+/** O que a vitrine pode prometer. Cada item é um formato que o protocolo já tem. */
+export interface FormatoComAMoope {
+  id: string;
+  titulo: string;
+  gancho: string;
+  como: string;
+  limite: string;
+}
+
+export const VITRINE_MOOPE = {
+  kicker: "CRM + Moope",
+  titulo: "O WhatsApp fala o que a frota já sabe.",
+  subtitulo:
+    "A gestão continua dona do carro, do contrato e do boleto. O CRM atende. A frase que sai é só o que a Moope devolveu — no menu pronto ou na pergunta livre.",
+} as const;
+
+export const FORMATOS_COM_A_MOOPE: readonly FormatoComAMoope[] = [
+  {
+    id: "leitura",
+    titulo: "Leitura na hora",
+    gancho: "O cliente pergunta. O CRM consulta a gestão e responde na mesma conversa.",
+    como: "GET na API da locadora: oferta, disponibilidade, financeiro, segunda via, contrato, investidor, manutenção, multa, sinistro, vistoria, documento e unidades.",
+    limite: "Somente leitura. Não dá baixa, não emite cobrança, não fecha reserva e não cria locatário.",
+  },
+  {
+    id: "eventos-entrada",
+    titulo: "A gestão avisa o CRM",
+    gancho: "Cadastro, contrato, processo e dívida entram no contato e no funil sem ninguém digitar de novo.",
+    como: "POST de eventos: pessoa, contrato, processo e dívida. A chave vai no cabeçalho, nunca no endereço.",
+    limite: "Atualiza ficha e card. Não abre o WhatsApp e não acorda a resposta automática.",
+  },
+  {
+    id: "eventos-saida",
+    titulo: "O CRM avisa a gestão",
+    gancho: "A locadora fica sabendo quando a conversa nasce, o card muda de coluna ou o contato é atualizado.",
+    como: "O CRM envia um evento assinado para o endereço que a gestão gravou no Ligar agora.",
+    limite: "Avisa. Não altera contrato, boleto nem veículo do lado de lá.",
+  },
+  {
+    id: "disparo",
+    titulo: "A gestão pede o Zap",
+    gancho: "Boleto e acesso nascem na locadora. O CRM entrega o texto no WhatsApp que o cliente já usa.",
+    como: "POST de disparo, um destinatário por vez, com o link que a gestão já gerou.",
+    limite: "Não acorda o assistente. No chip de QR, sem conversa anterior, não manda.",
+  },
+  {
+    id: "canal",
+    titulo: "O número aguenta?",
+    gancho: "Antes de um lote de boletos, a gestão pergunta se o chip está aquecendo e quantos cabem hoje.",
+    como: "GET do estado do canal: fase, teto do dia, janela de horário e se pode mandar agora.",
+    limite: "Só responde o estado. Esta chamada não envia mensagem.",
+  },
+  {
+    id: "abrir",
+    titulo: "Abrir o CRM pela gestão",
+    gancho: "O menu da Moope abre o atendimento aqui, na conversa ou no funil, sem embutir tela.",
+    como: "POST de abertura. O e-mail precisa ser o mesmo dos dois lados e já ser desta empresa.",
+    limite: "Não cria usuário. Quem não é membro não entra.",
+  },
+];
+
+export const O_QUE_NAO_FAZ: readonly string[] = [
+  "Não inventa preço, placa, data de volta nem quantos lugares cabem. Sem o campo, a frase não nasce.",
+  "Não dá baixa, não emite boleto, não fecha reserva e não cria locatário a partir do chat.",
+  "Não manda PDF nem rendimento que a gestão não devolveu.",
+  "Evento de cadastro não inicia o WhatsApp sozinho. A conversa começa quando a pessoa escreve, ou quando a gestão dispara um texto.",
+  "O disparo entrega o texto. Ele não liga a resposta automática.",
+];
+
 export interface PassoDaTela {
   menu: string;
   href: string;

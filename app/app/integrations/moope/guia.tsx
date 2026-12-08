@@ -1,12 +1,26 @@
 "use client";
 
+import {
+  Car,
+  Gauge,
+  LogIn,
+  MessageCircle,
+  Radio,
+  Send,
+  ShieldOff,
+  Sparkles,
+  Webhook,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 import {
   CASOS_DE_LIGACAO,
   EXEMPLO_DE_PESSOA,
   EXEMPLOS_DE_PERGUNTA,
+  FORMATOS_COM_A_MOOPE,
   O_QUE_NAO_COLAR,
+  O_QUE_NAO_FAZ,
   PASSO_ASSISTENTE,
   PASSO_CONEXAO,
   PASSO_CREDENCIAL,
@@ -14,6 +28,7 @@ import {
   PASSO_HUMANO,
   PORTA_ASSISTENTE,
   PORTA_BOT,
+  VITRINE_MOOPE,
   explicacaoDaFerramenta,
   ferramentasForaDoExemplo,
   ferramentasSoDoAtendente,
@@ -111,6 +126,24 @@ function Mapa({ passo, fonte }: { passo: PassoDaTela; fonte?: ExemploDePergunta[
   );
 }
 
+const ICONE_DO_FORMATO: Record<string, LucideIcon> = {
+  leitura: Car,
+  "eventos-entrada": Webhook,
+  "eventos-saida": Radio,
+  disparo: Send,
+  canal: Gauge,
+  abrir: LogIn,
+};
+
+const COR_DO_FORMATO: Record<string, string> = {
+  leitura: "border-emerald-400/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200",
+  "eventos-entrada": "border-sky-400/50 bg-sky-500/15 text-sky-700 dark:text-sky-200",
+  "eventos-saida": "border-violet-400/50 bg-violet-500/15 text-violet-700 dark:text-violet-200",
+  disparo: "border-orange-400/50 bg-orange-500/15 text-orange-700 dark:text-orange-200",
+  canal: "border-amber-400/50 bg-amber-500/15 text-amber-800 dark:text-amber-100",
+  abrir: "border-teal-400/50 bg-teal-500/15 text-teal-700 dark:text-teal-200",
+};
+
 export function GuiaIntegracaoMoope() {
   const oferta = EXEMPLOS_DE_PERGUNTA.find((e) => e.id === "oferta");
   const resto = EXEMPLOS_DE_PERGUNTA.filter((e) => e.id !== "oferta");
@@ -119,6 +152,74 @@ export function GuiaIntegracaoMoope() {
 
   return (
     <div className="space-y-6" data-testid="guia-integracao-moope">
+      <section
+        className="overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 via-sky-500/10 to-violet-500/15 p-6 shadow-sm"
+        data-testid="vitrine-moope"
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">
+              {VITRINE_MOOPE.kicker}
+            </p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight">{VITRINE_MOOPE.titulo}</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+              {VITRINE_MOOPE.subtitulo}
+            </p>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <Gancho
+            icone={MessageCircle}
+            tom="bg-emerald-600"
+            titulo="Menu pronto"
+            texto="O bot manda o texto da gestão. O cliente escolhe. Este caminho não gasta chave de IA."
+          />
+          <Gancho
+            icone={Sparkles}
+            tom="bg-violet-600"
+            titulo="Pergunta livre"
+            texto="O assistente entende do jeito da pessoa, consulta a Moope e fala só o que voltou. A chave de IA é a da locadora."
+          />
+          <Gancho
+            icone={ShieldOff}
+            tom="bg-amber-600"
+            titulo="Sem chute"
+            texto="Se a gestão não devolver o dado, a conversa passa para uma pessoa. Ninguém inventa preço, placa ou boleto."
+          />
+        </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {FORMATOS_COM_A_MOOPE.map((formato) => {
+            const Icone = ICONE_DO_FORMATO[formato.id] ?? Car;
+            const cor = COR_DO_FORMATO[formato.id] ?? COR_DO_FORMATO.leitura;
+            return (
+              <article key={formato.id} className={`rounded-2xl border p-4 ${cor}`} data-testid={`formato-${formato.id}`}>
+                <div className="flex items-center gap-2">
+                  <Icone className="h-5 w-5 shrink-0" />
+                  <h3 className="text-sm font-semibold">{formato.titulo}</h3>
+                </div>
+                <p className="mt-2 text-sm font-medium leading-relaxed">{formato.gancho}</p>
+                <p className="mt-2 text-xs leading-relaxed opacity-90">{formato.como}</p>
+                <p className="mt-2 text-xs leading-relaxed opacity-80">{formato.limite}</p>
+              </article>
+            );
+          })}
+        </div>
+        <div className="mt-5 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4" data-testid="o-que-nao-faz">
+          <div className="flex items-center gap-2 text-rose-800 dark:text-rose-100">
+            <ShieldOff className="h-4 w-4" />
+            <p className="text-sm font-semibold">O que esta ligação não faz</p>
+          </div>
+          <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-rose-950/90 dark:text-rose-50/90">
+            {O_QUE_NAO_FAZ.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section className="space-y-4 rounded-2xl border border-border p-5" data-testid="como-ligar">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--moope-primary)]">
@@ -324,6 +425,28 @@ export function GuiaIntegracaoMoope() {
           </div>
         ) : null}
       </section>
+    </div>
+  );
+}
+
+function Gancho({
+  icone: Icone,
+  tom,
+  titulo,
+  texto,
+}: {
+  icone: LucideIcon;
+  tom: string;
+  titulo: string;
+  texto: string;
+}) {
+  return (
+    <div className="rounded-2xl bg-background/90 p-4 shadow-sm">
+      <span className={`inline-flex h-8 w-8 items-center justify-center rounded-xl text-white ${tom}`}>
+        <Icone className="h-4 w-4" />
+      </span>
+      <p className="mt-2 text-sm font-semibold">{titulo}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{texto}</p>
     </div>
   );
 }

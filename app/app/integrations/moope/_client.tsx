@@ -132,7 +132,7 @@ export function MoopeConnectionClient() {
       <TabsList>
         <TabsTrigger value="conexao">Conexão</TabsTrigger>
         <TabsTrigger value={ABA_COMO_USAR} data-testid="aba-como-usar">
-          Como ligar e perguntar
+          O que a Moope conversa
         </TabsTrigger>
       </TabsList>
       <TabsContent value="conexao" className="space-y-4">
