@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -42,7 +43,6 @@ function unwrap<T>(json: unknown): T {
 
 export function MoopeConnectionClient() {
   const qc = useQueryClient();
-  const [kindEdit, setKind] = useState<Kind | null>(null);
   const [webhookEdit, setWebhook] = useState<string | null>(null);
   const [apiUrlEdit, setApiUrl] = useState<string | null>(null);
   const [segredos, setSegredos] = useState<{ inbound?: string; outbound?: string } | null>(null);
@@ -58,7 +58,6 @@ export function MoopeConnectionClient() {
     },
   });
   const conexao = consulta.data ?? null;
-  const kind = kindEdit ?? conexao?.kind ?? "locadora";
   const webhook = webhookEdit ?? conexao?.partner_webhook_url ?? "";
   const apiUrl = apiUrlEdit ?? conexao?.partner_api_url ?? "";
 
@@ -69,7 +68,7 @@ export function MoopeConnectionClient() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          kind,
+          kind: "locadora",
           partner_webhook_url: webhook.trim() || undefined,
           partner_api_url: apiUrl.trim() || undefined,
         }),
@@ -77,7 +76,6 @@ export function MoopeConnectionClient() {
       const json = await res.json();
       const data = unwrap<Conexao>(json);
       qc.setQueryData(["moope-connection"], data);
-      setKind(null);
       setWebhook(null);
       setApiUrl(null);
       setSegredos({ inbound: data.inbound_key, outbound: data.outbound_secret });
@@ -96,7 +94,7 @@ export function MoopeConnectionClient() {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          kind,
+          kind: "locadora",
           partner_webhook_url: webhook.trim() || "",
           partner_api_url: apiUrl.trim() || "",
           ...extra,
@@ -105,7 +103,6 @@ export function MoopeConnectionClient() {
       const json = await res.json();
       const data = unwrap<Conexao>(json);
       qc.setQueryData(["moope-connection"], data);
-      setKind(null);
       setWebhook(null);
       setApiUrl(null);
       if (data.inbound_key || data.outbound_secret) {
@@ -128,6 +125,27 @@ export function MoopeConnectionClient() {
     return <p className="text-sm text-muted-foreground">Carregando…</p>;
   }
 
+  if (conexao?.kind === "juridico") {
+    return (
+      <Card data-testid="moope-aponta-facejus">
+        <CardHeader>
+          <CardTitle>Esta empresa está ligada como escritório</CardTitle>
+          <CardDescription>
+            A chave, o aviso de volta e o que a inteligência responde ficam na integração do escritório.
+            Esta tela é a da locadora.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline">
+            <Link href="/app/integrations/facejus">Abrir Integração FaceJus</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const kind = "locadora" as const;
+
   return (
     <Tabs value={aba} onValueChange={setAba} className="space-y-4">
       <TabsList>
@@ -142,11 +160,9 @@ export function MoopeConnectionClient() {
           <CardHeader>
             <CardTitle>Mostre isto uma vez</CardTitle>
             <CardDescription>
-              A chave de entrada é o token. Cole no Facejus (Integrações) ou na
-              locadora. Com ela o outro sistema lê o escritório inteiro. Quem
-              vê a tela é permissão de lá, não um usuário daqui. O segredo de
-              saída só serve para conferir o que o CRM manda de volta. Depois
-              some da tela.
+              A chave de entrada é o token da locadora. O segredo de saída só
+              confere o que o CRM manda de volta. Depois some da tela. O
+              escritório tem a chave na Integração FaceJus.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -181,23 +197,6 @@ export function MoopeConnectionClient() {
               pendente={pendente}
               onChange={(ligada) => void salvar({ resposta_direta: ligada })}
             />
-          ) : null}
-
-          <div className="space-y-2">
-            <Label htmlFor="kind">Tipo do parceiro</Label>
-            <select
-              id="kind"
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-              value={kind}
-              onChange={(e) => setKind(e.target.value as Kind)}
-            >
-              <option value="locadora">Locadora (frota)</option>
-              <option value="juridico">Jurídico (Facejus)</option>
-            </select>
-          </div>
-
-          {kind === "juridico" ? (
-            <CampoWebhook webhook={webhook} onChange={setWebhook} />
           ) : null}
 
           {conexao?.agente && kind === "locadora" ? (

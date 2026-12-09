@@ -20,14 +20,11 @@ export default function MoopeIntegrationPage() {
             confere o endereço de onde saem cadastro, oferta e boleto. A aba
             «Como ligar e perguntar» tem o passo a passo dos dois começos — a
             empresa que nasce ligada e a que já existe — e o bot e o
-            assistente. Para o Facejus só
-            ler agenda, funil e indicadores, crie
-            um token em{" "}
-            <Link href="/app/settings/api-tokens" className="underline">
-              Tokens de API
+            assistente. O escritório fica em{" "}
+            <Link href="/app/integrations/facejus" className="underline">
+              Integração FaceJus
             </Link>
-            — um por sistema, com nome e validade. O outro sistema continua
-            dono do contrato e do processo.
+            .
           </p>
         </div>
       </header>

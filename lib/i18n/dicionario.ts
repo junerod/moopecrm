@@ -73,6 +73,8 @@ export const DICIONARIO: Traducoes = {
   "Mais ações": { es: "Más acciones" },
   Conexões: { es: "Conexiones" },
   "Integração MOOPE": { es: "Integración MOOPE" },
+  "Integração FaceJus": { es: "Integración FaceJus" },
+  "Meu Assessor": { es: "Mi asesor" },
   Conhecimento: { es: "Conocimiento" },
   Webhooks: { es: "Webhooks" },
   Campanhas: { es: "Campañas" },

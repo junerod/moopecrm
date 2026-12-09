@@ -143,6 +143,7 @@ describe("sidebarGroups", () => {
     expect(integracoes?.items.map((i) => i.href)).toEqual([
       "/app/connections",
       "/app/integrations/moope",
+      "/app/integrations/facejus",
       "/app/integrations/assessor",
     ]);
   });

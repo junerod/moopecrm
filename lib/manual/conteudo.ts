@@ -660,7 +660,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     blocos: [
       {
         tipo: "p",
-        texto: "Canais › Integração MOOPE, administrador. Gera a chave que o outro sistema usa para abrir o CRM e mandar cadastro. A chave aparece uma vez. Não é preciso para o atendimento do dia.",
+        texto: "Canais › Integração MOOPE liga a locadora. Canais › Integração FaceJus liga o escritório: chave, segredo e o que a inteligência pode responder. A chave aparece uma vez. Não é preciso para o atendimento do dia.",
       },
     ],
   },
