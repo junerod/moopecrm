@@ -4,7 +4,9 @@
  * Não promete dado que o escritório não manda, nem fato que a inteligência não recebe.
  */
 
-export const CAMINHO_DO_ESCRITORIO = "/ajuda/escritorio";
+export const CAMINHO_DO_ESCRITORIO = "/ajuda/facejus";
+/** O endereço antigo. Continua abrindo, e cai no caminho novo. */
+export const CAMINHO_ANTIGO_DO_ESCRITORIO = "/ajuda/escritorio";
 export const ROTULO_DO_ESCRITORIO = "O que o escritório manda para o atendimento";
 
 export const CHAVES = [

@@ -14,6 +14,7 @@ export const PUBLIC_PATHS: RegExp[] = [
   /^\/ajuda\/modo-misto$/,
   /^\/ajuda\/modo-misto\.pdf$/,
   // Manual do que o escritório manda ao CRM e do que chega na inteligência.
+  /^\/ajuda\/facejus$/,
   /^\/ajuda\/escritorio$/,
   /^\/auth\/confirm$/,
   /^\/403$/,

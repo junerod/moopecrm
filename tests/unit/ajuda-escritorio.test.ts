@@ -16,8 +16,9 @@ import { isPublicPath } from "@/lib/auth/public-paths";
 
 describe("manual público do escritório", () => {
   it("abre sem sessão", () => {
+    expect(isPublicPath("/ajuda/facejus")).toBe(true);
+    expect(isPublicPath("/ajuda/facejus/secreto")).toBe(false);
     expect(isPublicPath("/ajuda/escritorio")).toBe(true);
-    expect(isPublicPath("/ajuda/escritorio/secreto")).toBe(false);
   });
 
   it("lista o que viaja e o que a inteligência recebe, sem nome de cliente", () => {
