@@ -77,6 +77,9 @@ export const wahaPayloadSchema = z.looseObject({
   ackName: texto,
   status: texto,
   timestamp: numero,
+  /** Ligação: voz ou vídeo, e se é chamada de grupo. */
+  isVideo: booleano,
+  isGroup: booleano,
   mediaUrl: texto,
   mimetype: texto,
   media: wahaMediaSchema.nullish(),

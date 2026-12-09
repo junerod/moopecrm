@@ -20,6 +20,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { ackToStatus } from "@/lib/types/messaging";
 import { ehIdentificadorTecnico, ehLixoDeCanal } from "@/lib/contacts/rotulo-do-contato";
 import { nomeDoPayloadWaha, type WahaEnvelope, type WahaPayload } from "@/lib/waha/envelope";
+import { fraseDaLigacao, idExternoDaLigacao } from "@/lib/waha/ligacao";
 import { bareWaMessageId, chatIdFromWaMessageId, ehOMesmoIdExterno } from "@/lib/waha/message-id";
 import { persistirMidiaDaMensagem } from "@/lib/messaging/media/persistir";
 import { logger } from "@/lib/logger";
@@ -1145,6 +1146,75 @@ async function handleMessageRevoked(
 }
 
 /**
+ * Ligação não é mensagem, mas a pessoa chamou: isso abre a conversa na fila
+ * de quem já a tem, ou na fila geral se ninguém tem. Não responde no WhatsApp
+ * e não acorda a IA — `historico` é a marca que o gatilho lê para ficar quieto.
+ */
+async function handleLigacao(
+  admin: Admin,
+  session: Session,
+  evento: string,
+  p: WahaPayload,
+): Promise<void> {
+  const frase = fraseDaLigacao(evento, p.isVideo === true);
+  if (!frase || p.isGroup === true) return;
+  const callId = (p.id ?? "").trim();
+  const chatId = p.from ?? "";
+  if (!callId || !chatId) return;
+  const parsed = parseChatId(chatId);
+  if (!ehEnderecavel(parsed)) return;
+
+  const contactId = await upsertContact(
+    admin,
+    session.organization_id,
+    parsed,
+    chatId,
+    notifyNameOf(p),
+    telefoneAlternativoDe(p),
+  );
+  if (!contactId) return;
+  const conversationId = await upsertConversation(admin, session.organization_id, contactId, session.id);
+  if (!conversationId) return;
+
+  const now = p.timestamp ? new Date(p.timestamp * 1000).toISOString() : new Date().toISOString();
+  const { error: insertErr } = await admin
+    .from("messages")
+    .insert({
+      organization_id: session.organization_id,
+      conversation_id: conversationId,
+      channel_session_id: session.id,
+      contact_id: contactId,
+      external_id: idExternoDaLigacao(evento, callId),
+      type: "text",
+      direction: "inbound",
+      status: "delivered",
+      body: frase,
+      sent_via: "external_device",
+      sent_at: now,
+      delivered_at: now,
+      metadata: { ligacao: true, historico: true, evento, video: p.isVideo === true },
+    })
+    .select("id")
+    .maybeSingle();
+  if (insertErr && insertErr.code !== "23505") {
+    logger.warn("waha.ingest: ligacao insert failed", {
+      organization_id: session.organization_id,
+      evento,
+      detail: insertErr.message.slice(0, 160),
+    });
+    return;
+  }
+  if (insertErr?.code === "23505") return;
+
+  await admin
+    .from("conversations")
+    .update({ status: "open", updated_at: now })
+    .eq("id", conversationId)
+    .eq("organization_id", session.organization_id);
+  await markConversation(admin, session.organization_id, conversationId, "inbound", frase, now);
+}
+
+/**
  * Roteador único de eventos WAHA. Os dois route handlers convergem aqui após
  * resolver a sessão e validar HMAC.
  */
@@ -1171,5 +1241,11 @@ export async function dispatchWahaEvent(
     await handleMessageRevoked(admin, session, payload);
   } else if (eventType === "session.status" || eventType === "state.change") {
     await handleSessionStatus(admin, session, payload);
+  } else if (
+    eventType === "call.received"
+    || eventType === "call.accepted"
+    || eventType === "call.rejected"
+  ) {
+    await handleLigacao(admin, session, eventType, payload);
   }
 }
