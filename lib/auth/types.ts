@@ -90,6 +90,13 @@ export interface ActiveOrg {
   name: string;
   role: Role;
   /**
+   * Sessão de suporte: platform admin entrou nesta empresa pelo cookie de
+   * impersonate. O papel aqui é admin da empresa, mesmo sem membership.
+   * `requireRole` honra este campo; sem ele, o rank voltava a zero e a
+   * exclusão de documento (e qualquer rota) respondia 403.
+   */
+  impersonating?: boolean;
+  /**
    * Escopo de visualização da org (G4-01). Opcional: só é preenchido no client
    * context (AppLayout) para a UI do inbox decidir visões visíveis. Não é fonte
    * de autorização — a RLS (fn_can_view_conversation) é quem garante o escopo.

@@ -17,6 +17,7 @@ export function escolherOrgAtiva(args: {
       orgId: args.impersonate.tenantId,
       name: args.impersonate.name,
       role: "admin",
+      impersonating: true,
     };
   }
   if (args.cookieOrg) {

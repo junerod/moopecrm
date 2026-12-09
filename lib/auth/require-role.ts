@@ -11,10 +11,13 @@
  *     `getSession()`); 401 se não autenticado.
  *  2. `resolveActiveOrg()` — org ativa de fonte confiável (cookie validado
  *     contra memberships), NUNCA do body; 403 `forbidden_tenant` se ausente.
- *  3. `rpc fn_user_role_in_org(org)` — role efetivo direto do banco, a MESMA
- *     função SECURITY DEFINER que as policies RLS usam (fonte única de
- *     verdade); falha fechada se membership foi revogado.
- *  4. Rank insuficiente → audit `authz.denied` (fire-and-forget) + 403.
+ *  3. Sessão de impersonate de platform admin nesta org → papel admin.
+ *     Sem membership o banco devolveria vazio e toda mutação cairia em 403.
+ *     Não atravessa para outra org. Quem tem fator de MFA continua tendo
+ *     de prová-lo nesta sessão.
+ *  4. Fora do impersonate: `rpc fn_user_role_in_org(org)` — role efetivo
+ *     direto do banco; falha fechada se a membership foi revogada.
+ *  5. Rank insuficiente → audit `authz.denied` (fire-and-forget) + 403.
  */
 import type { NextResponse } from "next/server";
 
@@ -58,16 +61,27 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
 
   let org: ActiveOrg | null;
   if (organizationId) {
+    const ativa = await resolveActiveOrg(user);
+    const noSuporte =
+      user.is_platform_admin && ativa?.impersonating === true && ativa.orgId === organizationId;
     const membership = user.organizations.find((o) => o.organization_id === organizationId);
     org = membership
       ? {
           orgId: membership.organization_id,
           name: membership.organization_name,
-          role: membership.role,
+          role: noSuporte ? "admin" : membership.role,
+          ...(noSuporte ? { impersonating: true as const } : {}),
         }
-      : allowPlatformAdmin && user.is_platform_admin
-        ? { orgId: organizationId, name: "—", role: "viewer" }
-        : null;
+      : noSuporte
+        ? {
+            orgId: organizationId,
+            name: ativa?.name ?? "—",
+            role: "admin",
+            impersonating: true,
+          }
+        : allowPlatformAdmin && user.is_platform_admin
+          ? { orgId: organizationId, name: "—", role: "viewer" }
+          : null;
   } else {
     org = await resolveActiveOrg(user);
   }
@@ -80,6 +94,38 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
 
   if (allowPlatformAdmin && user.is_platform_admin) {
     return { ok: true, user, org };
+  }
+
+  // Impersonate já escolheu esta empresa e concedeu admin (escolherOrgAtiva).
+  // Sem este ramo, fn_user_role_in_org devolve vazio — o superadmin não é
+  // membro — e toda mutação (apagar documento, por exemplo) cai em 403.
+  // Não vale para outra org passada em organizationId: suporte numa empresa
+  // não abre a porta da vizinha. MFA continua: quem tem fator prova na sessão.
+  const impersonandoEstaOrg =
+    user.is_platform_admin &&
+    org.impersonating === true &&
+    (!organizationId || organizationId === org.orgId);
+  if (impersonandoEstaOrg) {
+    if (await mfaEmDivida()) {
+      void audit({
+        action: "authz.denied",
+        actorUserId: user.id,
+        organizationId: org.orgId,
+        resourceType: resource ?? null,
+        requestId,
+        metadata: { reason: "mfa_required", effective_role: "admin", via: "impersonate" },
+      });
+      return {
+        ok: false,
+        response: fail(
+          "mfa_required",
+          "Esta sessão precisa da verificação em duas etapas. Entre novamente com o código do aplicativo.",
+          403,
+          { requestId },
+        ),
+      };
+    }
+    return { ok: true, user, org: { ...org, role: "admin", impersonating: true } };
   }
 
   // Role efetivo do banco (não do snapshot do cookie/membership em memória).

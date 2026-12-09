@@ -200,4 +200,38 @@ describe("requireRole — helper único (spec 13 §4)", () => {
     const granted = await requireRole("admin", { allowPlatformAdmin: true });
     expect(granted.ok).toBe(true);
   });
+
+  it("platform admin em impersonate age como admin mesmo sem membership", async () => {
+    session(null, { platformAdmin: true, dbRole: null });
+    vi.mocked(loadAuthUser).mockResolvedValue(authUserFixture(null, true));
+    vi.mocked(resolveActiveOrg).mockResolvedValue({
+      orgId: ORG_ID,
+      name: "Cliente",
+      role: "admin",
+      impersonating: true,
+    });
+    const res = await requireRole("admin", { resource: "ai_knowledge" });
+    expect(res.ok).toBe(true);
+    if (!res.ok) throw new Error("unreachable");
+    expect(res.org.role).toBe("admin");
+    expect(res.org.impersonating).toBe(true);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("impersonate não abre outra organização pedida no recurso", async () => {
+    const outra = "33333333-3333-4333-8333-333333333333";
+    vi.mocked(loadAuthUser).mockResolvedValue(authUserFixture(null, true));
+    vi.mocked(resolveActiveOrg).mockResolvedValue({
+      orgId: ORG_ID,
+      name: "Cliente",
+      role: "admin",
+      impersonating: true,
+    });
+    const res = await requireRole("viewer", { organizationId: outra });
+    expect(res.ok).toBe(false);
+    if (res.ok) throw new Error("unreachable");
+    expect(res.response.status).toBe(403);
+    const body = await res.response.json();
+    expect(body.error.code).toBe("forbidden_tenant");
+  });
 });

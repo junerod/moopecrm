@@ -30,6 +30,7 @@ describe("escolherOrgAtiva", () => {
       orgId: "org-solutt",
       name: "SOLUTT",
       role: "admin",
+      impersonating: true,
     });
   });
 
@@ -42,6 +43,7 @@ describe("escolherOrgAtiva", () => {
       orgId: "org-jk",
       name: "JK Auto",
       role: "admin",
+      impersonating: true,
     });
   });
 
