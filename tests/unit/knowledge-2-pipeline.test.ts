@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { metadadoPublicoDaFonte } from "@/lib/ai/knowledge/metadado-publico";
 import { montarPromptOrganizar } from "@/lib/ai/knowledge/organizar";
-import { statusDoDocumento } from "@/lib/ai/knowledge/status-do-documento";
+import {
+  percentualDaIndexacao,
+  rotuloDoStatus,
+  statusDoDocumento,
+} from "@/lib/ai/knowledge/status-do-documento";
 import { chunkPolicyText, normalizarTextoPolitica, pedacosDePolitica } from "@/lib/ai/rag/ingest/policy";
 import { sanitizarNomeDoArquivo } from "@/lib/ai/rag/nome-do-arquivo";
 import { montarPdfTextual } from "@/lib/ai/rag/pdf-textual";
@@ -39,6 +43,35 @@ describe("statusDoDocumento", () => {
         chunks_count: 3,
       }),
     ).toBe("pronto");
+  });
+
+  it("mostra o percentual que já entrou", () => {
+    const fonte = {
+      status: "ready" as const,
+      last_index_status: "partial" as const,
+      last_indexed_at: null,
+      chunks_count: 0,
+      updated_at: "2026-12-09T21:24:00Z",
+      agoraMs: Date.parse("2026-12-09T21:25:00Z"),
+      source_metadata: { processing: { done: 2, total: 5 } },
+    };
+    expect(statusDoDocumento(fonte)).toBe("indexando");
+    expect(percentualDaIndexacao(fonte)).toBe(40);
+    expect(rotuloDoStatus("indexando", 40)).toBe("Indexando 40%");
+  });
+
+  it("para de dizer Indexando depois de 15 minutos sem avanço", () => {
+    expect(
+      statusDoDocumento({
+        status: "ready",
+        last_index_status: null,
+        last_indexed_at: null,
+        chunks_count: 0,
+        updated_at: "2026-12-09T18:00:00Z",
+        agoraMs: Date.parse("2026-12-09T18:20:00Z"),
+      }),
+    ).toBe("parou");
+    expect(rotuloDoStatus("parou", 40)).toBe("Parou em 40%");
   });
 
   it("marca erro sem vazar detalhe de embedding", () => {

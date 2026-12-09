@@ -53,6 +53,90 @@ function skip(reason: string): SkipResult {
  * Loads the default active agent for the org.
  * Returns null when no agent is configured.
  */
+/**
+ * O conhecimento da empresa mora no agente padrão, que nasce inativo de
+ * propósito. O indexador antigo só olhava agente ativo — o evento terminava
+ * em segundos, o card ficava "Indexando" por dias e nenhum trecho era gravado.
+ */
+async function agenteDoConhecimento(
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<{ id: string; active_kb_version_id: string | null } | null> {
+  const admin = createAdminClient();
+  const sourceId =
+    typeof payload.knowledge_source_id === "string" ? payload.knowledge_source_id : null;
+  let agentId = typeof payload.agent_id === "string" ? payload.agent_id : null;
+  if (!agentId && sourceId) {
+    const { data } = await admin
+      .from("ai_knowledge_sources")
+      .select("agent_id")
+      .eq("id", sourceId)
+      .eq("organization_id", organizationId)
+      .maybeSingle();
+    agentId = (data as { agent_id?: string } | null)?.agent_id ?? null;
+  }
+  if (agentId) {
+    const { data } = await admin
+      .from("ai_agents")
+      .select("id, active_kb_version_id")
+      .eq("id", agentId)
+      .eq("organization_id", organizationId)
+      .is("archived_at", null)
+      .maybeSingle();
+    if (data) {
+      const row = data as { id: string; active_kb_version_id: string | null };
+      return { id: row.id, active_kb_version_id: row.active_kb_version_id ?? null };
+    }
+  }
+  return resolveAgent(organizationId);
+}
+
+const FRASE_SEM_CHAVE =
+  "Falta a chave de inteligência desta empresa. Sem ela o texto não entra na busca.";
+const FRASE_SEM_TEXTO = "Não há texto para indexar.";
+const FRASE_PAROU = "A indexação parou no meio. Toque em reprocessar.";
+
+async function marcarFonte(
+  organizationId: string,
+  sourceId: string,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  const admin = createAdminClient();
+  await admin
+    .from("ai_knowledge_sources")
+    .update(patch)
+    .eq("id", sourceId)
+    .eq("organization_id", organizationId);
+}
+
+async function anotarProgresso(
+  organizationId: string,
+  sourceId: string,
+  done: number,
+  total: number,
+): Promise<void> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("ai_knowledge_sources")
+    .select("source_metadata")
+    .eq("id", sourceId)
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+  const meta =
+    data && typeof (data as { source_metadata?: unknown }).source_metadata === "object"
+      ? ((data as { source_metadata: Record<string, unknown> }).source_metadata ?? {})
+      : {};
+  await marcarFonte(organizationId, sourceId, {
+    last_index_status: "partial",
+    last_index_error: null,
+    updated_at: new Date().toISOString(),
+    source_metadata: {
+      ...meta,
+      processing: { done, total, phase: "indexando" },
+    },
+  });
+}
+
 async function resolveAgent(
   organizationId: string,
 ): Promise<{ id: string; active_kb_version_id: string | null } | null> {
@@ -500,7 +584,18 @@ async function handleKnowledgeSourceUpdated(
   if (srcErr) return { type: "error", detail: `sources_query_failed: ${srcErr.message}` };
 
   const sources = (sourceRows ?? []) as FontePronta[];
-  if (sources.length === 0) return skip("no_sources");
+  if (sources.length === 0) {
+    const sourceId = typeof row.payload.knowledge_source_id === "string" ? row.payload.knowledge_source_id : "";
+    if (sourceId) {
+      await marcarFonte(row.organization_id, sourceId, {
+        last_index_status: "failed",
+        last_index_error: FRASE_SEM_TEXTO,
+        last_indexed_at: new Date().toISOString(),
+      });
+    }
+    logger.info("rag.skip", { org_id: row.organization_id, motivo: "no_sources" });
+    return skip("no_sources");
+  }
 
   const { data: itemRows, error: itemErr } = await admin
     .from("ai_faq_items")
@@ -582,7 +677,17 @@ async function handleKnowledgeSourceUpdated(
       : [];
   pedacos.push(...copiados);
 
-  if (pedacos.length === 0) return skip("no_content_to_index");
+  if (pedacos.length === 0) {
+    for (const s of sources) {
+      await marcarFonte(row.organization_id, s.id, {
+        last_index_status: "failed",
+        last_index_error: FRASE_SEM_TEXTO,
+        last_indexed_at: new Date().toISOString(),
+      });
+    }
+    logger.info("rag.skip", { org_id: row.organization_id, motivo: "no_content_to_index" });
+    return skip("no_content_to_index");
+  }
 
   const { versionId, versionNumber } = await createKnowledgeVersion({
     agentId,
@@ -599,6 +704,8 @@ async function handleKnowledgeSourceUpdated(
 
   let gravados = 0;
   const gravadosPorFonte = new Map<string, number>();
+  const totalPorFonte = new Map<string, number>();
+  for (const p of pedacos) totalPorFonte.set(p.sourceId, (totalPorFonte.get(p.sourceId) ?? 0) + 1);
   const tEmbed = Date.now();
   for (let i = 0; i < pedacos.length; i++) {
     const p = pedacos[i]!;
@@ -614,6 +721,14 @@ async function handleKnowledgeSourceUpdated(
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
       await markVersionFailed(versionId, row.organization_id, `embed_failed@${i}: ${detail}`);
+      const feitos = gravadosPorFonte.get(p.sourceId) ?? 0;
+      const total = totalPorFonte.get(p.sourceId) ?? 1;
+      await anotarProgresso(row.organization_id, p.sourceId, feitos, total);
+      await marcarFonte(row.organization_id, p.sourceId, {
+        last_index_status: "failed",
+        last_index_error: FRASE_PAROU,
+        last_indexed_at: new Date().toISOString(),
+      });
       return { type: "error", detail: `embed_failed at chunk ${i}: ${detail}` };
     }
     const { error: upErr } = await admin.from("ai_chunks").upsert(
@@ -644,6 +759,11 @@ async function handleKnowledgeSourceUpdated(
     } else {
       gravados++;
       gravadosPorFonte.set(p.sourceId, (gravadosPorFonte.get(p.sourceId) ?? 0) + 1);
+      const feitos = gravadosPorFonte.get(p.sourceId) ?? 0;
+      const total = totalPorFonte.get(p.sourceId) ?? feitos;
+      if (feitos === 1 || feitos === total || feitos % 5 === 0) {
+        await anotarProgresso(row.organization_id, p.sourceId, feitos, total);
+      }
     }
   }
 
@@ -653,6 +773,13 @@ async function handleKnowledgeSourceUpdated(
   // aqui, a versão anterior continua ativa.
   if (gravados === 0) {
     await markVersionFailed(versionId, row.organization_id, "nenhum chunk gravado");
+    for (const s of sources) {
+      await marcarFonte(row.organization_id, s.id, {
+        last_index_status: "failed",
+        last_index_error: FRASE_PAROU,
+        last_indexed_at: new Date().toISOString(),
+      });
+    }
     return { type: "error", detail: "no_chunks_written" };
   }
 
@@ -675,7 +802,7 @@ async function handleKnowledgeSourceUpdated(
       .from("ai_knowledge_sources")
       .update({
         last_index_status: doFonte > 0 ? "success" : "failed",
-        last_index_error: doFonte > 0 ? null : "nenhum chunk foi gravado nesta indexação",
+        last_index_error: doFonte > 0 ? null : FRASE_SEM_TEXTO,
         last_indexed_at: agora,
         chunks_count: doFonte,
       })
@@ -708,15 +835,36 @@ export async function processRagIndexer(row: EventRow): Promise<HandlerResult> {
     ? undefined
     : (await loadActiveProviderKey(row.organization_id, "openai")) ?? undefined;
   if (!isEmbeddingProviderConfigured() && !apiKey) {
+    const sourceId = typeof row.payload.knowledge_source_id === "string" ? row.payload.knowledge_source_id : "";
+    if (sourceId) {
+      await marcarFonte(row.organization_id, sourceId, {
+        last_index_status: "failed",
+        last_index_error: FRASE_SEM_CHAVE,
+        last_indexed_at: new Date().toISOString(),
+      });
+    }
+    logger.warn("rag.skip", { org_id: row.organization_id, motivo: "openai_key_missing" });
     return { consumer_key: consumerKey, status: "skipped", detail: "openai_key_missing" };
   }
 
-  // Resolve the active agent for this org.
+  // O acervo da empresa pode estar num agente inativo. O evento diz qual.
   let agentId: string;
   let kbAtiva: string | null = null;
   try {
-    const agent = await resolveAgent(row.organization_id);
+    const agent =
+      row.event_type === "knowledge_source.updated"
+        ? await agenteDoConhecimento(row.organization_id, row.payload)
+        : await resolveAgent(row.organization_id);
     if (!agent) {
+      const sourceId = typeof row.payload.knowledge_source_id === "string" ? row.payload.knowledge_source_id : "";
+      if (sourceId) {
+        await marcarFonte(row.organization_id, sourceId, {
+          last_index_status: "failed",
+          last_index_error: FRASE_SEM_TEXTO,
+          last_indexed_at: new Date().toISOString(),
+        });
+      }
+      logger.warn("rag.skip", { org_id: row.organization_id, motivo: "agent_missing" });
       return { consumer_key: consumerKey, status: "skipped", detail: "agent_inactive_or_missing" };
     }
     agentId = agent.id;

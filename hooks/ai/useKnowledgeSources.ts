@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { statusDoDocumento } from "@/lib/ai/knowledge/status-do-documento";
 
 export interface SourceRow {
   id: string;
@@ -49,6 +50,21 @@ export function useKnowledgeSources(
     },
     initialData: opts?.initialData,
     enabled: !!agentId,
+    refetchInterval: (query) => {
+      const rows = query.state.data ?? [];
+      const andando = rows.some((s) => {
+        const st = statusDoDocumento(s);
+        return (
+          st === "indexando" ||
+          st === "lendo" ||
+          st === "processando" ||
+          st === "organizando" ||
+          st === "analisando_imagens" ||
+          st === "ocr"
+        );
+      });
+      return andando ? 4000 : false;
+    },
   });
 }
 

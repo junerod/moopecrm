@@ -88,10 +88,18 @@ export async function POST(
 
   const admin = createAdminClient();
 
-  // Limpa o erro anterior ANTES do Vision — o reprocess pode gravar um novo.
+  // Volta para "Indexando" na hora. Sem isto, um card parado há dias
+  // continuava "Não concluiu" até o worker escrever a primeira linha.
+  const meta = { ...(ksRow.source_metadata ?? {}) };
+  delete meta.processing;
   const { error: clearErr } = await admin
     .from("ai_knowledge_sources")
-    .update({ last_index_error: null })
+    .update({
+      last_index_error: null,
+      last_index_status: "partial",
+      updated_at: new Date().toISOString(),
+      source_metadata: meta,
+    })
     .eq("id", id)
     .eq("organization_id", activeOrg.orgId);
 
@@ -110,7 +118,7 @@ export async function POST(
       organizationId: activeOrg.orgId,
       sourceId: id,
       name: ksRow.name,
-      meta: (ksRow.source_metadata ?? {}) as Record<string, unknown>,
+      meta,
       admin,
     });
   } catch (err) {

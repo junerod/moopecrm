@@ -3,8 +3,19 @@
 import { AppCard } from "@/components/ds/AppCard";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { ehDocumentoArquivado } from "@/lib/ai/knowledge/metadado-publico";
-import { rotuloDoStatus, statusDoDocumento } from "@/lib/ai/knowledge/status-do-documento";
-import { useKnowledgeSources, type SourceRow } from "@/hooks/ai/useKnowledgeSources";
+import {
+  percentualDaIndexacao,
+  rotuloDoStatus,
+  statusDoDocumento,
+  type StatusDocumento,
+} from "@/lib/ai/knowledge/status-do-documento";
+import { useKnowledgeSources, useReindexSource, type SourceRow } from "@/hooks/ai/useKnowledgeSources";
+
+function tomDoStatus(st: StatusDocumento): "green" | "red" | "amber" {
+  if (st === "pronto") return "green";
+  if (st === "erro" || st === "parou") return "red";
+  return "amber";
+}
 
 function tipoAmigavel(s: SourceRow): string {
   if (s.source_type === "policy" && ehDocumentoArquivado(s.source_metadata)) return "Documento";
@@ -33,6 +44,7 @@ export function FontesDaEmpresa({
   initialSources?: SourceRow[];
 }) {
   const { data: sources } = useKnowledgeSources(agentId, { initialData: initialSources });
+  const reindex = useReindexSource(agentId);
   const ativas = (sources ?? []).filter((s) => s.status !== "archived" && s.is_active);
 
   if (ativas.length === 0) {
@@ -49,6 +61,7 @@ export function FontesDaEmpresa({
     <div className="space-y-2" data-testid="conhecimento-fontes">
       {ativas.map((s) => {
         const st = statusDoDocumento(s);
+        const pct = percentualDaIndexacao(s);
         return (
           <AppCard key={s.id} className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
@@ -57,10 +70,23 @@ export function FontesDaEmpresa({
                 {tipoAmigavel(s)} · {s.chunks_count}{" "}
                 {s.chunks_count === 1 ? "trecho" : "trechos"} · {formatarQuando(s.last_indexed_at ?? s.updated_at)}
               </p>
+              {(st === "erro" || st === "parou") && s.last_index_error ? (
+                <p className="mt-1 text-xs text-[var(--color-error-fg)]">{s.last_index_error}</p>
+              ) : null}
             </div>
-            <StatusBadge tone={st === "pronto" ? "green" : st === "erro" ? "red" : "amber"}>
-              {rotuloDoStatus(st)}
-            </StatusBadge>
+            <div className="flex flex-col items-end gap-1">
+              <StatusBadge tone={tomDoStatus(st)}>{rotuloDoStatus(st, pct)}</StatusBadge>
+              {st === "erro" || st === "parou" ? (
+                <button
+                  type="button"
+                  className="text-xs text-[var(--color-text-muted)] underline disabled:opacity-50"
+                  disabled={reindex.isPending}
+                  onClick={() => reindex.mutate(s.id)}
+                >
+                  Reprocessar
+                </button>
+              ) : null}
+            </div>
           </AppCard>
         );
       })}

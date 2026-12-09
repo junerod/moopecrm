@@ -9,6 +9,7 @@ import { FormSection } from "@/components/ds/FormSection";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { Button } from "@/components/ui/button";
 import {
+  percentualDaIndexacao,
   rotuloDoStatus,
   statusDoDocumento,
   type StatusDocumento,
@@ -26,7 +27,7 @@ import {
 
 function tomDoStatus(s: StatusDocumento): TomDs {
   if (s === "pronto") return "green";
-  if (s === "erro") return "red";
+  if (s === "erro" || s === "parou") return "red";
   if (s === "enviando" || s === "ocr" || s === "analisando_imagens" || s === "organizando") return "blue";
   return "amber";
 }
@@ -198,6 +199,7 @@ export function DocumentosDaEmpresa({
               ...d,
               source_metadata: d.source_metadata,
             });
+            const pct = percentualDaIndexacao(d);
             const nome =
               (typeof d.source_metadata.filename === "string" && d.source_metadata.filename) ||
               d.name ||
@@ -224,13 +226,13 @@ export function DocumentosDaEmpresa({
                     {tipo} · {formatarBytes(d.source_metadata.size_bytes)} · {formatarData(d.created_at)}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <StatusBadge tone={tomDoStatus(st)}>{rotuloDoStatus(st)}</StatusBadge>
+                    <StatusBadge tone={tomDoStatus(st)}>{rotuloDoStatus(st, pct)}</StatusBadge>
                     {st === "pronto" ? (
                       <span className="text-xs text-[var(--color-text-muted)]">
                         {d.chunks_count} trechos disponíveis para a IA
                       </span>
                     ) : null}
-                    {(st === "erro" || st === "ocr_necessario") && d.last_index_error ? (
+                    {(st === "erro" || st === "parou" || st === "ocr_necessario") && d.last_index_error ? (
                       <span className="text-xs text-[var(--color-error-fg)]">{d.last_index_error}</span>
                     ) : null}
                   </div>
