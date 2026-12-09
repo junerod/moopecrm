@@ -93,8 +93,43 @@ async function agenteDoConhecimento(
 
 const FRASE_SEM_CHAVE =
   "Falta a chave de inteligência desta empresa. Sem ela o texto não entra na busca.";
+const FRASE_CHAVE_RECUSADA =
+  "A chave de inteligência desta empresa foi recusada. Confira a chave em Integrações.";
+const FRASE_SEM_CREDITO =
+  "A chave de inteligência desta empresa está sem crédito. A indexação para até recarregar.";
 const FRASE_SEM_TEXTO = "Não há texto para indexar.";
 const FRASE_PAROU = "A indexação parou no meio. Toque em reprocessar.";
+
+function fraseDeFalhaDefinitiva(detail: string): string | null {
+  const t = detail.toLowerCase();
+  if (t.includes("incorrect api key") || t.includes("invalid api key") || t.includes("invalid_api_key")) {
+    return FRASE_CHAVE_RECUSADA;
+  }
+  if (t.includes("no credits") || t.includes("insufficient_quota") || t.includes("billing")) {
+    return FRASE_SEM_CREDITO;
+  }
+  return null;
+}
+
+async function marcarPendentesDoAgente(
+  organizationId: string,
+  agentId: string,
+  frase: string,
+): Promise<void> {
+  const admin = createAdminClient();
+  await admin
+    .from("ai_knowledge_sources")
+    .update({
+      last_index_status: "failed",
+      last_index_error: frase,
+      last_indexed_at: new Date().toISOString(),
+    })
+    .eq("organization_id", organizationId)
+    .eq("agent_id", agentId)
+    .eq("status", "ready")
+    .eq("is_active", true)
+    .or("last_index_status.is.null,last_index_status.eq.partial,last_index_status.eq.failed");
+}
 
 async function marcarFonte(
   organizationId: string,
@@ -720,16 +755,19 @@ async function handleKnowledgeSourceUpdated(
       }
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
-      await markVersionFailed(versionId, row.organization_id, `embed_failed@${i}: ${detail}`);
-      const feitos = gravadosPorFonte.get(p.sourceId) ?? 0;
-      const total = totalPorFonte.get(p.sourceId) ?? 1;
-      await anotarProgresso(row.organization_id, p.sourceId, feitos, total);
-      await marcarFonte(row.organization_id, p.sourceId, {
-        last_index_status: "failed",
-        last_index_error: FRASE_PAROU,
-        last_indexed_at: new Date().toISOString(),
+      await markVersionFailed(versionId, row.organization_id, `embed_failed@${i}`);
+      const definitiva = fraseDeFalhaDefinitiva(detail);
+      const frase = definitiva ?? FRASE_PAROU;
+      await marcarPendentesDoAgente(row.organization_id, agentId, frase);
+      logger.warn("rag.embed_failed", {
+        org_id: row.organization_id,
+        chunk: i,
+        definitivo: Boolean(definitiva),
       });
-      return { type: "error", detail: `embed_failed at chunk ${i}: ${detail}` };
+      return {
+        type: "error",
+        detail: definitiva ? `embed_rejected: ${frase}` : `embed_failed at chunk ${i}`,
+      };
     }
     const { error: upErr } = await admin.from("ai_chunks").upsert(
       {
@@ -834,18 +872,6 @@ export async function processRagIndexer(row: EventRow): Promise<HandlerResult> {
   const apiKey = isEmbeddingProviderConfigured()
     ? undefined
     : (await loadActiveProviderKey(row.organization_id, "openai")) ?? undefined;
-  if (!isEmbeddingProviderConfigured() && !apiKey) {
-    const sourceId = typeof row.payload.knowledge_source_id === "string" ? row.payload.knowledge_source_id : "";
-    if (sourceId) {
-      await marcarFonte(row.organization_id, sourceId, {
-        last_index_status: "failed",
-        last_index_error: FRASE_SEM_CHAVE,
-        last_indexed_at: new Date().toISOString(),
-      });
-    }
-    logger.warn("rag.skip", { org_id: row.organization_id, motivo: "openai_key_missing" });
-    return { consumer_key: consumerKey, status: "skipped", detail: "openai_key_missing" };
-  }
 
   // O acervo da empresa pode estar num agente inativo. O evento diz qual.
   let agentId: string;
@@ -873,6 +899,12 @@ export async function processRagIndexer(row: EventRow): Promise<HandlerResult> {
     const detail = err instanceof Error ? err.message : String(err);
     console.error("[rag-indexer] resolveAgent failed:", detail);
     return { consumer_key: consumerKey, status: "error", detail };
+  }
+
+  if (!isEmbeddingProviderConfigured() && !apiKey) {
+    await marcarPendentesDoAgente(row.organization_id, agentId, FRASE_SEM_CHAVE);
+    logger.warn("rag.skip", { org_id: row.organization_id, motivo: "openai_key_missing" });
+    return { consumer_key: consumerKey, status: "skipped", detail: "openai_key_missing" };
   }
 
   // Debounce coalesces bursts (vários FAQ salvos juntos). Arquivar ou
@@ -912,6 +944,9 @@ export async function processRagIndexer(row: EventRow): Promise<HandlerResult> {
     }
 
     if (result.type === "error") {
+      if (result.detail.startsWith("embed_rejected:")) {
+        return { consumer_key: consumerKey, status: "skipped", detail: "embed_rejected" };
+      }
       if (versionId) {
         await markVersionFailed(versionId, row.organization_id, result.detail).catch(() => {
           // best-effort
