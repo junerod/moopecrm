@@ -13,6 +13,8 @@ export const PUBLIC_PATHS: RegExp[] = [
   // mandar o link. O PDF ao lado é o mesmo texto para imprimir.
   /^\/ajuda\/modo-misto$/,
   /^\/ajuda\/modo-misto\.pdf$/,
+  // Manual do que o escritório manda ao CRM e do que chega na inteligência.
+  /^\/ajuda\/escritorio$/,
   /^\/auth\/confirm$/,
   /^\/403$/,
   /^\/admin\/forbidden$/,
