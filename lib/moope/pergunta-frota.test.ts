@@ -62,6 +62,28 @@ describe("pergunta de carro na mensagem", () => {
     expect(lerPerguntaDeFrota("oi bom dia tudo bem?", HOJE)).toBeNull();
   });
 
+  it("amanhã sozinho não vira consulta de carro", () => {
+    expect(lerPerguntaDeFrota("amanhã", HOJE)).toBeNull();
+    expect(lerPerguntaDeFrota("e amanhã?", HOJE)).toBeNull();
+  });
+
+  it("lê amanhã, depois de amanhã e semana que vem, e a data escrita ganha", () => {
+    expect(lerPerguntaDeFrota("a Saveiro está livre amanhã?", HOJE)).toMatchObject({
+      q: "Saveiro",
+      inicio: "2026-11-24",
+      fim: "2026-11-24",
+    });
+    expect(lerPerguntaDeFrota("a Saveiro depois de amanhã", HOJE)).toMatchObject({
+      inicio: "2026-11-25",
+      fim: "2026-11-25",
+    });
+    expect(lerPerguntaDeFrota("Saveiro semana que vem", HOJE)).toMatchObject({
+      inicio: "2026-11-30",
+      fim: "2026-12-06",
+    });
+    expect(lerPerguntaDeFrota("Saveiro 28/11 amanhã", HOJE)?.inicio).toBe("2026-11-28");
+  });
+
   it("data sem ano, já passada, vai para o ano seguinte", () => {
     const p = lerPerguntaDeFrota("a Saveiro está livre em 02/01?", new Date(2026, 11, 31));
     expect(p?.inicio).toBe("2027-01-02");
@@ -342,6 +364,25 @@ describe("fala pronta, sem modelo", () => {
     );
     expect(resolucao.fala).toBeNull();
     expect(resolucao.instrucao).toMatch(/Não diga que vai verificar com a equipe/);
+    expect(resolucao.jaConsultadas).toEqual(["moope_consultar_disponibilidade"]);
+  });
+
+  it("o bloco do bot manda a frase mesmo com o interruptor desligado", async () => {
+    const fetchFn: typeof fetch = async () =>
+      new Response(JSON.stringify({ data: { situacao: "disponivel", preco: 210 } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    const resolucao = await resolverPerguntaDeFrota(
+      adminCom(CONN) as never,
+      "org-1",
+      "Saveiro de 28/11 a 30/11",
+      HOJE,
+      { fetchFn, exigirInterruptor: false },
+    );
+    expect(resolucao.fala).toBe(
+      "Saveiro está disponível de 28/11/2026 a 30/11/2026. O valor é R$ 210,00.",
+    );
   });
 
   it("Facejus não recebe a frase mesmo com o campo marcado", async () => {
@@ -367,6 +408,6 @@ describe("fala pronta, sem modelo", () => {
       "oi bom dia",
       HOJE,
     );
-    expect(resolucao).toEqual({ instrucao: "", fala: null });
+    expect(resolucao).toEqual({ instrucao: "", fala: null, jaConsultadas: [] });
   });
 });

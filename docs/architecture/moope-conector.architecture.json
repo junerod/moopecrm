@@ -40,7 +40,9 @@
     { "id": "eventlog", "lane": "banco", "col": 5, "type": "database", "label": "event_log", "sublabel": "retry se o POST falhar" },
     { "id": "apiLocadora", "lane": "parceiro", "col": 6, "type": "api", "label": "GET lookup / retrato", "sublabel": "HMAC de saída · só leitura" },
     { "id": "agente", "lane": "humano", "col": 6, "type": "frontend", "label": "Atendimento locadora", "sublabel": "Conversador fala · Operador lê" },
-    { "id": "tools", "lane": "app", "col": 6, "type": "service", "label": "tools do Operador", "sublabel": "lookup + retrato" }
+    { "id": "tools", "lane": "app", "col": 6, "type": "service", "label": "tools do Operador", "sublabel": "lookup + retrato" },
+    { "id": "guia", "lane": "humano", "col": 7, "type": "frontend", "label": "Aba como usar", "sublabel": "cada GET e o que falta" },
+    { "id": "blocoDatas", "lane": "app", "col": 7, "type": "service", "label": "Bloco carro nas datas", "sublabel": "frase pronta sem o interruptor" }
   ],
   "edges": [
     { "id": "e0", "from": "tela", "to": "conexao", "label": "cria chave" },
@@ -78,6 +80,10 @@
     { "id": "e21", "from": "apiLocadora", "to": "cadastro", "label": "não cria, não cobra" },
     { "id": "e22", "from": "conexao", "to": "tools", "label": "URL + HMAC" },
     { "id": "e23", "from": "tools", "to": "contato", "label": "instantâneo na ficha" },
-    { "id": "e24", "from": "contato", "to": "agente", "label": "link no mesmo fio" }
+    { "id": "e24", "from": "contato", "to": "agente", "label": "link no mesmo fio" },
+    { "id": "e36", "from": "tela", "to": "guia", "label": "aba da integração" },
+    { "id": "e37", "from": "guia", "to": "apiLocadora", "label": "explica o GET" },
+    { "id": "e38", "from": "inbox", "to": "blocoDatas", "label": "última mensagem" },
+    { "id": "e39", "from": "blocoDatas", "to": "apiLocadora", "label": "disponibilidade" }
   ]
 }

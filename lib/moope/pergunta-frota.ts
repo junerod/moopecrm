@@ -33,6 +33,7 @@ const PARADA = new Set([
   "consulta", "consultar", "reservado", "reservada",
   "pessoas", "pessoa", "lugares", "lugar", "cabe", "cabem", "caber",
   "volta", "voltam", "voltar", "libera", "liberar", "quando", "quantos", "quantas",
+  "hoje", "amanha", "depois", "semana", "vem",
 ]);
 
 export interface PerguntaDeFrota {
@@ -77,6 +78,17 @@ function completarData(dia: number, mes: number, ano: number | null, hoje: Date)
   return iso(y, mes, dia);
 }
 
+function somarDias(hoje: Date, dias: number): string {
+  const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + dias);
+  return iso(d.getFullYear(), d.getMonth() + 1, d.getDate());
+}
+
+/** “semana que vem” é a segunda a domingo seguintes. Nesta segunda, é a outra semana. */
+function semanaQueVem(hoje: Date): [string, string] {
+  const ateSegunda = (8 - hoje.getDay()) % 7 || 7;
+  return [somarDias(hoje, ateSegunda), somarDias(hoje, ateSegunda + 6)];
+}
+
 function datasDaMensagem(texto: string, hoje: Date): string[] {
   const achadas: string[] = [];
   const re = /\b(\d{1,2})\s*[/\-.]\s*(\d{1,2})(?:\s*[/\-.]\s*(\d{2,4}))?\b/g;
@@ -84,6 +96,12 @@ function datasDaMensagem(texto: string, hoje: Date): string[] {
     const isoData = completarData(Number(m[1]), Number(m[2]), m[3] ? Number(m[3]) : null, hoje);
     if (isoData) achadas.push(isoData);
   }
+  if (achadas.length > 0) return achadas;
+  const n = semAcento(texto);
+  if (/\bdepois de amanha\b/.test(n)) return [somarDias(hoje, 2)];
+  if (/\bamanha\b/.test(n)) return [somarDias(hoje, 1)];
+  if (/\bsemana que vem\b/.test(n)) return [...semanaQueVem(hoje)];
+  if (/\bhoje\b/.test(n)) return [somarDias(hoje, 0)];
   return achadas;
 }
 
@@ -321,9 +339,14 @@ export interface ResolucaoDaFrota {
    * mão ficam com fala nula: o modelo continua escrevendo.
    */
   fala: string | null;
+  /**
+   * Ferramentas cuja consulta desta mensagem já devolveu um fato.
+   * O turno tira essas ferramentas da IA para ela não buscar de novo.
+   */
+  jaConsultadas: string[];
 }
 
-function fechar(partes: ParteDaPergunta[]): ResolucaoDaFrota {
+function fechar(partes: ParteDaPergunta[]): { instrucao: string; fala: string | null } {
   const instrucao = partes.map((p) => p.instrucao).filter((t) => t !== "").join("\n");
   if (partes.length === 0 || partes.some((p) => p.fala === null)) {
     return { instrucao, fala: null };
@@ -411,11 +434,12 @@ export async function resolverPerguntaDeFrota(
   orgId: string,
   texto: string,
   hoje: Date,
-  deps: { fetchFn?: typeof fetch } = {},
+  deps: { fetchFn?: typeof fetch; exigirInterruptor?: boolean } = {},
 ): Promise<ResolucaoDaFrota> {
   const pergunta = lerPerguntaDeFrota(texto, hoje);
-  if (!pergunta) return { instrucao: "", fala: null };
+  if (!pergunta) return { instrucao: "", fala: null, jaConsultadas: [] };
   const partes: ParteDaPergunta[] = [];
+  const jaConsultadas: string[] = [];
   if (pergunta.querDisponibilidade && pergunta.q) {
     if (!pergunta.inicio || !pergunta.fim) {
       partes.push(parteSemDatas(pergunta.q));
@@ -427,11 +451,15 @@ export async function resolverPerguntaDeFrota(
         deps,
       );
       partes.push(parteDisponibilidade(pergunta, disp));
+      if (disp.ok && disp.situacao !== "consulta_indisponivel") {
+        jaConsultadas.push("moope_consultar_disponibilidade");
+      }
     }
   }
   if (pergunta.querPreco && pergunta.q) {
     const oferta = await listarOferta(admin, orgId, deps, { q: pergunta.q });
     partes.push(partePreco(pergunta.q, semAcento(texto), oferta));
+    if (oferta.ok && oferta.itens.length > 0) jaConsultadas.push("moope_listar_oferta");
   }
   if (pergunta.lugares != null) {
     const oferta = await listarOferta(admin, orgId, deps, {
@@ -439,6 +467,7 @@ export async function resolverPerguntaDeFrota(
       lugares: pergunta.lugares,
     });
     partes.push(parteLugares(pergunta.lugares, oferta));
+    if (oferta.ok && oferta.itens.length > 0) jaConsultadas.push("moope_listar_oferta");
   }
   if (pergunta.querVolta && !pergunta.querDisponibilidade) {
     const oferta = await listarOferta(admin, orgId, deps, {
@@ -446,12 +475,20 @@ export async function resolverPerguntaDeFrota(
       visao: pergunta.q ? undefined : "alugados_fim",
     });
     partes.push(parteVolta(pergunta.q, oferta));
+    if (oferta.ok && oferta.itens.length > 0) jaConsultadas.push("moope_listar_oferta");
   }
   const fechado = fechar(partes);
-  if (fechado.fala === null) return fechado;
+  const consultadas = [...new Set(jaConsultadas)];
+  const devolver = (fala: string | null): ResolucaoDaFrota => ({
+    instrucao: fechado.instrucao,
+    fala,
+    jaConsultadas: consultadas,
+  });
+  if (fechado.fala === null) return devolver(null);
+  if (deps.exigirInterruptor === false) return devolver(fechado.fala);
   const conn = await carregarConexaoLocadora(admin, orgId);
-  if (!respostaDiretaDaConexao(conn)) return { instrucao: fechado.instrucao, fala: null };
-  return fechado;
+  if (!respostaDiretaDaConexao(conn)) return devolver(null);
+  return devolver(fechado.fala);
 }
 
 export async function blocoDaPerguntaDeFrota(

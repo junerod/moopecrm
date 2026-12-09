@@ -7,6 +7,7 @@ import {
   textoDoCliente,
   textoDoFinanceiro,
   textoDoInvestidor,
+  textoDosDocumentos,
 } from "./consulta-gestao";
 import type { OfertaItem, RetratoLocatario } from "@/lib/moope/cliente-locadora";
 
@@ -159,5 +160,12 @@ describe("texto da consulta à gestão", () => {
     expect(r.texto).toContain("set/2026");
     expect(r.texto).not.toContain("http://nao");
     expect(textoDoInvestidor("  ", null, null)).toEqual({ achou: false, texto: "" });
+  });
+
+  it("documentos falam os nomes e calam sem nome", () => {
+    const r = textoDosDocumentos([" CNH ", "documentos", "comprovante"]);
+    expect(r.achou).toBe(true);
+    expect(r.texto).toBe("No cadastro constam: CNH, comprovante.");
+    expect(textoDosDocumentos(["documentos", "  "])).toEqual({ achou: false, texto: "" });
   });
 });

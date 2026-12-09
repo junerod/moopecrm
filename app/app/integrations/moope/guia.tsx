@@ -14,8 +14,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { ROTULO_MODO_MISTO } from "@/lib/moope/resposta-direta";
 import {
   CASOS_DE_LIGACAO,
+  CHAMADAS_DA_GESTAO,
+  CONSULTAS_QUE_A_GESTAO_NAO_LISTA,
   EXEMPLO_DE_PESSOA,
   EXEMPLOS_DE_PERGUNTA,
   FORMATOS_COM_A_MOOPE,
@@ -298,6 +301,49 @@ export function GuiaIntegracaoMoope() {
             href={PORTA_ASSISTENTE.href}
             teste="porta-assistente"
           />
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-border p-5" data-testid="chamadas-da-gestao">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Como cada consulta funciona
+          </p>
+          <h2 className="text-base font-semibold">O que vem da gestão, e o que o cliente ouve</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            Toda frase abaixo nasce de um GET na API da locadora. O CRM não inventa o campo
+            que não veio. O bot manda o texto pronto. Na conversa livre o modo é misto: com
+            «{ROTULO_MODO_MISTO}» marcado na aba Conexão, o fato fechado sai sozinho e o que
+            não fechou a IA escreve. Desmarcado, a IA escreve todas as mensagens, já com o
+            que a gestão devolveu, sem consultar de novo.
+          </p>
+        </div>
+        <div className="grid gap-3">
+          {CHAMADAS_DA_GESTAO.map((chamada) => (
+            <article key={chamada.id} className="space-y-2 rounded-xl border border-border bg-background p-4" data-testid={`chamada-${chamada.id}`}>
+              <h3 className="text-sm font-semibold">{chamada.nome}</h3>
+              <p className="text-xs leading-relaxed"><span className="font-medium">Quando.</span> {chamada.quando}</p>
+              <p className="break-all font-mono text-[11px] leading-relaxed text-muted-foreground">{chamada.caminho}</p>
+              <p className="text-xs leading-relaxed"><span className="font-medium">O que a API devolve.</span> {chamada.campos}</p>
+              <p className="text-xs leading-relaxed"><span className="font-medium">O que o cliente pode ouvir.</span> {chamada.frase}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground"><span className="font-medium text-foreground">Se o campo não vier.</span> {chamada.seFaltar}</p>
+            </article>
+          ))}
+        </div>
+        <div className="rounded-xl border border-dashed p-4" data-testid="consultas-sem-lista">
+          <h3 className="text-sm font-semibold">A gestão ainda não devolve estas listas</h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            O assistente não chama. Se a pessoa pedir, a conversa segue para alguém da equipe.
+            Não há frase pronta porque não há dado.
+          </p>
+          <ul className="mt-3 space-y-1 text-xs">
+            {CONSULTAS_QUE_A_GESTAO_NAO_LISTA.map((item) => (
+              <li key={item.caminho}>
+                <span className="font-medium">{item.nome}.</span>{" "}
+                <span className="font-mono text-muted-foreground">{item.caminho}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

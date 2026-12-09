@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { VitrineMoopePublica } from "@/components/comercial/VitrineMoopePublica";
+import { CAMINHO_DO_TUTORIAL } from "@/lib/ajuda/modo-misto";
 import { EMAIL_FLUXO_COMERCIAL, LINHA_COMERCIAL_MOOPE } from "@/lib/assessor/config";
 import { marcaDaSaida } from "@/lib/branding/saida";
 
@@ -128,12 +129,20 @@ export default async function ComercialPage() {
               <span className="text-lg font-bold tracking-tight">{marca.nome}</span>
             )}
           </Link>
-          <Link
-            href="/login"
-            className="rounded-full border border-white/25 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10"
-          >
-            Entrar
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href={CAMINHO_DO_TUTORIAL}
+              className="rounded-full border border-white/25 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10"
+            >
+              Como responde
+            </Link>
+            <Link
+              href="/login"
+              className="rounded-full border border-white/25 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10"
+            >
+              Entrar
+            </Link>
+          </div>
         </div>
 
         <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 pb-16 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:pb-20 lg:pt-12">

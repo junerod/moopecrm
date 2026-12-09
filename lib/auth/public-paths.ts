@@ -9,6 +9,10 @@ export const PUBLIC_PATHS: RegExp[] = [
   // Página comercial. Quem não tem conta não se cadastra: a conta nasce com o
   // administrador. O link "Não tem conta?" do login aponta para cá.
   /^\/comercial$/,
+  // Tutorial do modo misto. Página de produto, sem sessão, para o comercial
+  // mandar o link. O PDF ao lado é o mesmo texto para imprimir.
+  /^\/ajuda\/modo-misto$/,
+  /^\/ajuda\/modo-misto\.pdf$/,
   /^\/auth\/confirm$/,
   /^\/403$/,
   /^\/admin\/forbidden$/,

@@ -129,6 +129,7 @@ import { decidePromise } from '../guardrails/promise/engine';
 import { loadPromiseTable } from '../guardrails/promise/table';
 import { classifyPromise } from '../guardrails/promise/semantic';
 import { expectativaDeAtendimento } from '@/lib/escalacao/disponibilidade';
+import { aplicarFatoJaConsultado } from '@/lib/moope/fato-ja-consultado';
 import { resolverPerguntaDeCadastro } from '@/lib/moope/pergunta-cadastro';
 import { resolverPerguntaDeFrota } from '@/lib/moope/pergunta-frota';
 import { diffCheckpoint } from '@/lib/leads/checkpoint-diff';
@@ -2678,11 +2679,13 @@ async function executarTurnoDoAgente(
         `Se a mensagem dele responde a isso, chame provide_case_update com este case_id e a informação recebida — ` +
         `NÃO diga que já repassou/avisou o responsável sem chamar a tool.`
       : '';
-  // A pergunta de carro não espera o modelo lembrar da ferramenta. A frase
-  // pronta só existe se a locadora ligou a resposta direta na integração.
-  // Facejus e quem atende na mão não têm esse interruptor: a instrução segue
-  // no sufixo e o modelo escreve. Fora do prefixo cacheável.
+  // Modo misto. A frase pronta só sai se a locadora ligou o interruptor e o
+  // fato fechou. Nos outros casos a IA continua e recebe o fato já consultado,
+  // sem a ferramenta correspondente. Facejus não entra neste caminho.
+  // Fora do prefixo cacheável.
   let frotaBlock = '';
+  let cadastroBlock = '';
+  let jaConsultadas: string[] = [];
   let falaDaGestao: string | null = null;
   const ferramentasDaFrota = agentConfig?.toolIds ?? [];
   if (
@@ -2697,7 +2700,10 @@ async function executarTurnoDoAgente(
         clock(),
       );
       if (resolucao.fala) falaDaGestao = resolucao.fala;
-      else frotaBlock = resolucao.instrucao;
+      else {
+        frotaBlock = resolucao.instrucao;
+        jaConsultadas = resolucao.jaConsultadas;
+      }
     } catch (err) {
       runLog.warn('consulta da frota nesta mensagem falhou', {
         error: err instanceof Error ? err.message : 'erro',
@@ -2723,12 +2729,26 @@ async function executarTurnoDoAgente(
           { boleto, contrato, documentos },
         );
         if (cadastro.fala) falaDaGestao = cadastro.fala;
+        else {
+          cadastroBlock = cadastro.instrucao;
+          jaConsultadas = cadastro.jaConsultadas;
+        }
       } catch (err) {
         runLog.warn('consulta do cadastro nesta mensagem falhou', {
           error: err instanceof Error ? err.message : 'erro',
         });
       }
     }
+  }
+  const fatoJaConsultado = aplicarFatoJaConsultado(
+    [frotaBlock, cadastroBlock].filter((bloco) => bloco !== '').join('\n\n'),
+    jaConsultadas,
+    tools,
+  );
+  if (fatoJaConsultado.tiradas.length > 0) {
+    runLog.info('consulta desta mensagem já está no texto — a IA não chama de novo', {
+      tools: fatoJaConsultado.tiradas,
+    });
   }
   if (falaDaGestao !== null) {
     const chain = await runBeforeSend({
@@ -2779,7 +2799,7 @@ async function executarTurnoDoAgente(
     stageHintBlock,
     splitHint,
     caseAwaitingLeadBlock,
-    frotaBlock,
+    fatoJaConsultado.texto,
   ].filter((b) => b !== '');
   const openingText =
     openingSuffixes.length === 0 ? openingBase : `${openingBase}\n\n${openingSuffixes.join('\n\n')}`;

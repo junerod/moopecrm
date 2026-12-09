@@ -25,7 +25,9 @@ const GRUPOS: { titulo: string; tipos: NodeType[] }[] = [
 const MOOPE: { fonte: FonteDeConsulta; detalhe: string; classe: string }[] = [
   { fonte: "cliente", detalhe: "Nome e contrato deste telefone", classe: "border-l-indigo-600 bg-indigo-50" },
   { fonte: "oferta", detalhe: "Carros e preços da página", classe: "border-l-sky-600 bg-sky-50" },
+  { fonte: "disponibilidade", detalhe: "O carro e as datas da última mensagem", classe: "border-l-violet-600 bg-violet-50" },
   { fonte: "boleto", detalhe: "Link da segunda via", classe: "border-l-emerald-600 bg-emerald-50" },
+  { fonte: "documentos", detalhe: "Nomes que constam no cadastro", classe: "border-l-orange-600 bg-orange-50" },
   { fonte: "financeiro", detalhe: "Parcelas e atraso", classe: "border-l-amber-500 bg-amber-50" },
   { fonte: "situacao", detalhe: "Veículo, placa e contrato", classe: "border-l-cyan-600 bg-cyan-50" },
   { fonte: "investidor", detalhe: "Nome e portal do investidor", classe: "border-l-teal-600 bg-teal-50" },

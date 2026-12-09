@@ -285,9 +285,11 @@ export const assistenteConfigSchema = z.strictObject({
 export const FONTES_DE_CONSULTA = [
   'cliente',
   'oferta',
+  'disponibilidade',
   'financeiro',
   'situacao',
   'boleto',
+  'documentos',
   'investidor',
 ] as const;
 export type FonteDeConsulta = (typeof FONTES_DE_CONSULTA)[number];
@@ -295,9 +297,11 @@ export type FonteDeConsulta = (typeof FONTES_DE_CONSULTA)[number];
 export const ROTULO_DA_FONTE: Record<FonteDeConsulta, string> = {
   cliente: 'Quem é o cliente',
   oferta: 'Veículos e valores',
+  disponibilidade: 'Carro nestas datas',
   financeiro: 'Parcelas e atraso',
   situacao: 'Contrato do cliente',
   boleto: 'Segunda via do boleto',
+  documentos: 'Documentos do cadastro',
   investidor: 'Quem é o investidor',
 };
 

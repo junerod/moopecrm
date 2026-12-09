@@ -22,6 +22,8 @@ import { mintEphemeralToken, revokeEphemeralToken } from '@/lib/ai/runtime/mcp_t
 import type { McpAuthResult } from '@/lib/mcp/auth';
 import type { McpContext } from '@/lib/mcp/types';
 
+import { CONSULTAS_SEM_LISTA } from '@/lib/moope/consultas-sem-lista';
+
 import type { Logger } from '../../obs/logger';
 import type { CrmEdgeConfig } from './mcp-client';
 import type { PublishedAgentConfig } from '../../agent/agent-config';
@@ -34,6 +36,8 @@ import type { PublishedAgentConfig } from '../../agent/agent-config';
  * ler é uma garantia que ninguém percebe quando some.
  */
 export const BLOCKED_TOOL_IDS = new Set(['crm_send_whatsapp_message', 'crm_request_human_handoff']);
+
+export { CONSULTAS_SEM_LISTA };
 
 export interface McpTurnTools {
   tools: Record<string, Tool>;
@@ -49,13 +53,19 @@ export async function buildMcpTurnTools(
   agentConfig: PublishedAgentConfig,
   log: Logger,
 ): Promise<McpTurnTools | null> {
-  const allowed = agentConfig.toolIds.filter((id) => !BLOCKED_TOOL_IDS.has(id));
   const blocked = agentConfig.toolIds.filter((id) => BLOCKED_TOOL_IDS.has(id));
+  const semLista = agentConfig.toolIds.filter((id) => CONSULTAS_SEM_LISTA.has(id));
+  const allowed = agentConfig.toolIds.filter(
+    (id) => !BLOCKED_TOOL_IDS.has(id) && !CONSULTAS_SEM_LISTA.has(id),
+  );
   if (blocked.length > 0) {
     // A tela permite marcar; o engine recusa em silêncio NUNCA — loga o porquê.
     log.warn('tools MCP bloqueadas no turno do engine (envio/handoff são do harness)', {
       blocked_tool_ids: blocked,
     });
+  }
+  if (semLista.length > 0) {
+    log.warn('consultas sem lista na gestão ficaram fora do turno', { tool_ids: semLista });
   }
   if (allowed.length === 0) {
     return null;

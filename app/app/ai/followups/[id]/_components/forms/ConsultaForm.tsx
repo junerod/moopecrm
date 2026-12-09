@@ -53,6 +53,10 @@ function explica(fonte: FonteDeConsulta): string {
       return "Confere se o telefone desta conversa já é cliente. Nome e status do contrato, se vierem.";
     case "oferta":
       return "Lista veículos e o preço que a página de ofertas tiver. Sem valor, não inventa.";
+    case "disponibilidade":
+      return "Lê a última mensagem. Se citou o carro e o dia (28/11, amanhã ou semana que vem), responde se está livre. Sem data ou sem sim ou não, segue por Não encontrou.";
+    case "documentos":
+      return "Nomes dos documentos deste telefone. Sem nome, segue por Não encontrou. Não manda arquivo.";
     case "financeiro":
       return "Parcelas e atraso. O link de boleto entra se a gestão já tiver gerado.";
     case "situacao":

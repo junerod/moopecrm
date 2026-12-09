@@ -260,7 +260,8 @@ describe("tool catalog amigável", () => {
     const com = catalogoAmigavel(pack.capabilities, true);
     expect(com.find((c) => c.key === "clientes")?.disponivel).toBe(true);
     expect(com.find((c) => c.key === "financeiro")?.tool_id).toBe("moope_consultar_financeiro");
-    expect(com.find((c) => c.key === "sinistros")?.disponivel).toBe(true);
+    expect(com.find((c) => c.key === "sinistros")?.disponivel).toBe(false);
+    expect(com.find((c) => c.key === "sinistros")?.motivo).toMatch(/não devolve esta lista/);
   });
 });
 

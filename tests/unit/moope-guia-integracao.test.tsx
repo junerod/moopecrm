@@ -64,6 +64,14 @@ describe("guia da integração Moope", () => {
     expect(screen.getByTestId("exemplo-oferta").textContent).toMatch(/Quais carros vocês têm disponível/);
     expect(screen.getByTestId("exemplo-oferta").textContent).toMatch(/cabem 5 pessoas/);
     expect(screen.getByTestId("exemplo-oferta").textContent).toMatch(/volta_em/);
+    const chamadas = screen.getByTestId("chamadas-da-gestao").textContent ?? "";
+    expect(chamadas).toMatch(/GET \/api\/crm\/disponibilidade/);
+    expect(chamadas).toMatch(/GET \/api\/crm\/locatario\/:id\/documentos/);
+    expect(chamadas).toMatch(/Modo misto: a gestão responde o que fechou/);
+    const semLista = screen.getByTestId("consultas-sem-lista").textContent ?? "";
+    expect(semLista).toMatch(/Manutenção/);
+    expect(semLista).toMatch(/GET \/api\/crm\/unidades/);
+    expect(semLista).toMatch(/não chama/);
     expect(screen.getByTestId("exemplo-oferta").textContent).not.toMatch(/não devolve quantos/);
     const ligar = screen.getByTestId("como-ligar").textContent ?? "";
     expect(ligar).toMatch(/nasce já ligada/i);

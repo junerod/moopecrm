@@ -11,6 +11,7 @@ import {
 } from "@/lib/moope/exemplo-assistente-locadora";
 import { FONTES_DE_CONSULTA, ROTULO_DA_FONTE, type FonteDeConsulta } from "@/lib/followup/graph-schema";
 import { TOOLS_LOCADORA } from "@/lib/mcp/tools/catalogo/locadora";
+import { ROTULO_MODO_MISTO } from "@/lib/moope/resposta-direta";
 
 export const ABA_COMO_USAR = "como-usar";
 
@@ -54,7 +55,7 @@ export const FORMATOS_COM_A_MOOPE: readonly FormatoComAMoope[] = [
     id: "leitura",
     titulo: "Leitura na hora",
     gancho: "O cliente pergunta. O CRM consulta a gestão e responde na mesma conversa.",
-    como: "GET na API da locadora: oferta, disponibilidade, financeiro, segunda via, contrato, investidor, manutenção, multa, sinistro, vistoria, documento e unidades.",
+    como: "GET na API da locadora: oferta, disponibilidade, financeiro, segunda via, contrato, documentos e investidor. Manutenção, multa, sinistro, vistoria e unidades ainda não têm lista.",
     limite: "Somente leitura. Não dá baixa, não emite cobrança, não fecha reserva e não cria locatário.",
   },
   {
@@ -100,6 +101,7 @@ export const O_QUE_NAO_FAZ: readonly string[] = [
   "Não manda PDF nem rendimento que a gestão não devolveu.",
   "Evento de cadastro não inicia o WhatsApp sozinho. A conversa começa quando a pessoa escreve, ou quando a gestão dispara um texto.",
   "O disparo entrega o texto. Ele não liga a resposta automática.",
+  "Manutenção, multa, sinistro, vistoria e unidades não têm lista só de leitura. O assistente não chama essas consultas. A conversa segue para uma pessoa.",
 ];
 
 export interface PassoDaTela {
@@ -299,6 +301,30 @@ export const EXEMPLOS_DE_PERGUNTA: readonly ExemploDePergunta[] = [
     limite: "Só link https que a gestão já gerou. Sem link, o bloco vai para «Não encontrou» e uma pessoa assume.",
   },
   {
+    id: "disponibilidade",
+    fonte: "disponibilidade",
+    ferramenta: "moope_consultar_disponibilidade",
+    titulo: "Este carro nestas datas",
+    pergunta: "A Saveiro está livre amanhã?",
+    resposta: "Saveiro está disponível no dia 24/11/2026. Diária R$ 210,00.",
+    tom: "violet",
+    passo: PASSO_BOT,
+    limite:
+      `O bloco lê a última mensagem. Entende 28/11, hoje, amanhã, depois de amanhã e semana que vem (a segunda a domingo seguintes; se hoje já é segunda, é a outra semana). A data escrita ganha da palavra. Sem o nome do carro ou sem sim ou não, o fluxo segue por «Não encontrou». Este bloco manda a frase mesmo com o interruptor da conversa livre desligado: quem colocou o bloco já escolheu. A conversa livre só manda a frase sozinha com «${ROTULO_MODO_MISTO}» marcado. O que não fechou continua na IA, com o fato já consultado.`,
+  },
+  {
+    id: "documentos",
+    fonte: "documentos",
+    ferramenta: "moope_consultar_documentos",
+    titulo: "Documentos do cadastro",
+    pergunta: "Quais documentos vocês têm no meu nome?",
+    resposta: "No cadastro constam: CNH, comprovante de residência.",
+    tom: "orange",
+    passo: PASSO_BOT,
+    limite:
+      "Só o nome que a gestão devolveu, até seis. Não manda arquivo e não inventa tipo. Sem telefone nesta conversa, ou sem nome na lista, o bloco segue por «Não encontrou».",
+  },
+  {
     id: "investidor",
     fonte: "investidor",
     ferramenta: "moope_lookup_investidor",
@@ -351,3 +377,110 @@ export function exemplosCobremTodasAsFontes(): boolean {
 export function rotuloVisivel(fonte: FonteDeConsulta): string {
   return ROTULO_DA_FONTE[fonte];
 }
+
+export interface ChamadaDaGestao {
+  id: string;
+  nome: string;
+  quando: string;
+  caminho: string;
+  campos: string;
+  frase: string;
+  seFaltar: string;
+}
+
+/**
+ * O que a página Integração MOOPE explica, chamada por chamada.
+ * O caminho é o GET que o CRM faz na gestão. A frase é o que o cliente pode ouvir.
+ */
+export const CHAMADAS_DA_GESTAO: readonly ChamadaDaGestao[] = [
+  {
+    id: "oferta",
+    nome: "Veículos e valores",
+    quando: "Bloco «Veículos e valores» no bot, ou a pergunta livre «quais carros vocês têm». Não precisa do interruptor.",
+    caminho: "GET /api/crm/oferta",
+    campos: "modelo, situacao, valor_diario, valor_semanal, valor_mensal, lugares e volta_em, cada um só se a gestão mandou.",
+    frase: "Uma linha por carro, até 8. Exemplo: Onix — disponível — R$ 210,00/dia.",
+    seFaltar: "Sem valor, a linha não traz preço. Lista vazia não vira mensagem: o bot segue por «Não encontrou».",
+  },
+  {
+    id: "disponibilidade",
+    nome: "Carro nestas datas",
+    quando:
+      `Bloco «Carro nestas datas» lê a última mensagem e manda a frase mesmo com o interruptor desligado. Na conversa livre, a frase só sai sozinha com «${ROTULO_MODO_MISTO}» marcado. Senão a IA escreve em cima do que a gestão devolveu, sem consultar de novo.`,
+    caminho: "GET /api/crm/disponibilidade — q, inicio e fim. A data pode ser 28/11, hoje, amanhã, depois de amanhã ou semana que vem. A data escrita ganha da palavra.",
+    campos: "situacao (disponivel ou indisponivel), valor_diario, valor_semanal, valor_mensal, preco sem nome de período, alternativas e volta_em.",
+    frase: "Saveiro está disponível de 28/11/2026 a 30/11/2026. Diária R$ 210,00. Semanal e mensal entram na mesma frase só quando o número veio.",
+    seFaltar: "Sem o nome do carro, a frase não nasce. Sem sim ou não, o bot segue por «Não encontrou» e a conversa livre passa para a equipe com as datas já ditas. Vários carros com tarifas diferentes não viram um preço só. volta_em só entra se todo carro perguntado tiver data de fim.",
+  },
+  {
+    id: "cliente",
+    nome: "Quem é o cliente",
+    quando: "Bloco «Quem é o cliente», ou a conversa livre quando a ferramenta de cadastro está ligada no assistente.",
+    caminho: "GET /api/crm/locatario — busca pelo telefone desta conversa.",
+    campos: "nome e contrato_status.",
+    frase: "Encontrei o cadastro de Ana Lima. Contrato: ativo.",
+    seFaltar: "Nome sozinho não identifica. Sem telefone ou sem cadastro, «Não encontrou».",
+  },
+  {
+    id: "situacao",
+    nome: "Contrato do cliente",
+    quando: "Bloco «Contrato do cliente». Na conversa livre, «qual carro está no meu nome» usa o retrato.",
+    caminho: "GET /api/crm/locatario/:id/retrato, depois de achar o telefone.",
+    campos: "nome, modelo, placa, contrato e boleto_url ou invoice_url, se já existirem.",
+    frase: "Ana Lima. Onix · ABC1D23. Contrato: ativo.",
+    seFaltar: "Campo ausente não entra na frase. Sem o retrato, «Não encontrou».",
+  },
+  {
+    id: "financeiro",
+    nome: "Parcelas e atraso",
+    quando: "Bloco «Parcelas e atraso». Na conversa livre, «quanto estou devendo» só vira frase sozinha com o interruptor marcado e a ferramenta de financeiro ligada.",
+    caminho: "GET /api/crm/locatario/:id/financeiro",
+    campos: "parcelas com vencimento, valor e status. amount_cents e days_late só quando são maiores que zero.",
+    frase: "Financeiro: 2026-11-10 — R$ 1.890,00 — em aberto. Em aberto: R$ 180,00. Atraso de 4 dias.",
+    seFaltar: "Sem parcela, a frase não nasce. O CRM não dá baixa e não cria cobrança.",
+  },
+  {
+    id: "boleto",
+    nome: "Segunda via",
+    quando: "Bloco «Segunda via do boleto». Na conversa livre, «me manda o boleto» ou «o PIX» só sai sozinho com o interruptor marcado.",
+    caminho: "GET /api/crm/locatario/:id/segunda-via. Se falhar, o boleto pode usar o link que o retrato já tinha. O PIX não.",
+    campos: "boleto_url, pix_url e portal_url. Só entra endereço https.",
+    frase: "Segunda via do boleto: {https}. PIX: {https}. Se pediu boleto e só existe o portal: O boleto abre no portal: {https}.",
+    seFaltar: "PIX sem URL não vira o link do boleto. http é tratado como ausente. Sem nenhum link, «Não encontrou» e uma pessoa assume.",
+  },
+  {
+    id: "locacao",
+    nome: "Locação em andamento",
+    quando: "Conversa livre, com a ferramenta de locação ligada e o interruptor marcado. Ainda não há bloco próprio no bot: o bloco «Contrato do cliente» mostra o retrato.",
+    caminho: "GET /api/crm/locatario/:id/locacoes",
+    campos: "modelo, placa, status, data_inicio e data_fim. Não há valor da locação nesta lista.",
+    frase: "Sua locação: Saveiro, placa ABC1D23, ativo, desde 01/11/2026.",
+    seFaltar: "Lista vazia usa o modelo, a placa e o status do retrato, sem inventar data. Status com número ou sublinhado não é falado.",
+  },
+  {
+    id: "documentos",
+    nome: "Documentos do cadastro",
+    quando: "Bloco «Documentos do cadastro», ou a conversa livre com a ferramenta de documentos e o interruptor marcado.",
+    caminho: "GET /api/crm/locatario/:id/documentos",
+    campos: "o nome do documento (tipo ou título). Não baixa o arquivo.",
+    frase: "No cadastro constam: CNH, comprovante de residência.",
+    seFaltar: "Sem nome, ou nome genérico «documentos», a frase não nasce. Sem telefone, «Não encontrou».",
+  },
+  {
+    id: "investidor",
+    nome: "Quem é o investidor",
+    quando: "Bloco «Quem é o investidor». A busca é pelo telefone, não pelo nome.",
+    caminho: "GET /api/crm/investidor e, se achar, GET /api/crm/investidor/:id/retrato",
+    campos: "nome, ultimo_periodo e portal_url https.",
+    frase: "Encontrei o investidor Carlos Nunes. Último período: 2026-10. Portal: {https}.",
+    seFaltar: "Sem nome, «Não encontrou». Sem período ou sem portal, a frase fica só com o nome. Não envia PDF nem rendimento.",
+  },
+];
+
+export const CONSULTAS_QUE_A_GESTAO_NAO_LISTA: readonly { nome: string; caminho: string }[] = [
+  { nome: "Manutenção", caminho: "GET /api/crm/locatario/:id/manutencao" },
+  { nome: "Multas", caminho: "GET /api/crm/locatario/:id/multas" },
+  { nome: "Sinistros", caminho: "GET /api/crm/locatario/:id/sinistros" },
+  { nome: "Vistoria", caminho: "GET /api/crm/locatario/:id/vistoria" },
+  { nome: "Unidades", caminho: "GET /api/crm/unidades" },
+];

@@ -2,8 +2,10 @@
  * Boleto, PIX, contrato e documento do cadastro que já existe.
  *
  * A frase sai sem o modelo só quando a gestão devolveu o fato e a locadora
- * ligou a resposta direta. Cadastro que não casa, link ausente e PIX sem URL
- * ficam com fala nula: quem escreve continua sendo o modelo.
+ * ligou o modo misto. Com o interruptor desligado a consulta acontece do
+ * mesmo jeito: a fala fica nula e a instrução leva o fato para a IA, que
+ * escreve sem buscar de novo. Cadastro que não casa, link ausente e PIX sem
+ * URL não viram frase pronta.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -37,6 +39,27 @@ export interface CapacidadesDoCadastro {
 
 export interface ResolucaoDoCadastro {
   fala: string | null;
+  /** Fato já consultado, para a IA escrever quando a frase pronta não sai. */
+  instrucao: string;
+  /** Ferramentas que esta mensagem já consultou. O turno tira da IA. */
+  jaConsultadas: string[];
+}
+
+const VAZIO: ResolucaoDoCadastro = { fala: null, instrucao: "", jaConsultadas: [] };
+
+function ferramentasDoPedido(pedido: {
+  boleto: boolean;
+  atraso: boolean;
+  contrato: boolean;
+  documentos: boolean;
+}): string[] {
+  const ids: string[] = [];
+  if (pedido.boleto || pedido.atraso) {
+    ids.push("moope_obter_segunda_via", "moope_consultar_financeiro");
+  }
+  if (pedido.contrato) ids.push("moope_consultar_locacao");
+  if (pedido.documentos) ids.push("moope_consultar_documentos");
+  return ids;
 }
 
 function semAcento(s: string): string {
@@ -150,8 +173,8 @@ function falaDosDocumentos(itens: ItemOperacional[]): string | null {
 }
 
 /**
- * Sem telefone, sem interruptor ou sem o fato, a fala fica nula.
- * A consulta só sai quando a locadora ligou a resposta direta.
+ * A frase pronta só sai com o modo misto ligado e o fato inteiro.
+ * A consulta roda também desligada, para a IA escrever em cima do que voltou.
  */
 export async function resolverPerguntaDeCadastro(
   admin: SupabaseClient,
@@ -162,22 +185,34 @@ export async function resolverPerguntaDeCadastro(
   deps: { fetchFn?: typeof fetch } = {},
 ): Promise<ResolucaoDoCadastro> {
   const pergunta = lerPerguntaDeCadastro(texto);
-  if (!pergunta) return { fala: null };
+  if (!pergunta) return VAZIO;
   const pedeBoleto = (pergunta.boleto || pergunta.pix) && capacidades.boleto;
   const pedeContrato = pergunta.contrato && capacidades.contrato;
   const pedeDocumentos = pergunta.documentos && capacidades.documentos;
   const pedeAtraso = pergunta.atraso && capacidades.boleto;
-  if (!pedeBoleto && !pedeContrato && !pedeDocumentos && !pedeAtraso) return { fala: null };
-  if ((pergunta.boleto || pergunta.pix || pergunta.atraso) && !capacidades.boleto) return { fala: null };
-  if (pergunta.contrato && !capacidades.contrato) return { fala: null };
-  if (pergunta.documentos && !capacidades.documentos) return { fala: null };
+  if (!pedeBoleto && !pedeContrato && !pedeDocumentos && !pedeAtraso) return VAZIO;
+  if ((pergunta.boleto || pergunta.pix || pergunta.atraso) && !capacidades.boleto) return VAZIO;
+  if (pergunta.contrato && !capacidades.contrato) return VAZIO;
+  if (pergunta.documentos && !capacidades.documentos) return VAZIO;
   const numero = phone?.trim() ?? "";
-  if (!numero) return { fala: null };
+  if (!numero) return VAZIO;
   const conn = await carregarConexaoLocadora(admin, orgId);
-  if (!respostaDiretaDaConexao(conn)) return { fala: null };
+  if (!conn || conn.kind !== "locadora" || conn.status !== "active") return VAZIO;
 
   const quem = await lookupLocatario(admin, orgId, { phone: numero }, deps);
-  if (!quem.ok) return { fala: null };
+  if (!quem.ok) {
+    return {
+      fala: null,
+      instrucao:
+        "Este telefone não está no cadastro da gestão. Não invente boleto, PIX, placa, documento nem valor. Diga que não encontrou o cadastro neste número.",
+      jaConsultadas: ferramentasDoPedido({
+        boleto: pedeBoleto,
+        atraso: pedeAtraso,
+        contrato: pedeContrato,
+        documentos: pedeDocumentos,
+      }),
+    };
+  }
 
   let retratoCache: Awaited<ReturnType<typeof getRetratoLocatario>> | null = null;
   const retrato = async () => {
@@ -185,13 +220,31 @@ export async function resolverPerguntaDeCadastro(
     return retratoCache;
   };
 
-  const partes: Array<string | null> = [];
+  const fatos: string[] = [];
+  const faltas: string[] = [];
+  const jaConsultadas: string[] = [];
+  let pediu = 0;
+  let fechou = 0;
+  const anotar = (fala: string | null, quandoFalta: string, ferramentas: string[], consultou: boolean) => {
+    pediu += 1;
+    if (!consultou) return;
+    if (fala) {
+      fatos.push(fala);
+      fechou += 1;
+    } else {
+      faltas.push(quandoFalta);
+    }
+    jaConsultadas.push(...ferramentas);
+  };
+
   if (pedeBoleto) {
     const via = await obterSegundaVia(admin, orgId, quem.locatario_id, deps);
     let fala = via.ok ? falaDoBoleto(pergunta, via) : null;
+    let consultou = via.ok;
     if (!fala) {
       const r = await retrato();
       if (r.ok) {
+        consultou = true;
         fala = falaDoBoleto(pergunta, {
           boleto_url: r.boleto_url ?? r.invoice_url,
           pix_url: null,
@@ -199,25 +252,59 @@ export async function resolverPerguntaDeCadastro(
         });
       }
     }
-    partes.push(fala);
+    const falta = pergunta.pix
+      ? "O PIX pedido não tem link https. Não invente URL."
+      : "O boleto pedido não tem link https. Não invente URL.";
+    anotar(fala, falta, ["moope_obter_segunda_via", "moope_consultar_financeiro"], consultou);
   }
   if (pedeAtraso) {
     const r = await retrato();
-    partes.push(r.ok ? falaDoAtraso(r) : null);
+    anotar(
+      r.ok ? falaDoAtraso(r) : null,
+      "A ficha não trouxe valor em aberto nem dia de atraso. Não invente número.",
+      ["moope_consultar_financeiro"],
+      r.ok,
+    );
   }
   if (pedeContrato) {
     const loc = await consultarLocacao(admin, orgId, quem.locatario_id, deps);
     let fala = loc.ok ? falaDoContrato(loc.itens) : null;
+    let consultou = loc.ok;
     if (!fala) {
       const r = await retrato();
-      if (r.ok) fala = falaDoContrato([contratoDoRetrato(r)]);
+      if (r.ok) {
+        consultou = true;
+        fala = falaDoContrato([contratoDoRetrato(r)]);
+      }
     }
-    partes.push(fala);
+    anotar(
+      fala,
+      "A gestão não trouxe modelo nem placa desta locação. Não invente.",
+      ["moope_consultar_locacao"],
+      consultou,
+    );
   }
   if (pedeDocumentos) {
     const docs = await consultarDocumentos(admin, orgId, quem.locatario_id, deps);
-    partes.push(docs.ok ? falaDosDocumentos(docs.itens) : null);
+    anotar(
+      docs.ok ? falaDosDocumentos(docs.itens) : null,
+      "A gestão não listou documento neste cadastro. Não invente tipo.",
+      ["moope_consultar_documentos"],
+      docs.ok,
+    );
   }
-  if (partes.some((p) => p === null)) return { fala: null };
-  return { fala: partes.join("\n\n") };
+
+  const tudoFechado = pediu > 0 && fechou === pediu;
+  if (tudoFechado && respostaDiretaDaConexao(conn)) {
+    return { fala: fatos.join("\n\n"), instrucao: "", jaConsultadas: [] };
+  }
+  if (fatos.length === 0 && faltas.length === 0) return VAZIO;
+  return {
+    fala: null,
+    instrucao:
+      "Consulta do cadastro desta mensagem, já feita na gestão.\n" +
+      [...fatos, ...faltas].join("\n") +
+      "\nEscreva só o que está acima. Não invente link, placa, documento nem valor.",
+    jaConsultadas: [...new Set(jaConsultadas)],
+  };
 }

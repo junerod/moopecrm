@@ -61,8 +61,23 @@ describe("pergunta de cadastro", () => {
     expect(lerPerguntaDeCadastro("quanto devo")).toMatchObject({ atraso: true, boleto: false });
   });
 
-  it("interruptor desligado não consulta a gestão", async () => {
-    const fetchFn = vi.fn<typeof fetch>();
+  it("interruptor desligado consulta e guarda o fato para a IA", async () => {
+    const fetchFn: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/api/crm/locatario") {
+        return json({ data: { locatario_id: "128", nome: "Ana" } });
+      }
+      if (url.pathname.endsWith("/segunda-via")) {
+        return json({
+          data: {
+            boleto_url: "https://gestao.exemplo/boleto/128",
+            pix_url: null,
+            portal_url: null,
+          },
+        });
+      }
+      return json({ error: "rota" }, 404);
+    };
     const r = await resolverPerguntaDeCadastro(
       adminCom({ ...CONN, resposta_direta: false }) as never,
       "org-1",
@@ -72,7 +87,8 @@ describe("pergunta de cadastro", () => {
       { fetchFn },
     );
     expect(r.fala).toBeNull();
-    expect(fetchFn).not.toHaveBeenCalled();
+    expect(r.instrucao).toMatch(/https:\/\/gestao\.exemplo\/boleto\/128/);
+    expect(r.jaConsultadas).toContain("moope_obter_segunda_via");
   });
 
   it("Facejus não recebe a frase mesmo com o campo ligado", async () => {
@@ -125,6 +141,8 @@ describe("pergunta de cadastro", () => {
       { fetchFn },
     );
     expect(pix.fala).toBeNull();
+    expect(pix.instrucao).toMatch(/PIX pedido não tem link https/);
+    expect(pix.jaConsultadas).toContain("moope_obter_segunda_via");
   });
 
   it("contrato sem data de fim não ganha dia, e o valor não entra na frase", async () => {
@@ -241,5 +259,7 @@ describe("pergunta de cadastro", () => {
       { fetchFn },
     );
     expect(sumido.fala).toBeNull();
+    expect(sumido.instrucao).toMatch(/não está no cadastro/);
+    expect(sumido.jaConsultadas).toContain("moope_obter_segunda_via");
   });
 });

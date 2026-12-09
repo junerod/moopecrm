@@ -9,6 +9,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
+  consultarDocumentos,
   consultarFinanceiro,
   getRetratoInvestidor,
   getRetratoLocatario,
@@ -21,6 +22,7 @@ import {
   type RetratoLocatario,
 } from "@/lib/moope/cliente-locadora";
 import type { FonteDeConsulta } from "@/lib/followup/graph-schema";
+import { resolverPerguntaDeFrota } from "@/lib/moope/pergunta-frota";
 
 export interface ResultadoDaConsulta {
   achou: boolean;
@@ -178,12 +180,31 @@ export function textoDoInvestidor(
   return pronto(linhas);
 }
 
+export function textoDosDocumentos(nomes: string[]): ResultadoDaConsulta {
+  const lista = nomes
+    .map((nome) => nome.trim())
+    .filter((nome) => nome.length > 0 && nome.toLowerCase() !== "documentos");
+  if (lista.length === 0) return VAZIO;
+  return pronto([`No cadastro constam: ${lista.slice(0, 6).join(", ")}.`]);
+}
+
 export async function executarConsultaDoBot(
   admin: SupabaseClient,
   orgId: string,
   phone: string | null,
   fonte: FonteDeConsulta,
+  texto?: string | null,
 ): Promise<ResultadoDaConsulta> {
+  if (fonte === "disponibilidade") {
+    const mensagem = texto?.trim() ?? "";
+    if (!mensagem) return VAZIO;
+    const resolucao = await resolverPerguntaDeFrota(admin, orgId, mensagem, new Date(), {
+      exigirInterruptor: false,
+    });
+    if (!resolucao.fala) return VAZIO;
+    return { achou: true, texto: resolucao.fala };
+  }
+
   if (fonte === "oferta") {
     const oferta = await listarOferta(admin, orgId);
     if (!oferta.ok) return VAZIO;
@@ -220,6 +241,12 @@ export async function executarConsultaDoBot(
     const via = await obterSegundaVia(admin, orgId, quem.locatario_id);
     if (!via.ok) return VAZIO;
     return textoDoBoleto(via);
+  }
+
+  if (fonte === "documentos") {
+    const docs = await consultarDocumentos(admin, orgId, quem.locatario_id);
+    if (!docs.ok) return VAZIO;
+    return textoDosDocumentos(docs.itens.map((item) => item.descricao));
   }
 
   const financeiro = await consultarFinanceiro(admin, orgId, quem.locatario_id);

@@ -98,6 +98,7 @@ export interface AdminClient {
     orgId: string,
     contactId: string,
     fonte: FonteDeConsulta,
+    texto?: string | null,
   ): Promise<ResultadoDaConsulta>;
   /** Nó Humano: pede pessoa (inbox + force_human). O segundo argumento é quem recebe. */
   requestBotHandoff?(enrollment: EnrollmentRow, pedido?: PedidoDePessoa): Promise<void>;
@@ -566,10 +567,15 @@ async function processEnrollment(deps: TickDeps, enrollment: EnrollmentRow, summ
       consulta = { achou: false, texto: "" };
     } else {
       try {
+        const textoDaPessoa =
+          node.config.fonte === "disponibilidade" && db.loadLastInboundText
+            ? await db.loadLastInboundText(enrollment.organization_id, enrollment.contact_id)
+            : null;
         consulta = await db.consultarGestao(
           enrollment.organization_id,
           enrollment.contact_id,
           node.config.fonte,
+          textoDaPessoa,
         );
       } catch (err) {
         logger.warn("consulta da gestão falhou; o bot segue por não encontrou", {
@@ -721,7 +727,7 @@ export function createSupabaseAdminClient(admin: SupabaseClient): AdminClient {
       if (vErr) throw new Error(vErr.message);
       return version?.trigger_config ?? null;
     },
-    async consultarGestao(orgId, contactId, fonte) {
+    async consultarGestao(orgId, contactId, fonte, texto) {
       const { data, error } = await admin
         .from("contacts")
         .select("phone_number")
@@ -730,7 +736,7 @@ export function createSupabaseAdminClient(admin: SupabaseClient): AdminClient {
         .maybeSingle();
       if (error) throw new Error(error.message);
       const phone = typeof data?.phone_number === "string" ? data.phone_number : null;
-      return executarConsultaDoBot(admin, orgId, phone, fonte);
+      return executarConsultaDoBot(admin, orgId, phone, fonte, texto);
     },
     async fixarAssistente(orgId, conversationId, agentId) {
       const { data: agente, error: aErr } = await admin

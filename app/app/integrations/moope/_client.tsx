@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { copyToClipboard } from "@/lib/clipboard";
 import { ABA_COMO_USAR } from "@/lib/moope/guia-integracao";
+import { ROTULO_MODO_MISTO, TEXTO_MODO_MISTO } from "@/lib/moope/resposta-direta";
 import { enderecoDeLeitura } from "@/lib/moope/origem-da-leitura";
 
 import { GuiaIntegracaoMoope } from "./guia";
@@ -355,12 +356,9 @@ function RespostaDireta({
           onChange={(e) => onChange(e.target.checked)}
         />
         <span>
-          <span className="font-medium">Responder pela gestão, sem a IA</span>
+          <span className="font-medium">{ROTULO_MODO_MISTO}</span>
           <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-            Ligado, a pergunta de carro, preço, lugares ou data de volta que a
-            locadora já fechou sai direto no WhatsApp. Desligado, a IA escreve.
-            Facejus e quem atende na mão não têm este interruptor: sem a conexão
-            de locadora, esse caminho não existe.
+            {TEXTO_MODO_MISTO}
           </span>
         </span>
       </label>
