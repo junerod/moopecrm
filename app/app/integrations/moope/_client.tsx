@@ -16,6 +16,7 @@ import { ABA_COMO_USAR } from "@/lib/moope/guia-integracao";
 import { ROTULO_MODO_MISTO, TEXTO_MODO_MISTO } from "@/lib/moope/resposta-direta";
 import { enderecoDeLeitura } from "@/lib/moope/origem-da-leitura";
 
+import { DesfazerLigacao } from "../desfazer-ligacao";
 import { GuiaIntegracaoMoope } from "./guia";
 
 type Kind = "locadora" | "juridico";
@@ -127,20 +128,38 @@ export function MoopeConnectionClient() {
 
   if (conexao?.kind === "juridico") {
     return (
-      <Card data-testid="moope-aponta-facejus">
-        <CardHeader>
-          <CardTitle>Esta empresa está ligada como escritório</CardTitle>
-          <CardDescription>
-            A chave, o aviso de volta e o que a inteligência responde ficam na integração do escritório.
-            Esta tela é a da locadora.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="outline">
+      <div className="grid gap-3" data-testid="moope-aponta-facejus">
+        <article className="rounded-lg border border-slate-400/40 bg-slate-500/10 p-4">
+          <h2 className="text-base font-medium">Uma empresa, uma plataforma</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            O CRM guarda uma ligação por empresa. FaceJus e MOOPE usam a mesma vaga.
+            Ligar o MOOPE aqui apagaria a ligação do FaceJus. A frota pede outra empresa.
+          </p>
+        </article>
+        <article className="rounded-lg border border-violet-500/40 bg-violet-500/10 p-4">
+          <h2 className="text-base font-medium">Esta empresa está ligada ao FaceJus</h2>
+          <p className="mt-2 text-sm leading-relaxed">
+            FaceJus é o escritório e a advocacia. Cliente, processo e funil ficam nessa
+            integração. Esta tela é a do MOOPE, a gestão de frotas, e o MOOPE não está ligado aqui.
+          </p>
+          <Button asChild variant="outline" className="mt-3 h-11">
             <Link href="/app/integrations/facejus">Abrir Integração FaceJus</Link>
           </Button>
-        </CardContent>
-      </Card>
+        </article>
+        <article className="rounded-lg border border-sky-500/40 bg-sky-500/10 p-4">
+          <h2 className="text-base font-medium">Quero ligar o MOOPE</h2>
+          <p className="mt-2 text-sm leading-relaxed">
+            MOOPE é a gestão de frotas: cadastro, oferta e boleto.
+          </p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+            <li>Crie ou entre em outra empresa do CRM, uma que ainda não esteja ligada ao FaceJus.</li>
+            <li>Na gestão MOOPE, abra Empresa, Integração CRM, aba Atendimento.</li>
+            <li>Digite o e-mail e a senha de quem já é membro dessa empresa do CRM.</li>
+            <li>Clique em Ligar agora. A senha do MOOPE não se cola nesta tela.</li>
+          </ol>
+        </article>
+        <DesfazerLigacao />
+      </div>
     );
   }
 

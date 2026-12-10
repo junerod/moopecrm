@@ -412,6 +412,7 @@ export const AUDIT_ACTIONS = [
   "agenda.appointment_cancelled",
   "moope.connection_created",
   "moope.connection_updated",
+  "moope.connection_removed",
   "moope.launch_issued",
   "moope.event_received",
   "moope.message_sent",

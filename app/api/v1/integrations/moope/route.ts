@@ -312,3 +312,65 @@ export async function PATCH(req: NextRequest): Promise<Response> {
     { requestId },
   );
 }
+
+/**
+ * Tira a ligação do escritório desta empresa. A vaga fica livre.
+ * O WhatsApp, os contatos e o funil ficam. O token "Escritório" deixa de valer.
+ */
+export async function DELETE(_req: NextRequest): Promise<Response> {
+  const requestId = randomUUID();
+  const authz = await requireRole("admin", { requestId, resource: "moope_connection" });
+  if (!authz.ok) return authz.response;
+
+  const admin = createAdminClient();
+  const { data: atual } = await admin
+    .from("moope_connections")
+    .select("id, kind")
+    .eq("organization_id", authz.org.orgId)
+    .maybeSingle();
+  if (!atual) return fail("not_found", "Não há ligação nesta empresa.", 404, { requestId });
+  const kind = (atual as { kind: string }).kind;
+  if (kind !== "juridico") {
+    return fail(
+      "state_conflict",
+      "Esta empresa está ligada como locadora. O desfazer desta tela é o do escritório.",
+      409,
+      { requestId },
+    );
+  }
+
+  const id = (atual as { id: string }).id;
+  const { error } = await admin
+    .from("moope_connections")
+    .delete()
+    .eq("id", id)
+    .eq("organization_id", authz.org.orgId);
+  if (error) return fail("internal_error", error.message, 500, { requestId });
+
+  const agora = new Date().toISOString();
+  await admin
+    .from("api_tokens")
+    .update({ revoked_at: agora, revoked_by: authz.user.id, updated_at: agora } as never)
+    .eq("organization_id", authz.org.orgId)
+    .eq("name", "Escritório")
+    .is("revoked_at", null);
+
+  await admin
+    .from("ai_agents")
+    .update({ published_version_id: null, is_active: false } as never)
+    .eq("organization_id", authz.org.orgId)
+    .eq("name", "Secretaria do escritório")
+    .is("archived_at", null);
+
+  await audit({
+    action: "moope.connection_removed",
+    actorUserId: authz.user.id,
+    organizationId: authz.org.orgId,
+    resourceType: "moope_connection",
+    resourceId: id,
+    requestId,
+    metadata: { kind },
+  });
+
+  return ok({ removed: true }, { requestId });
+}

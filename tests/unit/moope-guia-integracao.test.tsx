@@ -132,7 +132,46 @@ describe("aba na tela de integração", () => {
       </QueryClientProvider>,
     );
     const origem = await screen.findByTestId("frota-origem");
+    expect(screen.queryByTestId("desfazer-ligacao")).toBeNull();
     expect(origem.textContent).toContain("https://frotas.moope.com.br/empresa/9");
     expect(origem.textContent).toMatch(/Ligar agora/);
+  });
+
+  it("empresa ligada ao Facejus oferece desfazer, e só apaga depois da confirmação", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "DELETE") {
+        return { ok: true, json: async () => ({ data: { removed: true } }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            id: "cx",
+            kind: "juridico",
+            partner_webhook_url: "https://facejus.exemplo/hooks",
+            partner_api_url: null,
+            inbound_key_prefix: "mop_bb",
+            status: "active",
+            public_url: "https://crm.exemplo",
+          },
+        }),
+      };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MoopeConnectionClient />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByTestId("moope-aponta-facejus")).toBeTruthy();
+    await userEvent.click(screen.getByTestId("desfazer-ligacao-abrir"));
+    expect(fetchMock.mock.calls.some((call) => (call[1] as RequestInit | undefined)?.method === "DELETE")).toBe(
+      false,
+    );
+    await userEvent.click(screen.getByTestId("desfazer-ligacao-confirmar"));
+    expect(fetchMock.mock.calls.some((call) => (call[1] as RequestInit | undefined)?.method === "DELETE")).toBe(
+      true,
+    );
   });
 });
