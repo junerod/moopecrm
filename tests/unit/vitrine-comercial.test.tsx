@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { SuiteComercial } from "@/components/comercial/SuiteComercial";
 import { VitrineMoopePublica } from "@/components/comercial/VitrineMoopePublica";
 
 describe("vitrine pública da Moope", () => {
@@ -16,5 +17,28 @@ describe("vitrine pública da Moope", () => {
     expect(pagina).toMatch(/Esta chamada não envia mensagem/);
     expect(pagina).toMatch(/Não cria usuário/);
     expect(screen.getByTestId("comercial-nao-faz").textContent).toMatch(/Não dá baixa/);
+  });
+});
+
+describe("página comercial da suíte", () => {
+  it("vende o sistema inteiro e mantém a vitrine da Moope", () => {
+    render(
+      <SuiteComercial
+        marca={{ nome: "Operação", logoUrl: null }}
+        whatsapp="https://wa.me/5561992089343"
+        email="comercial@moope.com.br"
+        telefone="+55 61 99208-9343"
+      />,
+    );
+    const pagina = screen.getByTestId("suite-comercial").textContent ?? "";
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Cliente novo no WhatsApp/);
+    expect(pagina).toMatch(/Meu Assessor/);
+    expect(pagina).toMatch(/Clínica médica/);
+    expect(pagina).toMatch(/Personalizado/);
+    expect(pagina).toMatch(/Instagram/);
+    expect(pagina).toMatch(/FaceJus/);
+    expect(pagina).toMatch(/sem cadastro aberto/);
+    expect(pagina).toMatch(/O WhatsApp fala o que a frota já sabe/);
+    expect(screen.getAllByRole("link", { name: "Falar no WhatsApp" }).length).toBeGreaterThan(0);
   });
 });
