@@ -14,6 +14,7 @@ import { CAMINHO_DO_ESCRITORIO } from "@/lib/ajuda/escritorio";
 import { copyToClipboard } from "@/lib/clipboard";
 import { portaDaConexao } from "@/lib/moope/porta-do-escritorio";
 
+import { DesfazerLigacao } from "../desfazer-ligacao";
 import { GuiaDoEscritorio } from "./guia";
 
 interface Conexao {
@@ -240,6 +241,7 @@ export function FacejusConnectionClient() {
             </div>
           </CardContent>
         </Card>
+        {porta === "escritorio" ? <DesfazerLigacao /> : null}
       </TabsContent>
       <TabsContent value="viaja">
         <GuiaDoEscritorio />
