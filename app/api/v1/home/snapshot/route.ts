@@ -12,7 +12,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { isServiceRoleConfigured } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { carregarSnapshotDaHome } from "@/lib/home/snapshot";
-import { ehPeriodoPronto, type PeriodoPronto } from "@/lib/supervisao/periodo";
+import { ehPeriodoDoGestor, janelaDoIntervalo } from "@/lib/supervisao/periodo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +24,13 @@ export async function GET(req: NextRequest): Promise<Response> {
   if (!authz.ok) return authz.response;
 
   const raw = req.nextUrl.searchParams.get("periodo") ?? "7d";
-  const periodo: PeriodoPronto = ehPeriodoPronto(raw) ? raw : "7d";
+  const periodo = ehPeriodoDoGestor(raw) ? raw : "7d";
+  const de = req.nextUrl.searchParams.get("de");
+  const ate = req.nextUrl.searchParams.get("ate");
+  if (periodo === "intervalo") {
+    const janela = janelaDoIntervalo(de, ate);
+    if ("erro" in janela) return fail("validation_failed", janela.erro, 422, { requestId });
+  }
 
   const supabase = await createClient();
   const admin = isServiceRoleConfigured() ? createAdminClient() : null;
@@ -35,6 +41,8 @@ export async function GET(req: NextRequest): Promise<Response> {
       userId: authz.user.id,
       role: authz.org.role,
       periodo,
+      de,
+      ate,
       admin,
     });
     return ok(snap, { requestId });

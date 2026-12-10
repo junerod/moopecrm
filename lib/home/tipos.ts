@@ -1,5 +1,5 @@
 import type { ProximaAcaoLinha } from "@/lib/demandas/listar-proximas-acoes";
-import type { PeriodoPronto } from "@/lib/supervisao/periodo";
+import type { PeriodoDoGestor } from "@/lib/supervisao/periodo";
 
 export type FonteDoSnapshot = "ok" | "error";
 
@@ -89,7 +89,7 @@ export interface SnapshotComercial {
 }
 
 export interface SnapshotDaHome {
-  periodo: PeriodoPronto;
+  periodo: PeriodoDoGestor;
   papel: "agent" | "manager";
   personal: SnapshotPessoal;
   team: SnapshotEquipe | null;

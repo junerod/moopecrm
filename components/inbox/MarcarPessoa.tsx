@@ -10,18 +10,21 @@ import {
   ehPapelDoContato,
 } from "@/lib/crm/papel-e-temperatura";
 import { cn } from "@/lib/utils";
+import { BotaoAjudaDoPapel } from "./AjudaDoPapel";
 
 interface Props {
   contactId: string;
   papel: string | null | undefined;
   contactName: string;
+  onAjuda: () => void;
 }
 
-export function MarcarPessoa({ contactId, papel, contactName }: Props) {
+export function MarcarPessoa({ contactId, papel, contactName, onAjuda }: Props) {
   const { marcar, isPending } = useMarcarPapel(contactId);
   const atual = ehPapelDoContato(papel) ? papel : null;
 
   return (
+    <div className="flex items-center gap-1">
     <Popover>
       <PopoverTrigger asChild>
         <Button
@@ -66,5 +69,7 @@ export function MarcarPessoa({ contactId, papel, contactName }: Props) {
         </div>
       </PopoverContent>
     </Popover>
+    <BotaoAjudaDoPapel onAbrir={onAjuda} />
+    </div>
   );
 }

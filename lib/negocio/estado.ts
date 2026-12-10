@@ -37,6 +37,7 @@ export interface EstadoDoSetup {
   automacoesAtivas: number;
   pipeline: string | null;
   equipe: number;
+  checklistEncerrado: boolean;
   cards: CardDeSetup[];
   checklist: Array<{
     id: string;
@@ -181,9 +182,27 @@ export function montarEstadoDoSetup(input: {
     automacoesAtivas: input.automacoesAtivas,
     pipeline: input.pipeline,
     equipe: input.equipe,
+    checklistEncerrado: checklistFoiEncerrado(input.settings),
     cards,
     checklist,
   };
+}
+
+export function checklistFoiEncerrado(settings: unknown): boolean {
+  if (!settings || typeof settings !== "object") return false;
+  const setup = (settings as { setup?: { checklist_encerrado?: unknown } }).setup;
+  return setup?.checklist_encerrado === true;
+}
+
+/** Mescla o encerramento sem apagar o resto de settings. */
+export function comChecklistEncerrado(settings: unknown): Record<string, unknown> {
+  const base =
+    settings && typeof settings === "object" ? { ...(settings as Record<string, unknown>) } : {};
+  const setup =
+    base.setup && typeof base.setup === "object"
+      ? { ...(base.setup as Record<string, unknown>) }
+      : {};
+  return { ...base, setup: { ...setup, checklist_encerrado: true } };
 }
 
 export async function carregarEstadoDoSetup(

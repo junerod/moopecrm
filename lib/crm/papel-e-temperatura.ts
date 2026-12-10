@@ -31,10 +31,26 @@ export const ROTULO_DO_PAPEL = {
 
 export const DICA_DO_PAPEL = {
   lead: "Abre um negócio no funil. Use em quem ainda está em conversa de venda.",
-  cliente: "Já é cliente. O automático não cria lead novo desta conversa.",
+  cliente: "Fica em Minhas, com a etiqueta no nome. Não abre card novo sozinho.",
   equipe: "Pessoa de dentro. Some da fila comercial.",
-  ignorado: "Não é venda. Some da fila e o automático não trata como lead.",
+  ignorado: "Some da lista comercial. A pessoa continua podendo escrever.",
 } as const satisfies Record<PapelDoContato, string>;
+
+/** Texto do (?) ao lado de Marcar. Linguagem de quem atende no dia a dia. */
+export const AJUDA_CLIENTE_E_IGNORAR = {
+  titulo: "Cliente e Ignorar",
+  cliente: [
+    "A conversa continua em Minhas e na Fila. A etiqueta Cliente aparece ao lado do nome.",
+    "A pessoa segue podendo mandar mensagem. Nada fica bloqueado.",
+    "O sistema não abre um card novo no funil. Se já tinha card, ele continua. Quando precisar de um caso novo, alguém abre na mão.",
+  ],
+  ignorar: [
+    "A conversa some da Fila e de Minhas. Essas abas mostram a visão Comercial, e Ignorar fica de fora dela.",
+    "A conversa não é apagada. Ela aparece no filtro Ignorados. A pessoa continua podendo escrever.",
+    "Também não abre card novo. O card que já existia continua no funil.",
+    "Não é arquivo e não é pedido para parar de receber mensagem.",
+  ],
+} as const;
 
 export const ROTULO_DA_TEMPERATURA = {
   frio: "Lead frio",

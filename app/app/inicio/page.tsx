@@ -17,7 +17,7 @@ export default async function InicioPage() {
   }
 
   const estado = await carregarEstadoDoSetup(await createClient(), activeOrg.orgId);
-  const completo = estado.checklist.every((i) => i.feito);
+  const completo = estado.checklistEncerrado || estado.checklist.every((i) => i.feito);
 
   return (
     <HomeDashboard
@@ -28,7 +28,11 @@ export default async function InicioPage() {
           ? `${estado.modeloRotulo}${estado.subtipo ? ` · ${estado.subtipo}` : ""}`
           : undefined
       }
-      setup={{ itens: estado.checklist, completo }}
+      setup={{
+        itens: estado.checklist,
+        completo,
+        podeEncerrar: activeOrg.role === "admin" || activeOrg.role === "manager",
+      }}
     />
   );
 }

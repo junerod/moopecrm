@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { montarEstadoDoSetup } from "./estado";
+import { checklistFoiEncerrado, comChecklistEncerrado, montarEstadoDoSetup } from "./estado";
 
 const BASE = {
   empresa: "Máquinas Norte",
@@ -78,5 +78,13 @@ describe("montarEstadoDoSetup", () => {
     expect(e.checklist.find((i) => i.id === "ia")?.feito).toBe(true);
     expect(e.checklist.find((i) => i.id === "equipe")?.feito).toBe(true);
     expect(e.aiModeRotulo).toBe("Assistente");
+  });
+
+  it("encerrar o aviso não apaga o resto da configuração", () => {
+    expect(checklistFoiEncerrado(BASE.settings)).toBe(false);
+    const gravado = comChecklistEncerrado(BASE.settings);
+    expect(checklistFoiEncerrado(gravado)).toBe(true);
+    expect(gravado.ai_mode).toBe("off");
+    expect(montarEstadoDoSetup({ ...BASE, settings: gravado }).checklistEncerrado).toBe(true);
   });
 });

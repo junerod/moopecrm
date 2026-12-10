@@ -9,6 +9,7 @@ import {
 } from "@/lib/crm/papel-e-temperatura";
 import { TOM_DO_PAPEL } from "@/lib/inbox/tom-da-tag";
 import type { CrmSummaryData } from "@/lib/inbox/crm-summary-tipos";
+import { AjudaDoPapel } from "./AjudaDoPapel";
 
 interface Props {
   contactId: string;
@@ -29,7 +30,10 @@ export function ChipsDePapel({
 
   return (
     <div className="space-y-1" data-testid="chips-papel">
-      <div className="text-xs text-muted-foreground">Papel</div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-xs text-muted-foreground">Papel</div>
+        <AjudaDoPapel />
+      </div>
       <div className="flex flex-wrap gap-1">
         {PAPEIS_DO_CONTATO.map((p) => {
           const ativo = papel === p;

@@ -10,11 +10,19 @@ export interface ItemDoSetup {
   href: string;
 }
 
-export function ChecklistCompacto({ itens }: { itens: ItemDoSetup[] }) {
+export function ChecklistCompacto({
+  itens,
+  onEncerrar,
+}: {
+  itens: ItemDoSetup[];
+  onEncerrar?: () => Promise<{ ok: true } | { ok: false; erro: string }>;
+}) {
   const feitos = itens.filter((i) => i.feito).length;
   const proximo = itens.find((i) => !i.feito);
   const hrefContinuar = proximo?.href ?? "/app/settings/business";
   const [aberto, setAberto] = useState(false);
+  const [encerrando, setEncerrando] = useState(false);
+  const [erro, setErro] = useState("");
 
   return (
     <div data-testid="checklist-primeiros-passos" className="inline-flex max-w-full flex-col gap-1">
@@ -43,7 +51,28 @@ export function ChecklistCompacto({ itens }: { itens: ItemDoSetup[] }) {
         >
           Continuar
         </Link>
+        {onEncerrar ? (
+          <button
+            type="button"
+            data-testid="checklist-encerrar"
+            disabled={encerrando}
+            className="h-11 font-medium text-[var(--color-text)] hover:underline disabled:opacity-50"
+            onClick={() => {
+              setEncerrando(true);
+              setErro("");
+              void onEncerrar().then((resultado) => {
+                if (!resultado.ok) {
+                  setErro(resultado.erro);
+                  setEncerrando(false);
+                }
+              });
+            }}
+          >
+            {encerrando ? "Encerrando…" : "Encerrar"}
+          </button>
+        ) : null}
       </div>
+      {erro ? <p className="text-[12px] text-[var(--color-error-fg)]">{erro}</p> : null}
       <ul hidden={!aberto} className="space-y-1 rounded-lg bg-[var(--color-surface)] px-3 py-2 shadow-[var(--shadow-sm)] ring-1 ring-[var(--color-border)]">
         {itens.map((item) => (
           <li key={item.id}>

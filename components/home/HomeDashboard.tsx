@@ -26,7 +26,12 @@ import {
 import { insightsDoSnapshot } from "@/lib/home/insights";
 import type { AcaoDaHome, EtapaDoFunilDaHome, SnapshotDaHome } from "@/lib/home/tipos";
 import type { MovimentacaoDoFunil } from "@/lib/home/movimentacoes-funil";
-import type { PeriodoPronto } from "@/lib/supervisao/periodo";
+import {
+  janelaDoIntervalo,
+  janelaDoPeriodo,
+  rotuloDaJanela,
+  type PeriodoDoGestor,
+} from "@/lib/supervisao/periodo";
 import {
   Buildings,
   ChatCircle,
@@ -47,6 +52,7 @@ import {
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
+import { encerrarChecklist } from "@/app/actions/setup/encerrar-checklist";
 import { ChecklistCompacto, type ItemDoSetup } from "./ChecklistCompacto";
 import { HomeHoje } from "./HomeHoje";
 
@@ -58,33 +64,99 @@ const PASTEL_FUNIL = [
   "var(--funnel-5)",
 ];
 
+const PERIODOS_DO_GESTOR: Array<{ id: Exclude<PeriodoDoGestor, "intervalo">; rotulo: string }> = [
+  { id: "hoje", rotulo: "Hoje" },
+  { id: "7d", rotulo: "7 dias" },
+  { id: "este_mes", rotulo: "Este mês" },
+  { id: "mes_passado", rotulo: "Mês passado" },
+  { id: "30d", rotulo: "30 dias" },
+];
+
 function PeriodoPills({
   periodo,
-  onChange,
+  de,
+  ate,
+  onPeriodo,
+  onIntervalo,
 }: {
-  periodo: PeriodoPronto;
-  onChange: (p: PeriodoPronto) => void;
+  periodo: PeriodoDoGestor;
+  de: string;
+  ate: string;
+  onPeriodo: (p: Exclude<PeriodoDoGestor, "intervalo">) => void;
+  onIntervalo: (de: string, ate: string) => void;
 }) {
+  const [rascunhoDe, setRascunhoDe] = useState(de);
+  const [rascunhoAte, setRascunhoAte] = useState(ate);
+  const [aviso, setAviso] = useState("");
+  const janela =
+    periodo === "intervalo"
+      ? janelaDoIntervalo(de, ate)
+      : janelaDoPeriodo(periodo);
+  const frase = "from" in janela ? rotuloDaJanela(janela.from, janela.to) : "";
   return (
-    <div className="flex flex-wrap items-center gap-1" data-testid="home-periodo">
-      {(["hoje", "7d", "30d"] as const).map((p) => (
+    <div className="flex flex-col items-stretch gap-2 sm:items-end" data-testid="home-periodo">
+      <div className="flex flex-wrap items-center gap-1">
+        {PERIODOS_DO_GESTOR.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onPeriodo(p.id)}
+            data-testid={`home-periodo-${p.id}`}
+            aria-pressed={periodo === p.id}
+            className={cn(
+              "h-11 rounded-full px-3 text-[12px] font-medium transition-colors duration-150",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--moope-primary)]",
+              periodo === p.id
+                ? "bg-[var(--moope-primary)] text-white"
+                : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]",
+            )}
+          >
+            {p.rotulo}
+          </button>
+        ))}
+      </div>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(evento) => {
+          evento.preventDefault();
+          const checagem = janelaDoIntervalo(rascunhoDe, rascunhoAte);
+          if ("erro" in checagem) {
+            setAviso(checagem.erro);
+            return;
+          }
+          setAviso("");
+          onIntervalo(rascunhoDe, rascunhoAte);
+        }}
+      >
+        <label className="text-[11px] text-[var(--color-text-muted)]">
+          De
+          <input
+            type="date"
+            value={rascunhoDe}
+            onChange={(evento) => setRascunhoDe(evento.target.value)}
+            className="mt-1 block h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-[13px] text-[var(--color-text)]"
+          />
+        </label>
+        <label className="text-[11px] text-[var(--color-text-muted)]">
+          Até
+          <input
+            type="date"
+            value={rascunhoAte}
+            onChange={(evento) => setRascunhoAte(evento.target.value)}
+            className="mt-1 block h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-[13px] text-[var(--color-text)]"
+          />
+        </label>
         <button
-          key={p}
-          type="button"
-          onClick={() => onChange(p)}
-          data-testid={`home-periodo-${p}`}
-          aria-pressed={periodo === p}
-          className={cn(
-            "rounded-full px-3 py-1 text-[12px] font-medium transition-colors duration-150",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--moope-primary)]",
-            periodo === p
-              ? "bg-[var(--moope-primary)] text-white"
-              : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]",
-          )}
+          type="submit"
+          className="h-11 rounded-full bg-[var(--color-surface)] px-3 text-[12px] font-medium text-[var(--color-text)]"
         >
-          {p === "hoje" ? "Hoje" : p === "7d" ? "7 dias" : "30 dias"}
+          Ver período
         </button>
-      ))}
+      </form>
+      {aviso ? <p className="text-[11px] text-[var(--color-error-fg)]">{aviso}</p> : null}
+      {frase ? (
+        <p className="text-[11px] text-[var(--color-text-muted)]">{frase}</p>
+      ) : null}
     </div>
   );
 }
@@ -819,10 +891,13 @@ export function HomeDashboard({
   nome?: string | null;
   empresa: string;
   subtitulo?: string;
-  setup: { itens: ItemDoSetup[]; completo: boolean };
+  setup: { itens: ItemDoSetup[]; completo: boolean; podeEncerrar?: boolean };
 }) {
-  const [periodo, setPeriodo] = useState<PeriodoPronto>("7d");
-  const q = useHomeSnapshot(periodo);
+  const [sumiu, setSumiu] = useState(false);
+  const [periodo, setPeriodo] = useState<PeriodoDoGestor>("7d");
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
+  const q = useHomeSnapshot(periodo, periodo === "intervalo" ? { de, ate } : null);
   const snap = q.data;
   const funilHref = snap?.pipeline_href ?? "/app/kanban";
   const manager = snap?.papel === "manager";
@@ -853,8 +928,33 @@ export function HomeDashboard({
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">
-          {manager ? <PeriodoPills periodo={periodo} onChange={setPeriodo} /> : null}
-          {!setup.completo ? <ChecklistCompacto itens={setup.itens} /> : null}
+          {manager ? (
+            <PeriodoPills
+              periodo={periodo}
+              de={de}
+              ate={ate}
+              onPeriodo={(p) => setPeriodo(p)}
+              onIntervalo={(inicio, fim) => {
+                setDe(inicio);
+                setAte(fim);
+                setPeriodo("intervalo");
+              }}
+            />
+          ) : null}
+          {!setup.completo && !sumiu ? (
+            <ChecklistCompacto
+              itens={setup.itens}
+              onEncerrar={
+                setup.podeEncerrar
+                  ? async () => {
+                      const resultado = await encerrarChecklist();
+                      if (resultado.ok) setSumiu(true);
+                      return resultado;
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
         </div>
       </header>
 

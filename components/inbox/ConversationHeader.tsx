@@ -35,6 +35,7 @@ import { especieDoProvider, rotuloDaEspecie } from "@/lib/channels/especie";
 import { cn } from "@/lib/utils";
 import { classeFundoDoHeader } from "@/lib/inbox/fundo-da-linha";
 import { MarcarPessoa } from "./MarcarPessoa";
+import { PainelAjudaDoPapel } from "./AjudaDoPapel";
 import { SeloDaPessoa } from "./SeloDaPessoa";
 
 interface Props {
@@ -70,6 +71,7 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
   const { snooze, cancel } = useSnoozeConversation();
   const automaticoDaOrg = useAutomaticoAtivo();
   const [reassignOpen, setReassignOpen] = useState(false);
+  const [ajudaPapel, setAjudaPapel] = useState(false);
 
   const c = contatoDoEmbed(conversation.contacts);
   const displayName = rotuloDoContato(c);
@@ -208,7 +210,12 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
           <DropdownMenuContent align="end" className="min-w-52">
             {c?.id ? (
               <div className="px-1.5 py-1">
-                <MarcarPessoa contactId={c.id} papel={c.papel} contactName={displayName} />
+                <MarcarPessoa
+                  contactId={c.id}
+                  papel={c.papel}
+                  contactName={displayName}
+                  onAjuda={() => setAjudaPapel(true)}
+                />
               </div>
             ) : null}
             <DropdownMenuItem
@@ -312,6 +319,7 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <PainelAjudaDoPapel aberta={ajudaPapel} onAberta={setAjudaPapel} />
       <ReassignDialog
         conversationId={conversation.id}
         open={reassignOpen}

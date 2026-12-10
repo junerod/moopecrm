@@ -79,6 +79,7 @@ export const AUDIT_ACTIONS = [
   "onboarding.ai_mode_escolhido",
   "onboarding.team_invited",
   "onboarding.completed",
+  "onboarding.checklist_encerrado",
   "tenant.onboarded",
   "conversation.created",
   "conversation.claimed",

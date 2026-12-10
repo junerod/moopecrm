@@ -16,7 +16,7 @@ import { logger } from "@/lib/logger";
 import { getQueueStatus } from "@/lib/routing/queue";
 import { CONVERSATION_QUEUE_STATUSES, CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { carregarKpisDeSupervisao } from "@/lib/supervisao/kpis";
-import { janelaDoPeriodo, type PeriodoPronto } from "@/lib/supervisao/periodo";
+import { janelaDoIntervalo, janelaDoPeriodo, type PeriodoDoGestor } from "@/lib/supervisao/periodo";
 
 import { listarMovimentacoesDoFunil } from "./movimentacoes-funil";
 import {
@@ -30,7 +30,9 @@ export interface PedidoDoSnapshot {
   organizationId: string;
   userId: string;
   role: string;
-  periodo: PeriodoPronto;
+  periodo: PeriodoDoGestor;
+  de?: string | null;
+  ate?: string | null;
   agora?: Date;
   /** Só manager: roster com nomes. Agent nunca recebe. */
   admin?: SupabaseClient | null;
@@ -83,7 +85,12 @@ export async function carregarSnapshotDaHome(
   const t0 = Date.now();
   const agora = pedido.agora ?? new Date();
   const gestor = ehGestor(pedido.role);
-  const { from, to } = janelaDoPeriodo(pedido.periodo, agora);
+  const janela =
+    pedido.periodo === "intervalo"
+      ? janelaDoIntervalo(pedido.de, pedido.ate, agora)
+      : janelaDoPeriodo(pedido.periodo, agora);
+  if ("erro" in janela) throw new Error(janela.erro);
+  const { from, to } = janela;
   const owner = gestor ? undefined : pedido.userId;
 
   const acoesP = fonte("demandas", () =>

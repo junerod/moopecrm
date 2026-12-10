@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { contatoNaoSalvo } from "@/lib/contacts/rotulo-do-contato";
 import {
+  AJUDA_CLIENTE_E_IGNORAR,
   precisaAvisarNomeNaoSalvo,
   seloDaPessoa,
   temperaturaDoLeadAberto,
@@ -12,6 +13,16 @@ import { contactPatchSchema } from "@/lib/schemas/contacts";
 import { listConversationsQuerySchema } from "@/lib/schemas/messaging";
 import { updateLeadSchema } from "@/lib/schemas/leads";
 import { motivoSemNascimentoDoContato } from "@/lib/leads/nascimento-do-lead";
+
+describe("ajuda de Cliente e Ignorar", () => {
+  it("separa quem fica em Minhas de quem some da lista comercial", () => {
+    expect(AJUDA_CLIENTE_E_IGNORAR.cliente.join(" ")).toMatch(/Minhas/);
+    expect(AJUDA_CLIENTE_E_IGNORAR.cliente.join(" ")).toMatch(/não abre um card novo/);
+    expect(AJUDA_CLIENTE_E_IGNORAR.ignorar.join(" ")).toMatch(/some da Fila/);
+    expect(AJUDA_CLIENTE_E_IGNORAR.ignorar.join(" ")).toMatch(/Ignorados/);
+    expect(AJUDA_CLIENTE_E_IGNORAR.ignorar.join(" ")).toMatch(/continua podendo escrever/);
+  });
+});
 
 describe("seloDaPessoa", () => {
   it("Equipe vence não-salvo e temperatura", () => {
