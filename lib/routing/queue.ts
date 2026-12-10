@@ -26,6 +26,10 @@ export interface QueueStatus {
   avg_wait_seconds: number;
   online_eligible_count: number;
   oldest_wait_seconds: number;
+  /** Sem responsável e com a última mensagem do cliente há mais de 7 dias. */
+  stale_count: number;
+  /** Espera da mais antiga que ainda está dentro dos 7 dias. 0 se não houver. */
+  active_oldest_wait_seconds: number;
 }
 
 export async function getQueueStatus(
@@ -45,17 +49,23 @@ export async function getQueueStatus(
 
   let totalWaitMs = 0;
   let oldestWaitMs = 0;
+  let staleCount = 0;
+  let activeOldestMs = 0;
+  const seteDiasMs = 7 * 24 * 60 * 60 * 1000;
   for (const r of rows) {
     if (r.last_inbound_at) {
       const waited = now.getTime() - new Date(r.last_inbound_at).getTime();
       if (waited > 0) {
         totalWaitMs += waited;
         if (waited > oldestWaitMs) oldestWaitMs = waited;
+        if (waited > seteDiasMs) staleCount += 1;
+        else if (waited > activeOldestMs) activeOldestMs = waited;
       }
     }
   }
   const avgWaitSeconds = queueSize === 0 ? 0 : Math.round(totalWaitMs / queueSize / 1000);
   const oldestWaitSeconds = queueSize === 0 ? 0 : Math.round(oldestWaitMs / 1000);
+  const activeOldestWaitSeconds = queueSize === 0 ? 0 : Math.round(activeOldestMs / 1000);
 
   const eligibles = await loadEligibleAttendants(supabase, organizationId, now);
 
@@ -64,6 +74,8 @@ export async function getQueueStatus(
     avg_wait_seconds: avgWaitSeconds,
     online_eligible_count: eligibles.length,
     oldest_wait_seconds: oldestWaitSeconds,
+    stale_count: queueSize === 0 ? 0 : staleCount,
+    active_oldest_wait_seconds: activeOldestWaitSeconds,
   };
 }
 

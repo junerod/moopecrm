@@ -6,6 +6,9 @@ import { useSupervisao } from "@/hooks/supervisao/useSupervisao";
 import { AtritoPanel } from "./AtritoPanel";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
 import type { PeriodoPronto } from "@/lib/supervisao/periodo";
+import { CartaoDeIndicador } from "@/components/indicadores/CartaoDeIndicador";
+import { AJUDA_DOS_INDICADORES } from "@/lib/escritorio/secretaria";
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -26,12 +29,7 @@ import {
 const ALL = "__all__";
 
 function formatDuration(seconds: number | null): string {
-  if (seconds == null) return "—";
-  const s = Math.round(seconds);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  const rest = s % 60;
-  return rest === 0 ? `${m}min` : `${m}min ${rest}s`;
+  return duracaoHumana(seconds);
 }
 
 function attendantLabel(a: AttendantMetric): string {
@@ -68,7 +66,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
               <button
                 key={p}
                 type="button"
-                className={`rounded-md border px-2 py-1 text-xs ${periodo === p ? "bg-primary text-primary-foreground" : "bg-background"}`}
+                className={`min-h-11 rounded-md border px-3 py-2 text-sm ${periodo === p ? "bg-primary text-primary-foreground" : "bg-background"}`}
                 onClick={() => setPeriodo(p)}
               >
                 {p === "hoje" ? "Hoje" : p === "7d" ? "7 dias" : "30 dias"}
@@ -105,37 +103,63 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
             <CardHeader>
               <CardTitle className="text-base">Atendimento</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-              <Kpi rotulo="Aguardando na fila" valor={supervisao.data.atendimento.fila} />
-              <Kpi
-                rotulo="Espera mais antiga"
-                valor={formatDuration(supervisao.data.atendimento.espera_mais_antiga_s)}
-              />
-              <Kpi
-                rotulo="1ª resposta média"
-                valor={formatDuration(supervisao.data.atendimento.primeira_resposta_media_s)}
-              />
-              <Kpi rotulo="Conversas abertas" valor={supervisao.data.atendimento.conversas_abertas} />
+            <CardContent className="grid grid-cols-1 gap-3 text-sm min-[420px]:grid-cols-2 xl:grid-cols-3">
+              <CartaoDeIndicador rotulo="Aguardando na fila" valor={supervisao.data.atendimento.fila} ajuda={AJUDA_DOS_INDICADORES.fila} tom="amber" />
+              <CartaoDeIndicador rotulo="Espera mais antiga" valor={formatDuration(supervisao.data.atendimento.espera_mais_antiga_s)} ajuda={AJUDA_DOS_INDICADORES.espera} tom="rose" />
+              <CartaoDeIndicador rotulo="Espera recente" valor={formatDuration(supervisao.data.atendimento.espera_da_fila_ativa_s)} ajuda={AJUDA_DOS_INDICADORES.esperaRecente} tom="sky" />
+              <CartaoDeIndicador rotulo="Paradas há mais de 7 dias" valor={supervisao.data.atendimento.fila_parada} ajuda={AJUDA_DOS_INDICADORES.paradas} tom="rose" />
+              <CartaoDeIndicador rotulo="1ª resposta média" valor={formatDuration(supervisao.data.atendimento.primeira_resposta_media_s)} ajuda={AJUDA_DOS_INDICADORES.primeira} tom="sky" />
+              <CartaoDeIndicador rotulo="Conversas abertas" valor={supervisao.data.atendimento.conversas_abertas} ajuda={AJUDA_DOS_INDICADORES.abertas} tom="sky" />
             </CardContent>
           </Card>
           <Card data-testid="desempenho-comercial">
             <CardHeader>
               <CardTitle className="text-base">Comercial</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-              <Kpi rotulo="Leads novos" valor={supervisao.data.comercial.leads_novos} />
-              <Kpi rotulo="Oportunidades abertas" valor={supervisao.data.comercial.oportunidades_abertas} />
-              <Kpi rotulo="Sem próxima ação" valor={supervisao.data.comercial.sem_proxima_acao} />
-              <Kpi rotulo="Atrasadas" valor={supervisao.data.comercial.atrasadas} />
-              <Kpi rotulo="Ganhos" valor={supervisao.data.comercial.ganhos} />
-              <Kpi rotulo="Perdidos" valor={supervisao.data.comercial.perdidos} />
-              <Kpi
+            <CardContent className="grid grid-cols-1 gap-3 text-sm min-[420px]:grid-cols-2 xl:grid-cols-4">
+              <CartaoDeIndicador rotulo="Clientes novos" valor={supervisao.data.comercial.leads_novos} ajuda={AJUDA_DOS_INDICADORES.novos} tom="sky" />
+              <CartaoDeIndicador rotulo="Casos abertos" valor={supervisao.data.comercial.oportunidades_abertas} ajuda={AJUDA_DOS_INDICADORES.abertos} tom="amber" />
+              <CartaoDeIndicador rotulo="Sem próxima ação" valor={supervisao.data.comercial.sem_proxima_acao} ajuda={AJUDA_DOS_INDICADORES.semPasso} tom="amber" />
+              <CartaoDeIndicador rotulo="Passos atrasados" valor={supervisao.data.comercial.atrasadas} ajuda={AJUDA_DOS_INDICADORES.atrasadas} tom="rose" />
+              <CartaoDeIndicador rotulo="Contratados" valor={supervisao.data.comercial.ganhos} ajuda={AJUDA_DOS_INDICADORES.ganhos} tom="emerald" />
+              <CartaoDeIndicador rotulo="Não contratados" valor={supervisao.data.comercial.perdidos} ajuda={AJUDA_DOS_INDICADORES.perdidos} tom="rose" />
+              <CartaoDeIndicador
                 rotulo="Conversão"
                 valor={
                   supervisao.data.comercial.conversao == null
                     ? "—"
                     : `${Math.round(supervisao.data.comercial.conversao * 100)}%`
                 }
+                ajuda={AJUDA_DOS_INDICADORES.conversao}
+                tom="emerald"
+              />
+            </CardContent>
+          </Card>
+          <Card data-testid="desempenho-inteligencia">
+            <CardHeader>
+              <CardTitle className="text-base">Inteligência e Facejus</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 gap-3 text-sm min-[420px]:grid-cols-2">
+              <CartaoDeIndicador
+                rotulo="Chamadas de IA"
+                valor={supervisao.data.inteligencia.chamadas}
+                ajuda={AJUDA_DOS_INDICADORES.ia}
+                tom="violet"
+              />
+              <CartaoDeIndicador
+                rotulo="Custo de IA"
+                valor={(supervisao.data.inteligencia.custo_cents / 100).toLocaleString("en-US", {
+                  style: "currency",
+                  currency: "USD",
+                })}
+                ajuda={AJUDA_DOS_INDICADORES.ia}
+                tom="violet"
+              />
+              <CartaoDeIndicador
+                rotulo="Ações no Facejus"
+                valor={supervisao.data.inteligencia.acoes_facejus}
+                ajuda={AJUDA_DOS_INDICADORES.facejus}
+                tom="sky"
               />
             </CardContent>
           </Card>
@@ -143,20 +167,22 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
             <CardHeader>
               <CardTitle className="text-base">Campanhas</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-              <Kpi rotulo="Executadas" valor={supervisao.data.campanhas.executadas} />
-              <Kpi rotulo="Enviados" valor={supervisao.data.campanhas.enviados} />
-              <Kpi rotulo="Respostas" valor={supervisao.data.campanhas.respostas} />
-              <Kpi rotulo="Leads associados" valor={supervisao.data.campanhas.leads_associados} />
-              <Kpi rotulo="Opt-outs" valor={supervisao.data.campanhas.opt_outs} />
-              <Kpi rotulo="Ganhos" valor={supervisao.data.campanhas.ganhos} />
-              <Kpi rotulo="Perdas" valor={supervisao.data.campanhas.perdidos} />
-              <Kpi
+            <CardContent className="grid grid-cols-1 gap-3 text-sm min-[420px]:grid-cols-2 md:grid-cols-4">
+              <CartaoDeIndicador rotulo="Executadas" valor={supervisao.data.campanhas.executadas} ajuda={AJUDA_DOS_INDICADORES.campanhaExecutadas} tom="sky" />
+              <CartaoDeIndicador rotulo="Enviados" valor={supervisao.data.campanhas.enviados} ajuda={AJUDA_DOS_INDICADORES.campanhaEnviados} tom="sky" />
+              <CartaoDeIndicador rotulo="Respostas" valor={supervisao.data.campanhas.respostas} ajuda={AJUDA_DOS_INDICADORES.campanhaRespostas} tom="emerald" />
+              <CartaoDeIndicador rotulo="Leads associados" valor={supervisao.data.campanhas.leads_associados} ajuda={AJUDA_DOS_INDICADORES.campanhaLeads} tom="violet" />
+              <CartaoDeIndicador rotulo="Pedidos para parar" valor={supervisao.data.campanhas.opt_outs} ajuda={AJUDA_DOS_INDICADORES.campanhaOptout} tom="rose" />
+              <CartaoDeIndicador rotulo="Ganhos" valor={supervisao.data.campanhas.ganhos} ajuda={AJUDA_DOS_INDICADORES.campanhaGanhos} tom="emerald" />
+              <CartaoDeIndicador rotulo="Perdas" valor={supervisao.data.campanhas.perdidos} ajuda={AJUDA_DOS_INDICADORES.campanhaPerdas} tom="rose" />
+              <CartaoDeIndicador
                 rotulo="Receita ganha"
                 valor={(supervisao.data.campanhas.valor_ganho_cents / 100).toLocaleString("pt-BR", {
                   style: "currency",
                   currency: "BRL",
                 })}
+                ajuda={AJUDA_DOS_INDICADORES.campanhaReceita}
+                tom="emerald"
               />
             </CardContent>
           </Card>
@@ -278,6 +304,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
               Sem atividade no período (ganhos/perdidos, conversas ou respostas).
             </p>
           ) : (
+            <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -329,18 +356,10 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
       </Card>
-    </div>
-  );
-}
-
-function Kpi({ rotulo, valor }: { rotulo: string; valor: string | number }) {
-  return (
-    <div>
-      <div className="text-xs text-muted-foreground">{rotulo}</div>
-      <div className="text-lg tabular-nums">{valor}</div>
     </div>
   );
 }

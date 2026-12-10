@@ -96,6 +96,7 @@ import { capacidadesEntreguesAoOperador, catalogoEntregueAoOperador } from './en
 import { composeSystemPrompt, loadOrgMemory, renderOrgMemory } from './org-memory';
 import { matchesHandoffKeyword } from './agent-config';
 import { msAteAJanelaAbrir } from './janela-de-atendimento';
+import { msAteASecretariaPoderFalar } from '@/lib/escritorio/secretaria';
 import { janelaDeEnvioAberta, proximaAberturaDaJanela } from '../pacing/engine';
 import { loadChannelKnobs } from '../pacing/store';
 import { resolveTurnAgent } from './resolve-turn-agent';
@@ -1295,7 +1296,22 @@ async function executarTurnoDoAgente(
   // Adia, não descarta: o job volta a 'pending' na abertura, SEM consumir
   // attempts (`rescheduleJob`) — quem escreveu 22h é atendido às 8h. O throw é
   // o contrato de `JobSettledError`: o run já dispôs do job, main.ts no-opa.
-  if (job.kind === 'inbound_turn' && agentConfig?.janelaDeAtendimento != null) {
+  if (job.kind === 'inbound_turn' && agentConfig?.secretariaForaDoExpediente != null) {
+    const esperaMs = msAteASecretariaPoderFalar(agentConfig.secretariaForaDoExpediente, clock());
+    if (esperaMs !== null) {
+      await rescheduleJob(pool, job.id, ctx.workerId, {
+        delayMs: esperaMs,
+        reason: 'secretaria do escritório — turno adiado para o fim do expediente',
+      });
+      runLog.info('turno adiado — secretaria só fala fora do expediente', {
+        agent_id: agentConfig.agentId,
+        espera_ms: esperaMs,
+      });
+      throw new JobSettledError(
+        'secretaria do escritório — job reagendado para fora do expediente',
+      );
+    }
+  } else if (job.kind === 'inbound_turn' && agentConfig?.janelaDeAtendimento != null) {
     const esperaMs = msAteAJanelaAbrir(agentConfig.janelaDeAtendimento, clock());
     if (esperaMs !== null) {
       await rescheduleJob(pool, job.id, ctx.workerId, {

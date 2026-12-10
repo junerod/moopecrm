@@ -147,13 +147,13 @@ Diff revisado. Sem token, senha, cookie ou chave. `.env.example` / `.env.hostgat
 | Campo | Valor |
 |---|---|
 | Branch | `main` (local, **ahead 1**, sem push) |
-| Hash completo | `3f4c4382cb29073cc321238272d148f816c4f1e0` |
-| Hash curto | `3f4c4382` |
+| Hash completo | `851fa447d10837695abd0865f23bf928a1fa4517` |
+| Hash curto | `851fa447` |
 | Mensagem | `feat: fundação de copiloto e automação controlada com comando humano` |
 | Arquivos | 111 |
 | Diffstat | +7755 / −189 |
 
-Tag local de checkpoint **não** foi criada: a doutrina de versionamento reserva `v*` ao CI a partir da `main` remota. Quem quiser um ponteiro local: `git tag checkpoint-2.7 3f4c4382` — só na máquina, sem push.
+Tag local de checkpoint **não** foi criada: a doutrina de versionamento reserva `v*` ao CI a partir da `main` remota. Quem quiser um ponteiro local: `git tag checkpoint-2.7 851fa447` — só na máquina, sem push.
 
 ---
 
@@ -166,7 +166,7 @@ Fora do git (proposital):
 - `.cursor/`
 - `lib/agent-engine/golden-candidates/stage-divergence_1df15a32-….json`
 
-Este relatório foi atualizado com o hash depois do commit; a linha do `HEAD` no disco pode incluir esse parágrafo além de `3f4c4382`.
+O working tree fica com este relatório sujo só se o hash acima for editado depois do commit. O `HEAD` desta sessão é `851fa447`.
 
 ---
 

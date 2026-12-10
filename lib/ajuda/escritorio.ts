@@ -13,17 +13,17 @@ export const CHAVES = [
   {
     nome: "Chave de entrada",
     prefixo: "mop_",
-    uso: "O escritório avisa cliente e processo, e abre o CRM pelo menu. Aparece uma vez, em Canais › Integração.",
+    uso: "Nasce quando o escritório liga pelo botão. Avisa cliente e processo, e abre o CRM pelo menu.",
   },
   {
     nome: "Token de leitura",
     prefixo: "dsk_",
-    uso: "O escritório lê agenda, funil, indicadores e o quadro. Para arrastar card, o token também precisa da permissão de mexer.",
+    uso: "Nasce no mesmo botão, com permissão de ler e de mexer no funil. O escritório lê agenda, funil, indicadores e o quadro.",
   },
   {
     nome: "Segredo de saída",
     prefixo: "assinatura",
-    uso: "Confere o aviso que o CRM manda de volta: conversa aberta, coluna mudou, telefone descoberto.",
+    uso: "Nasce no mesmo botão. Confere o aviso que o CRM manda de volta: conversa aberta, coluna mudou, telefone descoberto.",
   },
 ] as const;
 
@@ -83,12 +83,23 @@ export const VOLTA = [
     aviso: "Contato atualizado",
     efeito: "Se o CRM descobriu um telefone e a ficha do escritório estava sem telefone, ele preenche. Não troca um telefone que já existe.",
   },
+  {
+    aviso: "Consulta marcada",
+    efeito: "A secretaria marcou uma consulta presencial. O aviso traz cidade, resumo e telefone.",
+  },
 ] as const;
 
 export const LEITURA = [
   {
     titulo: "Agenda",
-    itens: ["Título", "Tipo", "Começo e fim", "Situação", "Nome do contato e o código dele no escritório"],
+    itens: [
+      "Título",
+      "Tipo",
+      "Começo e fim",
+      "Situação",
+      "Nome do contato e o código dele no escritório",
+      "No escritório: telefone, resumo, e se foi a secretaria ou a equipe",
+    ],
   },
   {
     titulo: "Obrigações de hoje e atrasadas",
@@ -169,6 +180,6 @@ export const IA_NAO_RECEBE = [
   "Número do processo, vara, juiz e peças.",
   "Valor da causa. Esse número vai para o card do CRM, não para o prompt.",
   "Agenda do escritório inteiro, funil, indicadores e cards de outras pessoas.",
-  "O quadro que o token dsk_ leu. Essa leitura é da tela, não da inteligência.",
+  "O quadro que a tela do escritório leu. Essa leitura é da tela, não da inteligência.",
   "A inteligência do CRM. O aviso de cliente ou processo não a acorda.",
 ] as const;

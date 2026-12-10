@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
+import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
 import type { CredentialRow } from "@/hooks/ai/useCredentials";
 import { CredentialsList } from "./_components/CredentialsList";
@@ -20,11 +21,21 @@ export default async function CredentialsPage() {
   }
 
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("ai_provider_credentials_safe")
     .select(SAFE_COLUMNS)
     .eq("organization_id", activeOrg.orgId)
     .order("created_at", { ascending: false });
+
+  // Erro de leitura não é lista vazia. Tratar os dois igual foi o que fez a
+  // tela dizer "Nenhuma chave cadastrada ainda" quando a consulta falhou.
+  if (error) {
+    logger.error("[ai/credentials] não consegui listar as chaves", {
+      organization_id: activeOrg.orgId,
+      detail: error.message.slice(0, 200),
+    });
+    throw new Error("Não foi possível carregar as chaves de acesso à IA.");
+  }
 
   const credentials = (data ?? []) as unknown as CredentialRow[];
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
@@ -69,6 +80,7 @@ export default async function CredentialsPage() {
         </p>
       </header>
       <CredentialsList
+        orgId={activeOrg.orgId}
         initialData={credentials}
         canWrite={canWrite}
         usageMap={usageMap}

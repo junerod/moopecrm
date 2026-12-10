@@ -300,3 +300,142 @@ export async function avisarAssessorWhatsappCaiu(
     });
   }
 }
+
+/**
+ * O número segue no ar e mesmo assim o assistente não é chamado.
+ *
+ * Distinto da queda: reconectar o QR não é o conselho, porque a sessão pode
+ * estar WORKING. O texto diz isso. O `notice` reusa `whatsapp_down` — é o
+ * aviso que o Meu Assessor já entrega. Um notice novo seria descartado por
+ * um parceiro que só conhece os três de hoje.
+ */
+export function textoDoAvisoAssistenteMudo(entrada: {
+  organization: string;
+  semTurno: number;
+}): string {
+  const n = entrada.semTurno;
+  return [
+    "⚠️ *O assistente não foi chamado*",
+    `Empresa: *${entrada.organization}*`,
+    `${n} ${n === 1 ? "mensagem entrou" : "mensagens entraram"} na fila sem a inteligência artificial.`,
+    "O WhatsApp pode continuar aparecendo como conectado. Não é falha do modelo: o aviso da mensagem não chegou no CRM.",
+    "Abra Execuções de IA, aba Agora, para ver desde quando.",
+    "_Não precisa responder neste WhatsApp._",
+  ].join("\n");
+}
+
+export async function avisarAssessorAssistenteMudo(
+  admin: Admin,
+  entrada: {
+    organizationId: string;
+    semTurno: number;
+    /** ISO da mensagem mais antiga ainda sem turno. Fecha o episódio. */
+    esperaDesde: string;
+  },
+): Promise<void> {
+  try {
+    const { data: org } = await admin
+      .from("organizations")
+      .select("display_name, settings")
+      .eq("id", entrada.organizationId)
+      .maybeSingle();
+    const cfg = lerAssessorNasSettings(org?.settings);
+    const phones = destinatariosDaQueda(cfg.contacts);
+    if (!phones.length) return;
+
+    const organization = org?.display_name || "CRM";
+    const texto = textoDoAvisoAssistenteMudo({
+      organization,
+      semTurno: entrada.semTurno,
+    });
+    const sent = await chamarAssessor(
+      {
+        action: "alert",
+        notice: "whatsapp_down",
+        phones,
+        organization,
+        preview: texto.slice(0, 800),
+        event_id: `${entrada.organizationId}:mudo:${entrada.esperaDesde}`,
+      },
+      45000,
+    );
+    const falhou = telefonesQueFaltaram(sent, phones);
+    if (falhou.length) {
+      await avisarPeloWhatsappDoCrm(admin, entrada.organizationId, falhou, texto, phones);
+    }
+    if (!sent.ok) {
+      logger.warn("assessor: aviso de assistente mudo não saiu", {
+        organization_id: entrada.organizationId,
+        error: sent.error,
+        phones: phones.length,
+      });
+    }
+  } catch (err) {
+    logger.warn("assessor: aviso de assistente mudo falhou", {
+      organization_id: entrada.organizationId,
+      detail: err instanceof Error ? err.message.slice(0, 160) : "desconhecido",
+    });
+  }
+}
+
+export function textoDoAvisoWebhookAtrasado(entrada: {
+  organization: string;
+  apelido: string;
+}): string {
+  return [
+    "⚠️ *As mensagens novas não estão chegando*",
+    `Empresa: *${entrada.organization}*`,
+    `Conexão: *${entrada.apelido}*`,
+    "O WhatsApp aparece no ar, mas o aviso da mensagem falhou em sequência. O cliente escreveu e o CRM ainda não viu.",
+    "Abra Execuções de IA, aba Agora.",
+    "_Não precisa responder neste WhatsApp._",
+  ].join("\n");
+}
+
+export async function avisarAssessorWebhookAtrasado(
+  admin: Admin,
+  entrada: { organizationId: string; apelido: string; channelSessionId: string },
+): Promise<void> {
+  try {
+    const { data: org } = await admin
+      .from("organizations")
+      .select("display_name, settings")
+      .eq("id", entrada.organizationId)
+      .maybeSingle();
+    const cfg = lerAssessorNasSettings(org?.settings);
+    const phones = destinatariosDaQueda(cfg.contacts);
+    if (!phones.length) return;
+
+    const organization = org?.display_name || "CRM";
+    const texto = textoDoAvisoWebhookAtrasado({
+      organization,
+      apelido: entrada.apelido,
+    });
+    const sent = await chamarAssessor(
+      {
+        action: "alert",
+        notice: "whatsapp_down",
+        phones,
+        organization,
+        preview: texto.slice(0, 800),
+        event_id: `${entrada.organizationId}:webhook:${entrada.channelSessionId}`,
+      },
+      45000,
+    );
+    const falhou = telefonesQueFaltaram(sent, phones);
+    if (falhou.length) {
+      await avisarPeloWhatsappDoCrm(admin, entrada.organizationId, falhou, texto, phones);
+    }
+    if (!sent.ok) {
+      logger.warn("assessor: aviso de webhook atrasado não saiu", {
+        organization_id: entrada.organizationId,
+        error: sent.error,
+      });
+    }
+  } catch (err) {
+    logger.warn("assessor: aviso de webhook atrasado falhou", {
+      organization_id: entrada.organizationId,
+      detail: err instanceof Error ? err.message.slice(0, 160) : "desconhecido",
+    });
+  }
+}

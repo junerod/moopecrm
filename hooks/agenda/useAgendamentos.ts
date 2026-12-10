@@ -25,6 +25,8 @@ interface AgendamentoListado {
   donoId: string | null;
   contatoId: string | null;
   contatoNome: string | null;
+  origem?: string;
+  autor?: string;
 }
 
 export interface RecorteDaGrade {
@@ -81,7 +83,10 @@ export function useAgendamentos(recorte: RecorteDaGrade | null) {
           responsavelId: a.donoId ?? "",
           comeca: a.iniciaEm,
           termina: a.terminaEm,
-          origem: "ui" as const,
+          origem: (a.origem === "mcp" || a.origem === "google_sync" || a.origem === "public_page" || a.origem === "ui"
+            ? a.origem
+            : "ui") as Agendamento["origem"],
+          marcadoPelaSecretaria: a.origem === "mcp" || a.autor === "ai",
           situacao: a.situacao as Agendamento["situacao"],
           // Sem esta linha, montar o hook REGREDIRIA o conserto do "com quem":
           // a prop do servidor traz o nome, e o refetch o apagaria da grade.

@@ -77,6 +77,7 @@ export function AgendaClient({
   agendamentosIniciais: Agendamento[];
 }) {
   const [marcando, setMarcando] = React.useState(false);
+  const [soSecretaria, setSoSecretaria] = React.useState(false);
   // REMARCAR reusa o painel de marcação: escolher horário novo é o MESMO gesto
   // de escolher o primeiro, e uma segunda tela para a mesma pergunta seria duas
   // coisas para manter em sincronia. Quando `remarcandoId` está preenchido, a
@@ -194,10 +195,11 @@ export function AgendaClient({
   const todos: Agendamento[] =
     agendamentosVivos ?? (naJanelaDoServidor ? agendamentosIniciais : []);
 
-  const agendamentos = React.useMemo(
-    () => (isolada === null ? todos : todos.filter((a) => a.responsavelId === isolada)),
-    [isolada, todos],
-  );
+  const agendamentos = React.useMemo(() => {
+    const daPessoa = isolada === null ? todos : todos.filter((a) => a.responsavelId === isolada);
+    if (!soSecretaria) return daPessoa;
+    return daPessoa.filter((a) => a.marcadoPelaSecretaria || a.origem === "mcp");
+  }, [isolada, soSecretaria, todos]);
 
   const passo = visao === "mes" ? 30 : visao === "semana" ? 7 : 1;
   const periodo =
@@ -212,7 +214,7 @@ export function AgendaClient({
       data-testid="tela-agenda"
       data-fonte={agendamentosIniciais.length > 0 ? "api" : "api-sem-dado"}
       data-fuso={fusoDeApresentacao ?? "organizacao"}
-      className="flex h-full flex-col gap-4 bg-[var(--color-bg)] p-6"
+      className="flex h-full flex-col gap-4 bg-[var(--color-bg)] p-4 sm:p-6"
     >
       {/*
         Em Suspense porque `useSearchParams` obriga: sem a fronteira, o Next
@@ -276,6 +278,21 @@ export function AgendaClient({
       />
 
       <ObrigacoesComerciais />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant={soSecretaria ? "default" : "outline"}
+          className="min-h-11"
+          data-testid="filtro-marcados-pelo-crm"
+          onClick={() => setSoSecretaria((v) => !v)}
+        >
+          {soSecretaria ? "Mostrando os marcados pelo CRM" : "Marcados pelo CRM"}
+        </Button>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Consultas que a secretaria marcou fora do expediente. O restante é da equipe.
+        </p>
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">

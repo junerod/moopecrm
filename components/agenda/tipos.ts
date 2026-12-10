@@ -67,6 +67,8 @@ export type Agendamento = {
   local?: string;
   origem: OrigemDoAgendamento;
   situacao: SituacaoDoAgendamento;
+  /** Consulta gravada pela secretaria automática. */
+  marcadoPelaSecretaria?: boolean;
 };
 
 /** Um horário oferecido pelo painel de marcação. */

@@ -243,6 +243,7 @@ aplica.
 | `20261202150000` | `0214_eco_do_envio_nao_duplica` | **A frase sai uma vez.** Apaga a cópia `external_device` cujo id é o mesmo envio com o chat escrito de outro jeito (`@lid` contra `@c.us`, ou o id cru). A linha do CRM fica. |
 | `20261207180000` | `0215_preco_sonnet_5_vigente` | **O preço de introdução do Sonnet 5 venceu.** O catálogo 0104 já dizia: até 31/08/2026, US$ 2/US$ 10 por milhão; depois, US$ 3/US$ 15 (300/1500 centavos). A data passou e `ai_models` + `ai_pricing` continuaram no preço velho. Update idempotente nas duas tabelas. Não reescreve `llm_calls.cost_cents` — o teto não pula. |
 | `20261207210000` | `0216_resposta_direta_da_gestao` | **A frase da gestão nasce desligada.** `moope_connections.resposta_direta` default false. Só a locadora liga, na tela de integração. Facejus e quem atende na mão não ganham o caminho sem modelo. |
+| `20261210200000` | `0217_a_chave_salva_volta_na_lista` | **A chave de IA gravava e a lista continuava vazia.** O POST usa service role (passa). A tela lê a view `security_invoker` com o JWT. Desde a 0150 a única policy era FOR ALL (membro e admin). O dono da instalação, no suporte, não é membro da empresa: SELECT devolve zero e a tela diz "Nenhuma chave cadastrada ainda". O manager via o mesmo vazio — a página deixa ele entrar e a policy pedia admin. Volta um SELECT separado: manager da empresa ou `fn_is_platform_admin()`. Escrita segue admin. As colunas cifradas continuam sem GRANT. |
 
 ## Reproducibility
 

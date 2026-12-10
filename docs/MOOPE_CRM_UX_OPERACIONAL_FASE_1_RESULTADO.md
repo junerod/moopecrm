@@ -204,7 +204,7 @@ Código existente: crm-summary, createLead, claim, nascimento-do-lead, CRMSidePa
 
 ## 26. commit final
 
-Ver SHA após o commit local (mensagem `feat(crm): add commercial cockpit to inbox`).
+`731059a703a40c3d1795445882756a7f39d1a00f` — `feat(crm): add commercial cockpit to inbox` (local, sem push).
 
 ## 27. confirmação SEM PUSH
 

@@ -48,13 +48,15 @@ interface CreateResponse {
 }
 
 interface Props {
+  orgId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function AddCredentialDialog({ open, onOpenChange }: Props) {
+export function AddCredentialDialog({ orgId, open, onOpenChange }: Props) {
   const router = useRouter();
   const qc = useQueryClient();
+  const queryKey = credentialsListQueryKey(orgId);
   const [provider, setProvider] = useState<Provider>("anthropic");
   const [label, setLabel] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -95,11 +97,22 @@ export function AddCredentialDialog({ open, onOpenChange }: Props) {
       reset();
       onOpenChange(false);
 
+      // A resposta já traz a linha. Colocar no cache antes do refetch faz o
+      // card aparecer na hora; o refetch (agora filtrado por empresa) confirma.
+      const criada = res.data;
+      if (criada?.id) {
+        qc.setQueryData<CredentialRow[]>(queryKey, (atual) => {
+          const lista = atual ?? [];
+          if (lista.some((c) => c.id === criada.id)) return lista;
+          return [criada, ...lista];
+        });
+      }
+
       // Poll uma vez após ~3s para refletir validated_at no card.
       setTimeout(async () => {
-        await qc.invalidateQueries({ queryKey: credentialsListQueryKey });
-        const fresh = qc.getQueryData<CredentialRow[]>(credentialsListQueryKey);
-        const justCreated = fresh?.find((c) => c.id === res.data.id);
+        await qc.invalidateQueries({ queryKey });
+        const fresh = qc.getQueryData<CredentialRow[]>(queryKey);
+        const justCreated = criada?.id ? fresh?.find((c) => c.id === criada.id) : undefined;
         if (justCreated?.validated_at || justCreated?.models_available != null) {
           toast.success("Credencial válida.");
         } else if (justCreated?.validation_error) {
@@ -107,7 +120,7 @@ export function AddCredentialDialog({ open, onOpenChange }: Props) {
         }
       }, 3000);
 
-      await qc.invalidateQueries({ queryKey: credentialsListQueryKey });
+      await qc.invalidateQueries({ queryKey });
       await refreshCredentialsView();
       router.refresh();
     } catch (err) {

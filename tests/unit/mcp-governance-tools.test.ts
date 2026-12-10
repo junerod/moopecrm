@@ -322,6 +322,8 @@ describe("crm_get_queue_status", () => {
       avg_wait_seconds: 20,
       online_eligible_count: 2,
       oldest_wait_seconds: 30,
+      stale_count: 0,
+      active_oldest_wait_seconds: 30,
     });
   });
 
@@ -329,10 +331,12 @@ describe("crm_get_queue_status", () => {
     const cap = makeCap();
     const res = (await crmGetQueueStatus.handler({}, makeCtx(resolve, cap))) as Record<string, unknown>;
     expect(Object.keys(res).sort()).toEqual([
+      "active_oldest_wait_seconds",
       "avg_wait_seconds",
       "oldest_wait_seconds",
       "online_eligible_count",
       "queue_size",
+      "stale_count",
     ]);
   });
 });

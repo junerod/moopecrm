@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { agregarMetricas, aplicarDesfecho, desfechoDosLeads } from "@/lib/campanhas/metricas";
 import { rotuloDaOrigem, tituloDoConteudo } from "@/lib/crm/origem-comercial";
+import { MOOPE_OUTBOUND_TYPES } from "@/lib/moope/tipos";
 import { getQueueStatus } from "@/lib/routing/queue";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 
@@ -16,6 +17,13 @@ export interface KpisDeSupervisao {
     primeira_resposta_media_s: number | null;
     conversas_abertas: number;
     conversas_por_atendente: Array<{ user_id: string; abertas: number }>;
+    fila_parada: number;
+    espera_da_fila_ativa_s: number;
+  };
+  inteligencia: {
+    chamadas: number;
+    custo_cents: number;
+    acoes_facejus: number;
   };
   comercial: {
     leads_novos: number;
@@ -304,7 +312,10 @@ export async function carregarKpisDeSupervisao(
         user_id,
         abertas: n,
       })),
+      fila_parada: fila.stale_count,
+      espera_da_fila_ativa_s: fila.active_oldest_wait_seconds,
     },
+    inteligencia: await inteligenciaDoPeriodo(db, org, fromIso, toIso),
     comercial: {
       leads_novos: leadsNovos ?? 0,
       oportunidades_abertas: abertos ?? 0,
@@ -330,6 +341,33 @@ export async function carregarKpisDeSupervisao(
     perdas: await agregarMotivosDePerdaDoPeriodo(db, org, fromIso, toIso),
     atendentes,
   };
+}
+
+async function inteligenciaDoPeriodo(
+  db: SupabaseClient,
+  org: string,
+  fromIso: string,
+  toIso: string,
+): Promise<KpisDeSupervisao["inteligencia"]> {
+  const { data, count } = await db
+    .from("ai_invocations")
+    .select("cost_cents", { count: "exact" })
+    .eq("organization_id", org)
+    .gte("created_at", fromIso)
+    .lte("created_at", toIso)
+    .limit(5000);
+  const { count: acoes } = await db
+    .from("event_log")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", org)
+    .in("event_type", [...MOOPE_OUTBOUND_TYPES])
+    .gte("created_at", fromIso)
+    .lte("created_at", toIso);
+  const custo = ((data ?? []) as Array<{ cost_cents: number | null }>).reduce(
+    (acc, row) => acc + (row.cost_cents ?? 0),
+    0,
+  );
+  return { chamadas: count ?? 0, custo_cents: custo, acoes_facejus: acoes ?? 0 };
 }
 
 async function agregarOrigemDoPeriodo(

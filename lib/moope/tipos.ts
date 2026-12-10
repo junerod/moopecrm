@@ -14,6 +14,7 @@ export const MOOPE_OUTBOUND_TYPES = [
   "conversation.opened",
   "lead.stage_changed",
   "contact.updated",
+  "appointment.scheduled",
 ] as const;
 export type MoopeOutboundType = (typeof MOOPE_OUTBOUND_TYPES)[number];
 

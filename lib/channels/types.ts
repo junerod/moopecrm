@@ -263,6 +263,15 @@ export interface ChannelAdapter {
   checkHealth?(input: ChannelTenantScope & { sessionRef: string }): Promise<ChannelHealth>;
 
   /**
+   * O instante, em ms, da conversa 1-a-1 mais recente que o APARELHO conhece.
+   *
+   * Serve para ver se o webhook está entregando: se o aparelho tem mensagem
+   * mais nova do que qualquer uma gravada no CRM, o aviso não está chegando.
+   * Null quando o transporte não sabe listar. Quem chama testa a presença.
+   */
+  amostraDeRecencia?(input: ChannelTenantScope & { sessionRef: string }): Promise<number | null>;
+
+  /**
    * Sessão parada (STOPPED / 404 no transporte) volta a subir SEM escanear QR.
    *
    * Só o estado em que a credencial no disco ainda vale. FAILED e SCAN_QR_CODE

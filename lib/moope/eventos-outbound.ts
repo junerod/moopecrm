@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
+import { avisarAcaoNoAssessor } from "@/lib/escritorio/avisar-acao";
 import type { MoopeConnectionRow, MoopeOutboundType } from "@/lib/moope/tipos";
 import { MOOPE_OUTBOUND_TYPES } from "@/lib/moope/tipos";
 
@@ -90,6 +91,21 @@ export async function entregarEventoAoParceiro(
         retry_at: new Date(Date.now() + 60_000).toISOString(),
         detail: `http_${res.status}`,
       };
+    }
+    if (conn.kind === "juridico" && row.event_type !== "appointment.scheduled") {
+      const assunto =
+        row.event_type === "conversation.opened"
+          ? "Conversa aberta no Facejus"
+          : row.event_type === "lead.stage_changed"
+            ? "Coluna do caso mudou no Facejus"
+            : row.event_type === "contact.updated"
+              ? "Telefone do cliente atualizado no Facejus"
+              : "Ação registrada no Facejus";
+      await avisarAcaoNoAssessor(admin, {
+        organizationId: row.organization_id,
+        assunto,
+        detalhe: "O CRM registrou esta ação. Abra o Facejus para ver o cliente.",
+      });
     }
     return { consumer_key: MOOPE_OUTBOUND_HANDLER_KEY, status: "ok" };
   } catch (err) {

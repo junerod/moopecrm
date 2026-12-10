@@ -43,9 +43,16 @@ export async function GET(req: NextRequest): Promise<Response> {
     ate = parsed.data.ate;
   }
 
+  const { data: conexao } = await aberto.admin
+    .from("moope_connections")
+    .select("kind")
+    .eq("organization_id", aberto.orgId)
+    .eq("status", "active")
+    .maybeSingle();
+
   return ler(
     aberto,
-    () => compromissosDoParceiro(aberto.admin, aberto.orgId, de, ate),
+    () => compromissosDoParceiro(aberto.admin, aberto.orgId, de, ate, conexao?.kind === "juridico"),
     { de, ate },
   );
 }

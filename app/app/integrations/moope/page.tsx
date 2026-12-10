@@ -16,15 +16,12 @@ export default function MoopeIntegrationPage() {
         <div>
           <h1 className="text-xl font-semibold">Integração MOOPE</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            A locadora liga sozinha, na aba Atendimento da gestão. Aqui se
-            confere o endereço de onde saem cadastro, oferta e boleto. A aba
-            «Como ligar e perguntar» tem o passo a passo dos dois começos — a
-            empresa que nasce ligada e a que já existe — e o bot e o
-            assistente. O escritório fica em{" "}
+            Cada empresa liga uma plataforma. MOOPE é a gestão de frotas:
+            cadastro, oferta e boleto. FaceJus é o escritório e a advocacia:{" "}
             <Link href="/app/integrations/facejus" className="underline">
               Integração FaceJus
             </Link>
-            .
+            . As duas não dividem a mesma empresa.
           </p>
         </div>
       </header>

@@ -21,7 +21,10 @@ function kpisComAtendente(): KpisDeSupervisao {
       primeira_resposta_media_s: 40,
       conversas_abertas: 8,
       conversas_por_atendente: [{ user_id: "user-secreto", abertas: 2 }],
+      fila_parada: 1,
+      espera_da_fila_ativa_s: 90,
     },
+    inteligencia: { chamadas: 2, custo_cents: 15, acoes_facejus: 1 },
     comercial: {
       leads_novos: 4,
       oportunidades_abertas: 6,

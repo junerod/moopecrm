@@ -11,6 +11,7 @@
  * O cliente do outro lado é o `moope_external_id` que ele mesmo mandou.
  */
 import type { KpisDeSupervisao } from "@/lib/supervisao/kpis";
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
 
 export const DIAS_MAXIMOS_DA_AGENDA = 62;
 export const LIMITE_DE_COMPROMISSOS = 200;
@@ -67,6 +68,10 @@ export interface CompromissoPublico {
   status: string;
   contact_external_id: string | null;
   contact_name: string | null;
+  /** Só quando a leitura é do escritório. A locadora não recebe estes campos. */
+  contact_phone?: string | null;
+  notes?: string | null;
+  booked_by?: "secretaria" | "equipe" | null;
 }
 
 export interface AcaoPublica {
@@ -137,6 +142,14 @@ export interface PulsoPublico {
     lost: number;
   };
   losses: Array<{ reason: string; count: number; value_cents: number }>;
+  /** Frases para a tela. Os números em segundos continuam acima. */
+  oldest_wait_label: string;
+  first_response_avg_label: string;
+  active_oldest_wait_label: string;
+  stale_queue: number;
+  ai_invocations: number;
+  ai_cost_cents: number;
+  facejus_actions: number;
 }
 
 export function montarFunil(
@@ -231,5 +244,12 @@ export function projetarPulso(
       count: p.quantidade,
       value_cents: p.valor_cents,
     })),
+    oldest_wait_label: duracaoHumana(kpis.atendimento.espera_mais_antiga_s),
+    first_response_avg_label: duracaoHumana(kpis.atendimento.primeira_resposta_media_s),
+    active_oldest_wait_label: duracaoHumana(kpis.atendimento.espera_da_fila_ativa_s),
+    stale_queue: kpis.atendimento.fila_parada,
+    ai_invocations: kpis.inteligencia.chamadas,
+    ai_cost_cents: kpis.inteligencia.custo_cents,
+    facejus_actions: kpis.inteligencia.acoes_facejus,
   };
 }

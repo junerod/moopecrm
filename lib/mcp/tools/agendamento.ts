@@ -32,6 +32,13 @@ import {
 } from "@/app/api/v1/agenda/agendamentos/_handler";
 import { ApiError } from "@/lib/api/types";
 import { SITUACOES_DO_AGENDAMENTO } from "@/lib/agenda/tipos";
+import { avisarAcaoNoAssessor } from "@/lib/escritorio/avisar-acao";
+import {
+  decidirDono,
+  fichaDoCompromisso,
+  lerConfigDaSecretaria,
+} from "@/lib/escritorio/secretaria";
+import { emitirParaParceiro } from "@/lib/moope/emitir";
 import type { McpToolDefinition } from "@/lib/mcp/types";
 
 /** Teto do horizonte pedido — espelha o da rota, e o excesso é erro de chamada. */
@@ -260,6 +267,22 @@ const marcarShape = {
   owner_user_id: z.string().uuid().optional(),
   title: z.string().min(1).max(200).optional(),
   notes: z.string().max(2000).optional(),
+  cidade: z
+    .string()
+    .min(1)
+    .max(80)
+    .optional()
+    .describe("cidade do atendimento presencial. Obrigatória quando a secretaria do escritório está ligada."),
+  resumo: z
+    .string()
+    .max(400)
+    .optional()
+    .describe("assunto em até duas linhas, para o advogado ler antes da consulta."),
+  documento: z
+    .string()
+    .max(20)
+    .optional()
+    .describe("CPF ou CNPJ, só se a pessoa informou. Sem documento, marque mesmo assim."),
 };
 
 export const crmBookAppointment: McpToolDefinition<typeof marcarShape> = {
@@ -272,7 +295,9 @@ export const crmBookAppointment: McpToolDefinition<typeof marcarShape> = {
     "`crm_schedule_followup`. A diferença: aqui as DUAS partes combinaram e alguém vai esperar; " +
     "lá é decisão interna nossa e o cliente não sabe de nada. " +
     "Chame `crm_find_free_slots` ANTES e use um `starts_at` que veio de lá — marcar em horário que " +
-    "não está livre é recusado, e a recusa manda você consultar de novo.",
+    "não está livre é recusado, e a recusa manda você consultar de novo. " +
+    "No escritório de advocacia com a secretaria ligada, informe `cidade` e `resumo`, e `documento` " +
+    "se a pessoa passou. Sem cidade a marcação é recusada. Só cabe consulta presencial.",
   inputSchema: marcarShape,
   category: "write",
   requiresRole: "ai_operator",
@@ -287,6 +312,72 @@ export const crmBookAppointment: McpToolDefinition<typeof marcarShape> = {
           mensagem: `não existe atendimento chamado "${input.event_type_slug}". Pergunte que tipo de atendimento a pessoa quer.`,
         };
       }
+
+      let ownerId = input.owner_user_id;
+      let notes = input.notes;
+      let aviso: { assunto: string; detalhe: string; telefone: string | null } | null = null;
+      if (input.cidade) {
+        const { data: org } = await ctx.supabase
+          .from("organizations")
+          .select("settings")
+          .eq("id", ctx.organizationId)
+          .maybeSingle();
+        const config = lerConfigDaSecretaria(org?.settings);
+        if (config.agenteLigado) {
+          const { data: tipoLocal } = await ctx.supabase
+            .from("calendar_event_types")
+            .select("location_kind, name")
+            .eq("id", tipo.id)
+            .eq("organization_id", ctx.organizationId)
+            .maybeSingle();
+          if (tipoLocal?.location_kind !== "in_person") {
+            return {
+              marcado: false,
+              motivo: "so_presencial",
+              mensagem:
+                "a secretaria só marca consulta presencial. Escolha um tipo presencial ou avise que a equipe confirma no expediente.",
+            };
+          }
+          const decisao = decidirDono(input.cidade, config.cidades, config.secretariaUserId);
+          if (!decisao.ok) {
+            const lista = decisao.cidades.length ? decisao.cidades.join(", ") : "nenhuma cidade publicada";
+            return {
+              marcado: false,
+              motivo: decisao.motivo,
+              mensagem:
+                decisao.motivo === "cidade_desconhecida"
+                  ? `essa cidade não está na agenda. Pergunte de novo. Cidades: ${lista}.`
+                  : "ainda não há advogado nem secretaria para receber o horário. Avise que a equipe confirma no expediente.",
+            };
+          }
+          const { data: contato } = await ctx.supabase
+            .from("contacts")
+            .select("phone_number, display_name, name")
+            .eq("id", input.contact_id)
+            .eq("organization_id", ctx.organizationId)
+            .maybeSingle();
+          const telefone = typeof contato?.phone_number === "string" ? contato.phone_number : null;
+          notes = fichaDoCompromisso({
+            cidade: decisao.cidade,
+            destino: decisao.destino,
+            telefone,
+            documento: input.documento ?? null,
+            tipo: tipo.nome,
+            assunto: input.resumo || input.notes || input.title || "Consulta presencial",
+          });
+          ownerId = decisao.ownerUserId;
+          const nome =
+            (typeof contato?.display_name === "string" && contato.display_name) ||
+            (typeof contato?.name === "string" && contato.name) ||
+            "Cliente";
+          aviso = {
+            assunto: "Consulta presencial marcada fora do expediente",
+            detalhe: `${nome}${telefone ? ` · ${telefone}` : ""}\n${decisao.cidade} · ${decisao.destino === "secretaria" ? "secretaria distribui" : "advogado da cidade"}`,
+            telefone,
+          };
+        }
+      }
+
       const r = await marcarAgendamentoHandler(
         ctx.supabase,
         { organization_id: ctx.organizationId, actor: ctx.actor, requestId: ctx.requestId },
@@ -294,12 +385,39 @@ export const crmBookAppointment: McpToolDefinition<typeof marcarShape> = {
           event_type_id: tipo.id,
           starts_at: input.starts_at,
           contact_id: input.contact_id,
-          ...(input.owner_user_id ? { owner_user_id: input.owner_user_id } : {}),
+          ...(ownerId ? { owner_user_id: ownerId } : {}),
           ...(input.title ? { title: input.title } : {}),
-          ...(input.notes ? { notes: input.notes } : {}),
+          ...(notes ? { notes } : {}),
         },
       );
-      return { marcado: true, compromisso: r };
+      if (aviso) {
+        const compromisso = r as { id?: string };
+        if (typeof compromisso.id === "string") {
+          const { data: conexao } = await ctx.supabase
+            .from("moope_connections")
+            .select("kind, status")
+            .eq("organization_id", ctx.organizationId)
+            .eq("status", "active")
+            .maybeSingle();
+          if (conexao?.kind === "juridico") {
+            await emitirParaParceiro(
+              ctx.supabase,
+              ctx.organizationId,
+              "appointment.scheduled",
+              "calendar_appointment",
+              compromisso.id,
+              { notes, cidade: input.cidade, resumo: input.resumo ?? null },
+            );
+          }
+        }
+        await avisarAcaoNoAssessor(ctx.supabase, {
+          organizationId: ctx.organizationId,
+          assunto: aviso.assunto,
+          detalhe: aviso.detalhe,
+          telefone: aviso.telefone,
+        });
+      }
+      return { marcado: true, compromisso: r, ficha: Boolean(aviso) };
     }),
 };
 

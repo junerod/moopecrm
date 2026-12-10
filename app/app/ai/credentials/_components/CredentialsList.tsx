@@ -10,6 +10,7 @@ import { CredentialCard } from "./CredentialCard";
 import { AddCredentialDialog } from "./AddCredentialDialog";
 
 interface Props {
+  orgId: string;
   initialData: CredentialRow[];
   canWrite: boolean;
   usageMap: Record<string, number>;
@@ -23,8 +24,8 @@ const PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
 
 const PROVIDER_ORDER: Provider[] = PROVEDORES.map((p) => p.id);
 
-export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
-  const { data } = useCredentialsList({ initialData });
+export function CredentialsList({ orgId, initialData, canWrite, usageMap }: Props) {
+  const { data } = useCredentialsList(orgId, { initialData });
   const [addOpen, setAddOpen] = useState(false);
 
   const credentials = data ?? [];
@@ -55,7 +56,7 @@ export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
             </Button>
           )}
         </Card>
-        <AddCredentialDialog open={addOpen} onOpenChange={setAddOpen} />
+        <AddCredentialDialog orgId={orgId} open={addOpen} onOpenChange={setAddOpen} />
       </>
     );
   }
@@ -84,6 +85,7 @@ export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
               {rows.map((row) => (
                 <li key={row.id}>
                   <CredentialCard
+                    orgId={orgId}
                     credential={row}
                     canWrite={canWrite}
                     usageCount={usageMap[row.id] ?? 0}
@@ -95,7 +97,7 @@ export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
         );
       })}
 
-      <AddCredentialDialog open={addOpen} onOpenChange={setAddOpen} />
+      <AddCredentialDialog orgId={orgId} open={addOpen} onOpenChange={setAddOpen} />
     </div>
   );
 }

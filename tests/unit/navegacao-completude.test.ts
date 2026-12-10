@@ -48,6 +48,8 @@ const NAV_ALLOWLIST: Record<string, string> = {
     "A página só redireciona para Integração MOOPE. Sem porta própria: a loja não aparece em tela nenhuma.",
   "/app/campanhas/nova":
     "Sub-fluxo de criação, alcançado pelo CTA + Criar campanha na lista /app/campanhas",
+  "/app/integrations/facejus/ligar":
+    "Confirmação da ligação do escritório. Abre pelo botão Ligar o CRM, no FaceJus, e não é um destino do menu.",
 };
 
 /** Deriva as rotas estáticas a partir dos arquivos de página que existem. */

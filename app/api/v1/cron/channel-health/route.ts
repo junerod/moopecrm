@@ -55,6 +55,9 @@ import {
   resolverAvisosDeSessoesMortas,
   sincronizarSaudeDaConexao,
 } from "@/lib/channels/health";
+import { vigiarSilencioDoAssistente } from "@/lib/ai/silencio-do-assistente";
+import { webhookEstaAtrasado } from "@/lib/channels/atraso-do-webhook";
+import { sincronizarAvisoDeWebhook } from "@/lib/channels/aviso-webhook-atrasado";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -158,6 +161,42 @@ async function handle(req: NextRequest): Promise<Response> {
       }
 
       const apelido = s.display_name ?? s.phone_number ?? "sem nome";
+
+      if ((statusFinal ?? "").toUpperCase() === "WORKING" && adapter.amostraDeRecencia) {
+        try {
+          const aparelhoMs = (await adapter.amostraDeRecencia({
+            organizationId: s.organization_id,
+            sessionRef,
+          })) ?? 0;
+          const { data: ultima } = await admin
+            .from("messages")
+            .select("sent_at")
+            .eq("organization_id", s.organization_id)
+            .eq("channel_session_id", s.id)
+            .order("sent_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          const crmMs = ultima?.sent_at ? Date.parse(ultima.sent_at) : 0;
+          const atrasado = webhookEstaAtrasado({
+            aparelhoMs,
+            crmMs: Number.isFinite(crmMs) ? crmMs : 0,
+            agoraMs: Date.now(),
+          });
+          await sincronizarAvisoDeWebhook(admin, {
+            organizationId: s.organization_id,
+            channelSessionId: s.id,
+            apelido,
+            atrasado,
+          });
+        } catch (err) {
+          logger.warn("[channel-health] sonda do webhook falhou", {
+            sessionId: s.id,
+            detail: err instanceof Error ? err.message : "erro",
+            requestId,
+          });
+        }
+      }
+
       const desfecho = await sincronizarSaudeDaConexao(
         admin,
         { id: s.id, organization_id: s.organization_id, status: statusFinal },
@@ -170,6 +209,22 @@ async function handle(req: NextRequest): Promise<Response> {
       // ser vigiadas, e é justamente numa rodada assim que alguma pode ter caído.
       logger.warn("[channel-health] falhou numa sessão", {
         sessionId: s.id,
+        detail: err instanceof Error ? err.message : "erro",
+        requestId,
+      });
+    }
+  }
+
+  // WORKING não prova que o aviso da mensagem chega. O outro silêncio — fila
+  // sem turno — não mora no status, então o laço de cima não o vê.
+  const orgs = [...new Set(sessoes.map((s) => s.organization_id))];
+  for (const organizationId of orgs) {
+    try {
+      const silencio = await vigiarSilencioDoAssistente(admin, organizationId);
+      desfechos[`silencio_${silencio}`] = (desfechos[`silencio_${silencio}`] ?? 0) + 1;
+    } catch (err) {
+      logger.warn("[channel-health] silêncio do assistente falhou", {
+        organizationId,
         detail: err instanceof Error ? err.message : "erro",
         requestId,
       });

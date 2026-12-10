@@ -16,6 +16,7 @@
 import type pg from 'pg';
 
 import { lerJanelaDeAtendimento, type JanelaDeAtendimento } from './janela-de-atendimento';
+import { lerExpedienteDoTrigger, type Expediente } from '@/lib/escritorio/secretaria';
 
 export interface PublishedAgentConfig {
   agentId: string;
@@ -73,6 +74,12 @@ export interface PublishedAgentConfig {
    * conserta (o campo existia na tela e nenhum leitor vivo o consultava).
    */
   janelaDeAtendimento: JanelaDeAtendimento | null;
+  /**
+   * Secretaria do escritório: fala fora do expediente, no fim de semana e no
+   * feriado. `null` = este agente não é essa secretaria. Não inverte a janela
+   * dos outros.
+   */
+  secretariaForaDoExpediente: Expediente | null;
   /** criadores (p/ mint do token efêmero de audit — padrão do runtime nativo). */
   versionCreatedBy: string | null;
   agentCreatedBy: string | null;
@@ -190,6 +197,7 @@ function mapAgentConfigRow(r: Row): PublishedAgentConfig {
     // Leitura DEFENSIVA e que falha ABERTA: jsonb livre com shape estranho vira
     // `null` (sem janela ⇒ atende sempre), nunca uma mordaça acidental.
     janelaDeAtendimento: lerJanelaDeAtendimento(r.trigger_config),
+    secretariaForaDoExpediente: lerExpedienteDoTrigger(r.trigger_config),
     versionCreatedBy: r.version_created_by,
     agentCreatedBy: r.agent_created_by,
   };

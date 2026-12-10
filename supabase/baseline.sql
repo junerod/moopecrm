@@ -16721,4 +16721,30 @@ alter table public.moope_connections
 comment on column public.moope_connections.resposta_direta is
   'Locadora: pergunta de frota fechada na API sai sem modelo. Nasce false. Jurídico ignora.';
 
+-- ---- a chave salva volta na lista (migration 0217) ----
+-- O POST grava com service_role e a lista lê com o JWT, pela view
+-- security_invoker. Desde a 0150 a única policy era FOR ALL (membro E
+-- admin). O dono da instalação, no modo de suporte, não é membro: a
+-- gravação passa, o SELECT devolve zero, e a tela diz que não há chave.
+-- O manager entra na página e via o mesmo vazio, porque a policy pedia
+-- admin. SELECT volta separado: manager da empresa, ou o dono da
+-- instalação. A escrita continua na policy FOR ALL da 0150. As colunas
+-- cifradas seguem sem GRANT.
+--
+-- FICA DEPOIS do bloco da 0150 de propósito. Aquele dá `drop policy` neste
+-- nome. Reaplicar o baseline derruba a policy e este apêndice a recria.
+drop policy if exists tenant_isolation_ai_provider_credentials_select on public.ai_provider_credentials;
+create policy tenant_isolation_ai_provider_credentials_select
+  on public.ai_provider_credentials
+  for select
+  using (
+    (
+      organization_id in (select public.fn_user_org_ids())
+      and public.fn_role_at_least(organization_id, 'manager')
+    )
+    or public.fn_is_platform_admin()
+  );
+
+notify pgrst, 'reload schema';
+
 

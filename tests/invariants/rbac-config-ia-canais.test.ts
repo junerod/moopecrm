@@ -28,6 +28,10 @@ import {
 
 const AGENTE_CONFIG = "eeeeeeee-1111-4000-8000-000000000001";
 const CRED_CONFIG = "eeeeeeee-2222-4000-8000-000000000001";
+/** Dono da instalação: platform admin, e de propósito NÃO é membro da org. */
+const DONO_DA_INSTALACAO = "eeeeeeee-1111-4000-8000-000000000099";
+/** Nem membro, nem dono da instalação. */
+const ESTRANHO = "eeeeeeee-1111-4000-8000-000000000098";
 
 function seedConfig(): void {
   sql(`
@@ -59,6 +63,14 @@ function podeLer(userId: string, select: string): boolean {
 beforeAll(() => {
   seedGov();
   seedConfig();
+  sql(`
+    insert into auth.users (id, email)
+      values ('${DONO_DA_INSTALACAO}', 'gov-platform@invariant.test')
+      on conflict do nothing;
+    insert into public.platform_admins (user_id, granted_by, reason)
+      values ('${DONO_DA_INSTALACAO}', '${GOV_ADMIN}', 'invariante da leitura de credencial')
+      on conflict (user_id) do nothing;
+  `);
 });
 
 describe("0150 — escrita de config de IA/canais exige admin", () => {
@@ -164,6 +176,45 @@ describe("0150 — o segredo cifrado some da superfície do browser", () => {
       select count(*) >= 1 from public.ai_provider_credentials where id = '${CRED_CONFIG}';
     `);
     expect(out.trim().endsWith("t")).toBe(true);
+  });
+});
+
+/**
+ * 0217 — a tela lista a chave que o POST acabou de gravar.
+ *
+ * O POST usa service_role. A lista usa o JWT, na view security_invoker.
+ * `podeLer(... count(*))` só mede "o comando não lançou": zero linhas também
+ * passa, e era exatamente o bug (toast de salva, lista vazia). Aqui a
+ * contagem da LINHA tem de ser 1 para quem a tela deixa entrar, e 0 para
+ * quem não deixa. O ciphertext continua ilegível para todos eles.
+ */
+const CONTAGEM_DA_CHAVE = `select count(*) from public.ai_provider_credentials_safe where id = '${CRED_CONFIG}';`;
+
+describe("0217 — quem a tela deixa ver a chave, vê a linha", () => {
+  it("admin da empresa vê a chave na view que a tela consome", () => {
+    expect(countAs(GOV_ADMIN, CONTAGEM_DA_CHAVE)).toBe(1);
+  });
+
+  it("manager vê a chave — a página deixa ele entrar e a lista não pode mentir vazia", () => {
+    expect(countAs(GOV_MANAGER, CONTAGEM_DA_CHAVE)).toBe(1);
+  });
+
+  it("dono da instalação, sem ser membro, vê a chave da empresa em que entrou", () => {
+    expect(countAs(DONO_DA_INSTALACAO, CONTAGEM_DA_CHAVE)).toBe(1);
+  });
+
+  it("viewer não vê a chave — a página nem o deixa entrar", () => {
+    expect(countAs(GOV_VIEWER, CONTAGEM_DA_CHAVE)).toBe(0);
+  });
+
+  it("estranho, de outra empresa, não vê a chave", () => {
+    expect(countAs(ESTRANHO, CONTAGEM_DA_CHAVE)).toBe(0);
+  });
+
+  it("o dono da instalação também não lê o ciphertext", () => {
+    expect(
+      podeLer(DONO_DA_INSTALACAO, `select api_key_encrypted from public.ai_provider_credentials;`),
+    ).toBe(false);
   });
 });
 

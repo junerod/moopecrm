@@ -112,7 +112,10 @@ const kpisOk = {
     primeira_resposta_media_s: 134,
     conversas_abertas: 8,
     conversas_por_atendente: [],
+    fila_parada: 0,
+    espera_da_fila_ativa_s: 720,
   },
+  inteligencia: { chamadas: 0, custo_cents: 0, acoes_facejus: 0 },
   comercial: {
     leads_novos: 4,
     oportunidades_abertas: 10,
@@ -157,6 +160,8 @@ describe("carregarSnapshotDaHome", () => {
       avg_wait_seconds: 100,
       online_eligible_count: 2,
       oldest_wait_seconds: 720,
+      stale_count: 0,
+      active_oldest_wait_seconds: 720,
     });
     vi.mocked(carregaRadarDeRisco).mockResolvedValue({
       items: [],

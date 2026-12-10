@@ -34,12 +34,13 @@ async function fichaDosContatos(
   db: SupabaseClient,
   orgId: string,
   ids: string[],
-): Promise<Map<string, { externalId: string | null; nome: string | null }>> {
-  const mapa = new Map<string, { externalId: string | null; nome: string | null }>();
+  comTelefone = false,
+): Promise<Map<string, { externalId: string | null; nome: string | null; telefone: string | null }>> {
+  const mapa = new Map<string, { externalId: string | null; nome: string | null; telefone: string | null }>();
   if (ids.length === 0) return mapa;
   const { data, error } = await db
     .from("contacts")
-    .select("id, display_name, name, source_metadata")
+    .select("id, display_name, name, source_metadata, phone_number")
     .eq("organization_id", orgId)
     .in("id", ids);
   if (error) throw new Error(error.message);
@@ -47,6 +48,7 @@ async function fichaDosContatos(
     mapa.set(String(c.id), {
       externalId: idExternoDoContato(c.source_metadata),
       nome: nomePublico(c.display_name, c.name),
+      telefone: comTelefone && typeof c.phone_number === "string" ? c.phone_number : null,
     });
   }
   return mapa;
@@ -57,10 +59,11 @@ export async function compromissosDoParceiro(
   orgId: string,
   de: string,
   ate: string,
+  ficha = false,
 ): Promise<CompromissoPublico[]> {
   const { data, error } = await db
     .from("calendar_appointments")
-    .select("id, title, starts_at, ends_at, status, contact_id, event_type_id")
+    .select("id, title, starts_at, ends_at, status, contact_id, event_type_id, notes, source, created_by_kind")
     .eq("organization_id", orgId)
     .gte("starts_at", de)
     .lt("starts_at", ate)
@@ -81,7 +84,7 @@ export async function compromissosDoParceiro(
           .select("id, name")
           .eq("organization_id", orgId)
           .in("id", tipoIds),
-    fichaDosContatos(db, orgId, contatoIds),
+    fichaDosContatos(db, orgId, contatoIds, ficha),
   ]);
   if (erroTipos) throw new Error(erroTipos.message);
 
@@ -98,6 +101,16 @@ export async function compromissosDoParceiro(
       status: String(l.status),
       contact_external_id: contato?.externalId ?? null,
       contact_name: contato?.nome ?? null,
+      ...(ficha
+        ? {
+            contact_phone: contato?.telefone ?? null,
+            notes: typeof l.notes === "string" ? l.notes : null,
+            booked_by:
+              l.source === "mcp" || l.created_by_kind === "ai"
+                ? ("secretaria" as const)
+                : ("equipe" as const),
+          }
+        : {}),
     };
   });
 }

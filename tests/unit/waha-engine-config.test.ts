@@ -31,6 +31,12 @@ describe("WAHA engine config (self-host)", () => {
       expect(content).toMatch(/WHATSAPP_DEFAULT_ENGINE:\s*(\$\{WHATSAPP_DEFAULT_ENGINE:-NOWEB\}|NOWEB)/);
     });
 
+    it(`${file}: o webhook host.docker.internal resolve no contêiner`, () => {
+      // Sem este apelido, recriar o contêiner deixa a sessão WORKING e o
+      // POST do webhook morre em ENOTFOUND. A fila enche sem turno.
+      expect(content).toMatch(/host\.docker\.internal:host-gateway/);
+    });
+
     it(`${file}: retoma sessões STOPPED depois de restart do container`, () => {
       // Default do WAHA é False: o volume guarda a credencial, mas a sessão
       // não sobe. Sem esta linha o número "está conectado" no disco e mudo

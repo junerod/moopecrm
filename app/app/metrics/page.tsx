@@ -15,13 +15,13 @@ export default async function MetricsPage() {
   const canCompare = !!activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-6">
+    <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-4 sm:p-6">
       <PageHeader
         icon={<AppIcon icon={ChartBar} tone="blue" size="lg" />}
         titulo="Desempenho"
         descricao={
           canCompare
-            ? "Fila, funil, próxima ação e campanhas. Escolha Hoje, 7 ou 30 dias."
+            ? "Fila, espera em dias e horas, Facejus e custo da inteligência. Escolha Hoje, 7 ou 30 dias."
             : "Atrito, seu funil e sua performance no período."
         }
       />

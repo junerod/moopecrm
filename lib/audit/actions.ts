@@ -445,6 +445,8 @@ export const AUDIT_ACTIONS = [
   "pack.enabled",
   "conversation.inbox_purged",
   "auth.password_set_by_admin",
+  "escritorio.secretaria_ligada",
+  "escritorio.secretaria_desligada",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

@@ -35,11 +35,19 @@ interface ListResponse {
   data: CredentialRow[];
 }
 
-export const credentialsListQueryKey = ["ai", "credentials", "list"] as const;
+/**
+ * A empresa entra na chave. Sem ela, a lista de uma empresa ficava no cache
+ * e aparecia na empresa seguinte por até 30s (`staleTime` global) — o dono
+ * da instalação, pulando de cliente em cliente, via a lista vazia (ou a
+ * chave de outro) mesmo com a linha certa no banco.
+ */
+export function credentialsListQueryKey(orgId: string) {
+  return ["ai", "credentials", "list", orgId] as const;
+}
 
-export function useCredentialsList(opts?: { initialData?: CredentialRow[] }) {
+export function useCredentialsList(orgId: string, opts?: { initialData?: CredentialRow[] }) {
   return useQuery({
-    queryKey: credentialsListQueryKey,
+    queryKey: credentialsListQueryKey(orgId),
     queryFn: async () => {
       try {
         const res = await apiClient.get<ListResponse>("/api/v1/ai/credentials");

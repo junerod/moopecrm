@@ -29,6 +29,7 @@ function fakeConfig(agentId: string): PublishedAgentConfig {
     knowledgeCollectionIds: [],
     ragSimilarityThreshold: 0.72,
     janelaDeAtendimento: null,
+    secretariaForaDoExpediente: null,
     versionCreatedBy: null,
     operatorEnabled: false,
   operatorModel: null,

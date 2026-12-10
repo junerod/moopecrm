@@ -36,6 +36,7 @@ import {
 } from "@/hooks/ai/useCredentials";
 
 interface Props {
+  orgId: string;
   credential: CredentialRow;
   canWrite: boolean;
   usageCount: number;
@@ -55,9 +56,10 @@ const STATUS_VARIANT: Record<ReturnType<typeof credentialStatus>, "default" | "s
   inactive: "outline",
 };
 
-export function CredentialCard({ credential, canWrite, usageCount }: Props) {
+export function CredentialCard({ orgId, credential, canWrite, usageCount }: Props) {
   const router = useRouter();
   const qc = useQueryClient();
+  const queryKey = credentialsListQueryKey(orgId);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -70,7 +72,7 @@ export function CredentialCard({ credential, canWrite, usageCount }: Props) {
       try {
         await apiClient.post(`/api/v1/ai/credentials/${credential.id}/revalidate`, {});
         toast.success("Revalidando…");
-        await qc.invalidateQueries({ queryKey: credentialsListQueryKey });
+        await qc.invalidateQueries({ queryKey });
       } catch (err) {
         showApiError(err);
       }
@@ -83,7 +85,7 @@ export function CredentialCard({ credential, canWrite, usageCount }: Props) {
         await apiClient.delete(`/api/v1/ai/credentials/${credential.id}`);
         toast.success("Credencial removida.");
         setDeleteOpen(false);
-        await qc.invalidateQueries({ queryKey: credentialsListQueryKey });
+        await qc.invalidateQueries({ queryKey });
         await refreshCredentialsView();
         router.refresh();
       } catch (err) {

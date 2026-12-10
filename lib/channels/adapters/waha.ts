@@ -7,6 +7,7 @@
  */
 import { wahaContactPayload } from "@/lib/waha/contact-card";
 import { fetchWahaMedia, fetchWahaMediaDoAparelho } from "@/lib/messaging/media/waha-source";
+import { recenciaDeConversasUmAUm } from "@/lib/channels/atraso-do-webhook";
 import { getWahaClient } from "@/lib/waha/client";
 import { wahaSendPlanFor } from "@/lib/waha/media-send";
 import { ehRestricaoDeAlcance } from "@/lib/waha/restricao-de-alcance";
@@ -158,6 +159,18 @@ export const wahaAdapter: ChannelAdapter = {
       }
 
       return { reachable: false, status: null, detail: msg.slice(0, 200) };
+    }
+  },
+
+  async amostraDeRecencia(input: { sessionRef: string }): Promise<number | null> {
+    const client = getWahaClient();
+    if (!client) return null;
+    try {
+      const chats = await client.listChats(input.sessionRef, 30, 0);
+      const ms = recenciaDeConversasUmAUm(chats);
+      return ms > 0 ? ms : null;
+    } catch {
+      return null;
     }
   },
 
