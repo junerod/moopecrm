@@ -223,6 +223,9 @@ export function ContactDetailClient({ contactId }: Props) {
           <FichaDoCliente
             contact={contact}
             podeEditar={Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent) && !contact.is_anonymized}
+            podeExcluir={Boolean(isAdmin)}
+            onExcluir={() => setAnonOpen(true)}
+            onVerHistorico={() => setAba("timeline")}
           />
           <Contato360Comercial contactId={contactId} />
         </TabsContent>
