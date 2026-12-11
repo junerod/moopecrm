@@ -22,7 +22,7 @@ import { GuardrailsEditor } from "@/components/ai/GuardrailsEditor";
 import { SystemPromptEditor } from "@/components/ai/SystemPromptEditor";
 import { useAgent, useUpdateAgent, type AgentRow } from "@/hooks/ai/useAgent";
 import type { CapacidadeAmigavel } from "@/lib/business-packs/capacidades";
-import { rotuloDoModoIa } from "@/lib/negocio/rotulos";
+import { ROTULO_DO_MODO_IA, rotuloDoModoIa } from "@/lib/negocio/rotulos";
 import {
   AGENT_CONFIG_DEFAULTS,
   AGENT_MODELS,
@@ -285,16 +285,20 @@ export function AgentEditor({
                 disabled={disabled}
                 id="is_active"
               />
-              <Label htmlFor="is_active">Assistente ativo</Label>
+              <Label htmlFor="is_active">Este assistente está ligado</Label>
             </div>
+            <p className="text-xs text-muted-foreground">
+              Ligado, ele pode responder. Desligado, ele não responde nunca. O horário
+              se marca na aba Autonomia. É a mesma chave das duas abas.
+            </p>
           </Card>
         </TabsContent>
 
         <TabsContent value="instructions">
           <Card className="space-y-4 p-4">
             <p className="text-sm text-muted-foreground">
-              Como este assistente conversa. Não invente preço, prazo nem dado operacional
-              aqui — isso vem do conhecimento ou da gestão.
+              O jeito de falar: tom, o que pode prometer e o que não pode. Preço, prazo
+              e dado da empresa não se escrevem aqui — isso fica no conhecimento.
             </p>
             <SystemPromptEditor
               value={formState.system_prompt}
@@ -307,11 +311,11 @@ export function AgentEditor({
         <TabsContent value="knowledge">
           <Card className="space-y-4 p-4">
             <p className="text-sm text-muted-foreground">
-              Este assistente consulta o conhecimento da empresa. Escolha as coleções na
-              tela de Conhecimento.
+              O que a IA pode falar sobre a empresa: textos, arquivos e respostas prontas.
+              Sem isso, ela não tem o material da empresa para consultar.
             </p>
             <Button asChild variant="outline" size="sm">
-              <a href={`/app/ai/knowledge/sources?agent=${agentId}`}>Definir conhecimento</a>
+              <a href={`/app/ai/knowledge/sources?agent=${agentId}`}>Ensinar o que a IA pode falar</a>
             </Button>
           </Card>
         </TabsContent>
@@ -319,8 +323,8 @@ export function AgentEditor({
         <TabsContent value="tools">
           <Card className="space-y-4 p-4">
             <p className="text-sm text-muted-foreground">
-              Dados que este assistente pode consultar. Nada é enviado para o cliente sem
-              a gestão conectada.
+              O que a IA pode consultar no sistema, como agenda e cadastro. Sem a gestão
+              conectada, ela não puxa esses dados.
             </p>
             <DadosEFerramentasDoAssistente capacidades={capacidades} />
           </Card>
@@ -329,11 +333,13 @@ export function AgentEditor({
         <TabsContent value="autonomy">
           <Card className="space-y-4 p-4">
             <p className="text-sm">
-              Autonomia da empresa agora: <strong>{rotuloDoModoIa(aiMode)}</strong>
+              Como a empresa deixa a IA agir: <strong>{rotuloDoModoIa(aiMode)}</strong>.{" "}
+              {aiMode in ROTULO_DO_MODO_IA
+                ? ROTULO_DO_MODO_IA[aiMode as keyof typeof ROTULO_DO_MODO_IA].corpo
+                : "A IA não responde sozinha."}
             </p>
             <p className="text-sm text-muted-foreground">
-              O assistente segue o modo da organização. Para mudar, use Configurações de
-              atendimento — não é uma regra só deste assistente.
+              Isto vale para todos os assistentes. Para mudar, abra Configurações de atendimento.
             </p>
             <div className="flex items-center gap-3">
               <Switch

@@ -22,14 +22,30 @@ export interface BusinessHoursValue {
 }
 
 const WEEKDAYS = [
-  { id: 0, label: "Dom" },
-  { id: 1, label: "Seg" },
-  { id: 2, label: "Ter" },
-  { id: 3, label: "Qua" },
-  { id: 4, label: "Qui" },
-  { id: 5, label: "Sex" },
-  { id: 6, label: "Sáb" },
+  { id: 0, label: "Dom", nome: "domingo" },
+  { id: 1, label: "Seg", nome: "segunda" },
+  { id: 2, label: "Ter", nome: "terça" },
+  { id: 3, label: "Qua", nome: "quarta" },
+  { id: 4, label: "Qui", nome: "quinta" },
+  { id: 5, label: "Sex", nome: "sexta" },
+  { id: 6, label: "Sáb", nome: "sábado" },
 ];
+
+function fraseDaFaixa(faixa: FaixaDoDia | null): string {
+  if (!faixa) return "não responde";
+  if (faixa.diaInteiro) return "responde o dia inteiro";
+  if (faixa.fim < faixa.inicio) {
+    return `responde das ${faixa.inicio} até as ${faixa.fim} da manhã seguinte`;
+  }
+  return `responde das ${faixa.inicio} às ${faixa.fim}`;
+}
+
+function nomesDosDias(ids: number[]): string {
+  const nomes = ids.map((id) => WEEKDAYS.find((d) => d.id === id)?.nome ?? "");
+  if (nomes.length <= 1) return nomes[0] ?? "";
+  if (nomes.length === 2) return `${nomes[0]} e ${nomes[1]}`;
+  return `de ${nomes[0]} a ${nomes[nomes.length - 1]}`;
+}
 
 interface Props {
   value: BusinessHoursValue | null;
@@ -93,12 +109,30 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
     return { inicio: bh.start, fim: bh.end };
   }
 
+  const resumo = (() => {
+    if (!bh) return "";
+    const ordem = [1, 2, 3, 4, 5, 6, 0];
+    const grupos: { ids: number[]; frase: string }[] = [];
+    for (const id of ordem) {
+      const frase = fraseDaFaixa(faixaVisivel(id));
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo && ultimo.frase === frase) ultimo.ids.push(id);
+      else grupos.push({ ids: [id], frase });
+    }
+    return grupos
+      .map((grupo) => {
+        const quem = nomesDosDias(grupo.ids);
+        return `${quem.charAt(0).toUpperCase()}${quem.slice(1)}, a IA ${grupo.frase}.`;
+      })
+      .join(" ");
+  })();
+
   return (
     <div className="space-y-3 rounded-md border border-border/60 p-3">
       <div className="space-y-1">
-        <p className="text-sm font-medium">Quando a IA responde</p>
+        <p className="text-sm font-medium">Horário em que a IA responde</p>
         <p className="text-xs text-muted-foreground">
-          O horário libera a IA. Não é uma lista do que fica bloqueado.
+          O horário marcado é quando ela pode responder. Fora desse horário, ela não responde.
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -108,17 +142,21 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
           disabled={disabled}
           id="bh_enabled"
         />
-        <Label htmlFor="bh_enabled">Limitar o horário em que a IA responde</Label>
+        <Label htmlFor="bh_enabled">Só responder em alguns horários</Label>
       </div>
       <p className="text-xs text-muted-foreground">
         {bh
-          ? "Ligada: a IA só responde dentro dos horários marcados. Fora deles ela fica parada — a mensagem espera a próxima abertura e a IA não é chamada, então não gasta."
-          : "Desligada: a IA responde o tempo todo, de dia e de noite, inclusive feriado. Ela continua ativa. Esta chave só serve para limitar."}
+          ? "Ligada: vale o horário abaixo. Fora dele a mensagem espera e a IA não é chamada, então não gasta."
+          : "Desligada: a IA responde a qualquer hora, todos os dias, inclusive feriado."}
       </p>
+      {resumo ? <p className="text-sm">{resumo}</p> : null}
       {bh ? (
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="bh_tz">Fuso horário</Label>
+            <Label htmlFor="bh_tz">Fuso dos horários</Label>
+            <p className="text-xs text-muted-foreground">
+              Os horários abaixo seguem este fuso. Para o Brasil, deixe America/Sao_Paulo.
+            </p>
             <Input
               id="bh_tz"
               value={bh.timezone}
@@ -202,7 +240,12 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
                   </div>
                   {cruza ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      A IA responde até {faixa?.fim} do dia seguinte.
+                      Começa às {faixa?.inicio} e para às {faixa?.fim} da manhã seguinte.
+                      Das {faixa?.fim} às {faixa?.inicio} a IA fica parada.
+                    </p>
+                  ) : faixa?.diaInteiro ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Da meia-noite à meia-noite. Não para neste dia.
                     </p>
                   ) : null}
                 </div>
@@ -221,13 +264,12 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
               disabled={disabled}
               id="bh_feriado"
             />
-            <Label htmlFor="bh_feriado">A IA responde em feriado nacional</Label>
+            <Label htmlFor="bh_feriado">Responder também em feriado nacional</Label>
           </div>
           <p className="text-xs text-muted-foreground">
-            Ligado: no feriado vale o horário daquele dia da semana. Desligado: a IA não
-            responde no feriado nacional e a mensagem espera o próximo dia em que ela atende.
-            O calendário é o nacional, de 2026 a 2030. Salvar, no alto da página, grava isto
-            neste assistente.
+            Ligado: no feriado vale o mesmo horário daquele dia da semana. Desligado: a IA
+            não responde no feriado. São os feriados nacionais do Brasil. Para gravar,
+            clique em Salvar no alto da página.
           </p>
         </div>
       ) : null}
