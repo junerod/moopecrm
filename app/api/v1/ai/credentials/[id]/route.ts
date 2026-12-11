@@ -1,10 +1,9 @@
 /**
  * DELETE /api/v1/ai/credentials/:id (admin)
  *
- * Bloqueia se a credential é referenciada por uma `ai_agent_versions` que é a
- * `published_version_id` de algum agent não-arquivado da org.
- * Caso contrário, deleta. A FK ON DELETE RESTRICT é a última linha de defesa
- * (drafts não-publicadas também referenciam — preferimos erro 409 amigável).
+ * Bloqueia só se a versão NO AR de um agente usa esta chave.
+ * Versão antiga solta a chave (o trigger deixa o nulo) e aí a linha sai.
+ * A FK ON DELETE RESTRICT continua sendo a última linha.
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
@@ -12,6 +11,7 @@ import { type NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
+import { versaoSeguraAChave } from "@/lib/ai/credenciais/em-uso";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ export async function DELETE(
   const { data: linked, error: linkErr } = await admin
     .from("ai_agent_versions")
     .select(
-      "id, agent_id, ai_agents!ai_agent_versions_agent_id_fkey!inner(id, archived_at, published_version_id)",
+      "id, agent_id, ai_agents!ai_agent_versions_agent_id_fkey!inner(id, name, archived_at, published_version_id)",
     )
     .eq("credential_id", id)
     .eq("organization_id", activeOrg.orgId);
@@ -59,24 +59,42 @@ export async function DELETE(
     id: string;
     agent_id: string;
     ai_agents:
-      | { id: string; archived_at: string | null; published_version_id: string | null }
-      | { id: string; archived_at: string | null; published_version_id: string | null }[]
+      | { id: string; name: string; archived_at: string | null; published_version_id: string | null }
+      | { id: string; name: string; archived_at: string | null; published_version_id: string | null }[]
       | null;
   };
 
-  const inUse = (linked ?? []).some((row: LinkedVersion) => {
+  const linhas = (linked ?? []) as LinkedVersion[];
+  const noAr = linhas.flatMap((row) => {
     const agent = Array.isArray(row.ai_agents) ? row.ai_agents[0] : row.ai_agents;
-    if (!agent || agent.archived_at) return false;
-    return agent.published_version_id === row.id;
+    return versaoSeguraAChave(row.id, agent ?? null) && agent ? [agent.name] : [];
   });
 
-  if (inUse) {
+  if (noAr.length > 0) {
+    const nomes = [...new Set(noAr)].join(", ");
     return fail(
       "credential_in_use",
-      "Credential é usada por uma versão publicada de agent. Despublique antes de deletar.",
+      `Esta chave está no ar em ${nomes}. Abra o agente, escolha outra chave e o modelo, e clique em Publicar. A versão que já responde não se edita.`,
       409,
       { requestId },
     );
+  }
+
+  const soltas = linhas.map((row) => row.id);
+  if (soltas.length > 0) {
+    const { error: soltaErr } = await admin
+      .from("ai_agent_versions")
+      .update({ credential_id: null })
+      .in("id", soltas)
+      .eq("organization_id", activeOrg.orgId);
+    if (soltaErr) {
+      return fail(
+        "credential_in_use",
+        "Não consegui soltar esta chave das versões antigas do agente. Publique o agente com a outra chave e tente de novo.",
+        409,
+        { requestId },
+      );
+    }
   }
 
   const { error: delErr } = await admin

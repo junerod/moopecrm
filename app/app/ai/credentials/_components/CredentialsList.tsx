@@ -9,11 +9,16 @@ import { useCredentialsList, type CredentialRow, type Provider } from "@/hooks/a
 import { CredentialCard } from "./CredentialCard";
 import { AddCredentialDialog } from "./AddCredentialDialog";
 
+export interface AgenteNoAr {
+  id: string;
+  nome: string;
+}
+
 interface Props {
   orgId: string;
   initialData: CredentialRow[];
   canWrite: boolean;
-  usageMap: Record<string, number>;
+  usoNoAr: Record<string, AgenteNoAr[]>;
 }
 
 // Rótulo e ordem saem da lista única — provedor novo aparece na tela sem que
@@ -24,7 +29,7 @@ const PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
 
 const PROVIDER_ORDER: Provider[] = PROVEDORES.map((p) => p.id);
 
-export function CredentialsList({ orgId, initialData, canWrite, usageMap }: Props) {
+export function CredentialsList({ orgId, initialData, canWrite, usoNoAr }: Props) {
   const { data } = useCredentialsList(orgId, { initialData });
   const [addOpen, setAddOpen] = useState(false);
 
@@ -88,7 +93,7 @@ export function CredentialsList({ orgId, initialData, canWrite, usageMap }: Prop
                     orgId={orgId}
                     credential={row}
                     canWrite={canWrite}
-                    usageCount={usageMap[row.id] ?? 0}
+                    agentesNoAr={usoNoAr[row.id] ?? []}
                   />
                 </li>
               ))}

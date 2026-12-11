@@ -255,7 +255,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     numero: 6,
     titulo: "Como criar o atendente automático",
     resumo: "O que ele fala, em qual número, em qual quadro, e o botão Publicar.",
-    palavras: ["agente", "ia", "inteligência", "rascunho", "publicar", "credencial", "conhecimento"],
+    palavras: ["agente", "ia", "inteligência", "rascunho", "publicar", "credencial", "chave", "modelo", "trocar", "conhecimento", "horário", "grade", "feriado"],
     blocos: [
       {
         tipo: "p",
@@ -276,6 +276,27 @@ export const CAPITULOS: readonly Capitulo[] = [
       {
         tipo: "aviso",
         texto: "Sem Publicar, ele não atende ninguém. Rascunho não fala com cliente.",
+      },
+      {
+        tipo: "p",
+        texto: "Para trocar o modelo ou a chave de um agente que já está no ar: abra o agente, em Conversa com o cliente escolha a empresa, o modelo e a outra chave, e clique em Publicar. Salvar rascunho não troca o que responde no WhatsApp. A versão que já está no ar não se edita por baixo; publicar cria a próxima e a anterior sai de cena.",
+      },
+      {
+        tipo: "passos",
+        itens: [
+          "Agente de IA › Agentes → abra o agente.",
+          "Em “A inteligência que ele usa”, escolha o modelo e a chave nova.",
+          "Publicar. Confira no aviso o modelo e a chave que entram.",
+          "IA › Credenciais: a chave antiga deixa de estar no ar e a lixeira abre.",
+        ],
+      },
+      {
+        tipo: "aviso",
+        texto: "Enquanto o agente no ar usar uma chave, a lixeira dela fica fechada. É para o atendimento não ficar sem inteligência. Troque e publique; aí a chave antiga pode ser apagada.",
+      },
+      {
+        tipo: "p",
+        texto: "O horário não vai no texto que ensina o tom. No agente, em quando ele responde, a chave Usar grade de horário começa desligada: atende a qualquer hora, e quem já está no ar não muda. Ligada, cada dia tem o próprio horário. Um fim menor que o início segue até o dia seguinte (18:00 até 08:00). Sábado e domingo podem ficar o dia inteiro. Atende em feriado nacional liga ou desliga o calendário nacional; desligado, a mensagem espera o próximo dia aberto. Fora da grade a mensagem espera, não se perde. Salvar rascunho não muda o que está no ar: publique.",
       },
       {
         tipo: "p",

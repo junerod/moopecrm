@@ -37,6 +37,19 @@ const triggerConfigSchema = z
             start: z.string(),
             end: z.string(),
             weekdays: z.array(z.number().int().min(0).max(6)),
+            // Ausente = feriado segue o dia da semana. Quem já publicou não manda o campo.
+            feriados: z.enum(["seguir", "fechar"]).optional(),
+            // Ausente = todos os weekdays usam start/end. A grade nova grava um horário por dia.
+            dias: z
+              .record(
+                z.string(),
+                z.object({
+                  inicio: z.string(),
+                  fim: z.string(),
+                  diaInteiro: z.boolean().optional(),
+                }),
+              )
+              .optional(),
           })
           .nullable()
           .optional()

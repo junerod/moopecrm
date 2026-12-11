@@ -1,10 +1,12 @@
 "use client";
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { refreshCredentialsView } from "../_actions";
+import type { AgenteNoAr } from "./CredentialsList";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,7 +41,7 @@ interface Props {
   orgId: string;
   credential: CredentialRow;
   canWrite: boolean;
-  usageCount: number;
+  agentesNoAr: AgenteNoAr[];
 }
 
 const STATUS_LABEL: Record<ReturnType<typeof credentialStatus>, string> = {
@@ -56,7 +58,7 @@ const STATUS_VARIANT: Record<ReturnType<typeof credentialStatus>, "default" | "s
   inactive: "outline",
 };
 
-export function CredentialCard({ orgId, credential, canWrite, usageCount }: Props) {
+export function CredentialCard({ orgId, credential, canWrite, agentesNoAr }: Props) {
   const router = useRouter();
   const qc = useQueryClient();
   const queryKey = credentialsListQueryKey(orgId);
@@ -65,7 +67,7 @@ export function CredentialCard({ orgId, credential, canWrite, usageCount }: Prop
 
   const status = credentialStatus(credential);
   const last4 = credential.api_key_last4 ?? "????";
-  const inUse = usageCount > 0;
+  const inUse = agentesNoAr.length > 0;
 
   const onRevalidate = () => {
     startTransition(async () => {
@@ -136,10 +138,25 @@ export function CredentialCard({ orgId, credential, canWrite, usageCount }: Prop
           <dd className="font-mono">{quantidadeDeModelos(credential.models_available) ?? "—"}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Em uso por</dt>
-          <dd className="font-mono">{usageCount}</dd>
+          <dt className="text-muted-foreground">No ar em</dt>
+          <dd className="font-mono">{agentesNoAr.length}</dd>
         </div>
       </dl>
+
+      {inUse ? (
+        <p className="text-xs text-muted-foreground">
+          No ar em{" "}
+          {agentesNoAr.map((agente, i) => (
+            <span key={agente.id}>
+              {i > 0 ? ", " : ""}
+              <Link href={`/app/ai/agents/${agente.id}`} className="underline underline-offset-2">
+                {agente.nome}
+              </Link>
+            </span>
+          ))}
+          . Abra o agente, escolha outra chave e o modelo, e clique em Publicar. Aí esta chave pode ser apagada.
+        </p>
+      ) : null}
 
       {canWrite && (
         <div className="flex items-center justify-end gap-1 pt-1">
@@ -159,7 +176,7 @@ export function CredentialCard({ orgId, credential, canWrite, usageCount }: Prop
                   <span tabIndex={0}>{deleteButton}</span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  Em uso por {usageCount} agent{usageCount === 1 ? "" : "s"} publicado{usageCount === 1 ? "" : "s"}.
+                  Esta chave responde em {agentesNoAr.map((a) => a.nome).join(", ")}. Troque no agente e publique.
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -176,7 +193,7 @@ export function CredentialCard({ orgId, credential, canWrite, usageCount }: Prop
               Remover credencial &ldquo;{credential.label}&rdquo;?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Agents que usam esta credencial vão falhar ao executar.
+              A chave some da lista. O agente que já publicou outra continua no ar.
               Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>

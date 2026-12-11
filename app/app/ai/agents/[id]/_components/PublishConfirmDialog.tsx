@@ -19,6 +19,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   draft: AgentVersionRow | null;
   published: AgentVersionRow | null;
+  troca?: { modeloDe: string; modeloPara: string; chaveDe: string; chavePara: string } | null;
   onConfirm: () => void;
   isPending: boolean;
 }
@@ -34,6 +35,7 @@ export function PublishConfirmDialog({
   onOpenChange,
   draft,
   published,
+  troca = null,
   onConfirm,
   isPending,
 }: Props) {
@@ -71,6 +73,11 @@ export function PublishConfirmDialog({
               {published ? `${published.model} → ${draft.model}` : draft.model}
             </p>
           ) : null}
+          {troca && troca.chaveDe !== troca.chavePara ? (
+            <p>
+              <strong>Chave:</strong> {troca.chaveDe} → {troca.chavePara}
+            </p>
+          ) : null}
           {toolsDiff.added.length > 0 ? (
             <p>
               <strong>Tools adicionadas:</strong> {toolsDiff.added.join(", ")}
@@ -91,9 +98,19 @@ export function PublishConfirmDialog({
           </p>
         </div>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            O que está nesta tela substitui a versão que já responde neste WhatsApp.
-          </p>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p>O que está nesta tela substitui a versão que já responde neste WhatsApp.</p>
+            {troca && troca.modeloDe !== troca.modeloPara ? (
+              <p>
+                <strong>Modelo:</strong> {troca.modeloDe} → {troca.modeloPara}
+              </p>
+            ) : null}
+            {troca && troca.chaveDe !== troca.chavePara ? (
+              <p>
+                <strong>Chave:</strong> {troca.chaveDe} → {troca.chavePara}
+              </p>
+            ) : null}
+          </div>
         )}
 
         <AlertDialogFooter>

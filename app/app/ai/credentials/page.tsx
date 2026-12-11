@@ -5,7 +5,8 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
 import type { CredentialRow } from "@/hooks/ai/useCredentials";
-import { CredentialsList } from "./_components/CredentialsList";
+import { versaoSeguraAChave } from "@/lib/ai/credenciais/em-uso";
+import { CredentialsList, type AgenteNoAr } from "./_components/CredentialsList";
 
 export const dynamic = "force-dynamic";
 
@@ -40,32 +41,34 @@ export default async function CredentialsPage() {
   const credentials = (data ?? []) as unknown as CredentialRow[];
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
-  // Mapa de credential_id → quantos agents ativos a referenciam como published.
-  const usageMap: Record<string, number> = {};
+  // Só a versão que responde agora segura a chave. Versão antiga não trava a lixeira.
+  const usoNoAr: Record<string, AgenteNoAr[]> = {};
   if (credentials.length > 0) {
     const { data: linked } = await supabase
       .from("ai_agent_versions")
       .select(
-        "credential_id, ai_agents!ai_agent_versions_agent_id_fkey!inner(archived_at, published_version_id)",
+        "id, credential_id, ai_agents!ai_agent_versions_agent_id_fkey!inner(id, name, archived_at, published_version_id)",
       )
       .eq("organization_id", activeOrg.orgId)
       .in("credential_id", credentials.map((c) => c.id));
 
     type LinkedRow = {
+      id: string;
       credential_id: string;
       ai_agents:
-        | { archived_at: string | null; published_version_id: string | null }
-        | { archived_at: string | null; published_version_id: string | null }[]
+        | { id: string; name: string; archived_at: string | null; published_version_id: string | null }
+        | { id: string; name: string; archived_at: string | null; published_version_id: string | null }[]
         | null;
     };
     const rows = (linked ?? []) as unknown as LinkedRow[];
     for (const row of rows) {
       const agent = Array.isArray(row.ai_agents) ? row.ai_agents[0] : row.ai_agents;
-      if (!agent || agent.archived_at) continue;
-      if (!agent.published_version_id) continue;
-      // Approximate: if credential is linked to a version belonging to a non-archived agent,
-      // we count it. Mais conservador que o DELETE endpoint, mas suficiente para UX.
-      usageMap[row.credential_id] = (usageMap[row.credential_id] ?? 0) + 1;
+      if (!versaoSeguraAChave(row.id, agent ?? null) || !agent) continue;
+      const lista = usoNoAr[row.credential_id] ?? [];
+      if (!lista.some((item) => item.id === agent.id)) {
+        lista.push({ id: agent.id, nome: agent.name });
+      }
+      usoNoAr[row.credential_id] = lista;
     }
   }
 
@@ -83,7 +86,7 @@ export default async function CredentialsPage() {
         orgId={activeOrg.orgId}
         initialData={credentials}
         canWrite={canWrite}
-        usageMap={usageMap}
+        usoNoAr={usoNoAr}
       />
     </div>
   );

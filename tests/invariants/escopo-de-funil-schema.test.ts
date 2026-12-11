@@ -141,4 +141,27 @@ describe("o trigger de imutabilidade", () => {
       ]),
     ).resolves.toBeDefined();
   });
+
+  it("versão que saiu de cena solta a chave, e não solta o modelo", async () => {
+    const { rows: cred } = await pool.query<{ id: string }>(
+      `insert into ai_provider_credentials
+         (organization_id, provider, label, api_key_encrypted, api_key_iv, api_key_tag, api_key_last4)
+       values ($1, 'anthropic', 'chave-que-sai', decode('aa','hex'), decode('bb','hex'), decode('cc','hex'), 'aacc')
+       returning id`,
+      [ORG],
+    );
+    const { rows } = await pool.query<{ id: string }>(
+      `insert into ai_agent_versions
+         (organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, channel_session_id, status)
+       values ($1, $2, 3, 'oi', 'anthropic', 'claude-sonnet-4-6', $3, $4, 'draft') returning id`,
+      [ORG, agente, cred[0]!.id, canal],
+    );
+    await pool.query("update ai_agent_versions set status = 'superseded' where id = $1", [rows[0]!.id]);
+    await expect(
+      pool.query("update ai_agent_versions set credential_id = null where id = $1", [rows[0]!.id]),
+    ).resolves.toBeDefined();
+    await expect(
+      pool.query("update ai_agent_versions set model = 'claude-opus-4-7' where id = $1", [rows[0]!.id]),
+    ).rejects.toThrow(/imutável|imutavel/i);
+  });
 });

@@ -318,6 +318,14 @@ function toVersionPayload(s: FormState) {
   };
 }
 
+function rotuloDaChave(
+  id: string | null | undefined,
+  credentials: Array<{ id: string; label: string }>,
+): string {
+  if (!id || id === CHAVE_DA_INSTALACAO) return "chave da instalação";
+  return credentials.find((c) => c.id === id)?.label ?? "outra chave";
+}
+
 export function AgentForm(props: Props) {
   const funis = props.funis ?? [];
   const router = useRouter();
@@ -861,6 +869,13 @@ export function AgentForm(props: Props) {
                 desta empresa. Com mais de uma, você escolhe qual este assistente usa.
               </p>
             )}
+            {isEdit && props.published ? (
+              <p className="text-xs text-muted-foreground">
+                Para trocar o modelo ou a chave, escolha os novos aqui e clique em Publicar.
+                Salvar rascunho não muda o que está no ar. Depois de publicar, a chave antiga
+                pode ser apagada em Chaves de acesso à IA.
+              </p>
+            ) : null}
             {cred && credSt !== "validated" ? (
               <p className="text-xs text-amber-600 dark:text-amber-400">
                 Credencial selecionada está com status {credSt}. Publish bloqueado até validar.
@@ -1204,6 +1219,12 @@ export function AgentForm(props: Props) {
           onOpenChange={setConfirmOpen}
           draft={dirty ? null : props.draft}
           published={props.published}
+          troca={{
+            modeloDe: props.published.model,
+            modeloPara: form.model,
+            chaveDe: rotuloDaChave(props.published.credential_id, props.credentials),
+            chavePara: rotuloDaChave(form.credential_id, props.credentials),
+          }}
           onConfirm={() => void executarPublicacao()}
           isPending={publishing}
         />
