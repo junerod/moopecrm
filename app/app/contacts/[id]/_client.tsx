@@ -50,9 +50,10 @@ export function ContactDetailClient({ contactId }: Props) {
   const [aba, setAba] = useState("overview");
 
   useEffect(() => {
-    // O hash só existe no browser. Ler no render do servidor diverge da hidratação.
+    // Hash e query só existem no browser. Ler no render do servidor diverge da hidratação.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (window.location.hash === "#ficha") setAba("ficha");
+    if (new URLSearchParams(window.location.search).get("editar") === "1") setEditOpen(true);
   }, []);
 
   if (q.isLoading) {
@@ -110,71 +111,88 @@ export function ContactDetailClient({ contactId }: Props) {
         </div>
       )}
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-teal-bg)] text-sm font-semibold text-[var(--color-teal)]"
-            aria-hidden
-          >
-            {iniciaisDoNome(displayName)}
+      <header className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <div
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--moope-primary-bg)] text-base font-semibold text-[var(--moope-primary)]"
+              aria-hidden
+            >
+              {iniciaisDoNome(displayName)}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-semibold tracking-tight break-words text-[var(--moope-navy)]">
+                  {displayName}
+                </h1>
+                {contact.qualificado ? (
+                  <StatusBadge tone="teal">Qualificado</StatusBadge>
+                ) : (
+                  <StatusBadge tone="indigo">Ainda não</StatusBadge>
+                )}
+                {ehPapelDoContato(contact.papel) ? (
+                  <StatusBadge tone={TOM_DO_PAPEL[contact.papel]}>
+                    {ROTULO_DO_PAPEL[contact.papel]}
+                  </StatusBadge>
+                ) : null}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-muted)]">
+                {telefoneFormatado && <span className="tabular-nums">{telefoneFormatado}</span>}
+                {contact.email && telefoneFormatado && <span>·</span>}
+                {contact.email && <span>{contact.email}</span>}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {contact.tags.map((t) => (
+                  <TagChip key={t} label={t} />
+                ))}
+                {contact.is_blocked && <StatusBadge tone="amber">Bloqueado</StatusBadge>}
+                {contact.is_anonymized && <StatusBadge tone="red">Anonimizado</StatusBadge>}
+              </div>
+            </div>
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight break-words text-[var(--color-text)]">
-                {displayName}
-              </h1>
-              {ehPapelDoContato(contact.papel) ? (
-                <StatusBadge tone={TOM_DO_PAPEL[contact.papel]}>
-                  {ROTULO_DO_PAPEL[contact.papel]}
-                </StatusBadge>
-              ) : null}
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-muted)]">
-              {telefoneFormatado && <span className="tabular-nums">{telefoneFormatado}</span>}
-              {contact.email && telefoneFormatado && <span>·</span>}
-              {contact.email && <span>{contact.email}</span>}
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {contact.tags.map((t) => (
-                <TagChip key={t} label={t} />
-              ))}
-              {contact.is_blocked && <StatusBadge tone="amber">Bloqueado</StatusBadge>}
-              {contact.is_anonymized && <StatusBadge tone="red">Anonimizado</StatusBadge>}
-            </div>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {contact.conversa ? (
-            <Button asChild className="min-h-11 md:min-h-9">
-              <Link href={`/app/inbox?id=${contact.conversa.id}`}>Abrir conversa</Link>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {contact.conversa ? (
+              <Button asChild className="min-h-11">
+                <Link href={`/app/inbox?id=${contact.conversa.id}`}>Abrir conversa</Link>
+              </Button>
+            ) : null}
+            {!contact.is_anonymized ? (
+              <Button variant="outline" className="min-h-11" onClick={() => setEditOpen(true)}>
+                <PencilSimple size={16} weight="bold" aria-hidden />
+                Editar
+              </Button>
+            ) : null}
+            <Button variant="outline" className="min-h-11" onClick={() => setAba("timeline")}>
+              Histórico
             </Button>
-          ) : null}
-          {!contact.is_anonymized && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-11 min-w-11 px-2 md:min-h-9"
-                  aria-label="Mais ações do contato"
-                >
-                  <DotsThree size={18} weight="bold" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setEditOpen(true)}>
-                  <PencilSimple size={16} weight="bold" aria-hidden />
-                  Editar
-                </DropdownMenuItem>
-                <div className="px-1 py-1">
-                  <ImportarConversaButton
-                    contact={contact}
-                    jaTemFio={Boolean(contact.conversa)}
-                  />
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+            {!contact.is_anonymized && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11 min-w-11 px-2"
+                    aria-label="Mais ações do contato"
+                  >
+                    <DotsThree size={18} weight="bold" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <div className="px-1 py-1">
+                    <ImportarConversaButton
+                      contact={contact}
+                      jaTemFio={Boolean(contact.conversa)}
+                    />
+                  </div>
+                  {isAdmin ? (
+                    <DropdownMenuItem onClick={() => setAnonOpen(true)}>
+                      Excluir cadastro
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
         </div>
       </header>
 
@@ -205,9 +223,6 @@ export function ContactDetailClient({ contactId }: Props) {
           <FichaDoCliente
             contact={contact}
             podeEditar={Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent) && !contact.is_anonymized}
-            podeExcluir={Boolean(isAdmin)}
-            onExcluir={() => setAnonOpen(true)}
-            onVerHistorico={() => setAba("timeline")}
           />
           <Contato360Comercial contactId={contactId} />
         </TabsContent>

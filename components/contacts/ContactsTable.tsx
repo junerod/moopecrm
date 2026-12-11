@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { format, formatRelative, isToday, isYesterday } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { DotsThree } from "@/lib/ui/icons";
+import { DotsThree, PencilSimple } from "@/lib/ui/icons";
 import { ImportarConversaButton } from "@/components/contacts/ImportarConversaButton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -41,131 +41,157 @@ function formatUltimaAtividade(iso: string, now = new Date()): string {
   return format(d, "dd/MM/yyyy", { locale: ptBR });
 }
 
-const ORDEM: Array<{ coluna: ContactOrderBy; label: string }> = [
-  { coluna: "display_name", label: "Nome" },
-  { coluna: "last_activity_at", label: "Última atividade" },
-  { coluna: "email", label: "Email" },
-  { coluna: "phone_number", label: "Telefone" },
-];
+function origemDe(source: string): string {
+  if (source === "whatsapp") return "WhatsApp";
+  if (source === "instagram") return "Instagram";
+  if (source === "moope") return "MOOPE";
+  if (source === "import_csv") return "CSV";
+  return "Cadastro";
+}
+
+function Cabecalho({
+  coluna,
+  label,
+  orderBy,
+  orderDir,
+  onSort,
+}: {
+  coluna: ContactOrderBy;
+  label: string;
+  orderBy: ContactOrderBy;
+  orderDir: "asc" | "desc";
+  onSort: (column: ContactOrderBy) => void;
+}) {
+  const ativo = orderBy === coluna;
+  return (
+    <th className="px-3 py-3 text-left font-semibold">
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 text-white"
+        onClick={() => onSort(coluna)}
+        aria-sort={ativo ? (orderDir === "asc" ? "ascending" : "descending") : "none"}
+      >
+        {label}
+        {ativo ? (orderDir === "asc" ? " ↑" : " ↓") : ""}
+      </button>
+    </th>
+  );
+}
 
 export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
   return (
-    <div className="overflow-x-hidden">
-      <div className="flex flex-wrap items-center gap-1 border-b border-border/70 px-3 py-2">
-        <span className="mr-1 text-xs text-muted-foreground">Ordenar</span>
-        {ORDEM.map((o) => {
-          const ativo = orderBy === o.coluna;
-          return (
-            <Button
-              key={o.coluna}
-              type="button"
-              size="sm"
-              variant="ghost"
-              className={cn("h-8 px-2 text-xs", ativo && "text-foreground")}
-              onClick={() => onSort(o.coluna)}
-              aria-sort={ativo ? (orderDir === "asc" ? "ascending" : "descending") : "none"}
-            >
-              {o.label}
-              {ativo ? (orderDir === "asc" ? " ↑" : " ↓") : ""}
-            </Button>
-          );
-        })}
-      </div>
-      <ul className="divide-y divide-border/60">
-        {contacts.map((c) => {
-          const nome = displayName(c);
-          const telefone = formatarTelefone(c.phone_number);
-          return (
-            <li key={c.id}>
-              <div className="flex items-start gap-3 px-3 py-3 hover:bg-[var(--color-surface-elevated)]">
-                <Avatar className="mt-0.5 h-9 w-9 shrink-0">
-                  <AvatarFallback className="bg-[var(--color-teal-bg)] text-[11px] font-semibold text-[var(--color-teal)]">
-                    {iniciaisDoNome(nome)}
-                  </AvatarFallback>
-                </Avatar>
-                <Link href={`/app/contacts/${c.id}`} className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold leading-tight text-[var(--color-text)]">
-                      {nome}
-                    </span>
-                    {ehPapelDoContato(c.papel) ? (
-                      <StatusBadge tone={TOM_DO_PAPEL[c.papel]} className="h-5 px-1.5 text-[10px]">
-                        {ROTULO_DO_PAPEL[c.papel]}
-                      </StatusBadge>
-                    ) : null}
-                    {c.qualificado ? (
-                      <StatusBadge tone="teal" className="h-5 px-1.5 text-[10px]">
-                        Qualificado
-                      </StatusBadge>
-                    ) : null}
-                    {c.is_blocked ? (
-                      <StatusBadge tone="amber" className="h-5 px-1.5 text-[10px]">
-                        Bloqueado
-                      </StatusBadge>
-                    ) : null}
-                  </div>
-                  <div className="mt-0.5 truncate text-sm tabular-nums text-[var(--color-text-muted)]">
-                    {[telefone, c.email].filter(Boolean).join(" · ") || "Sem email ou telefone"}
-                  </div>
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[980px] border-collapse text-sm">
+        <thead className="bg-[#0b1f3a] text-xs uppercase tracking-wide text-white">
+          <tr>
+            <Cabecalho coluna="display_name" label="Pessoa" orderBy={orderBy} orderDir={orderDir} onSort={onSort} />
+            <Cabecalho coluna="phone_number" label="Telefone" orderBy={orderBy} orderDir={orderDir} onSort={onSort} />
+            <Cabecalho coluna="email" label="E-mail" orderBy={orderBy} orderDir={orderDir} onSort={onSort} />
+            <th className="px-3 py-3 text-left font-semibold">Canal</th>
+            <th className="px-3 py-3 text-left font-semibold">Estado</th>
+            <th className="px-3 py-3 text-left font-semibold">Última mensagem</th>
+            <Cabecalho coluna="last_activity_at" label="Quando" orderBy={orderBy} orderDir={orderDir} onSort={onSort} />
+            <th className="px-3 py-3 text-right font-semibold">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {contacts.map((c, i) => {
+            const nome = displayName(c);
+            const telefone = formatarTelefone(c.phone_number);
+            return (
+              <tr
+                key={c.id}
+                className={cn(
+                  "border-b border-[var(--color-border)]",
+                  i % 2 === 0 ? "bg-white" : "bg-[#f4f7fb]",
+                )}
+              >
+                <td className="px-3 py-3">
+                  <Link href={`/app/contacts/${c.id}`} className="flex items-center gap-2">
+                    <Avatar className="h-9 w-9">
+                      <AvatarFallback className="bg-[#e8f1ff] text-xs font-semibold text-[#1677ff]">
+                        {iniciaisDoNome(nome)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="font-semibold text-[#0b1f3a]">{nome}</span>
+                  </Link>
                   {c.tags.length > 0 ? (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {c.tags.slice(0, 3).map((t) => (
+                    <div className="mt-1 flex flex-wrap gap-1 pl-11">
+                      {c.tags.slice(0, 2).map((t) => (
                         <TagChip key={t} label={t} />
                       ))}
                     </div>
                   ) : null}
-                  <div className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                    {c.last_activity_at
-                      ? `Último contato ${formatUltimaAtividade(c.last_activity_at)}`
-                      : "Sem atividade recente"}
+                </td>
+                <td className="px-3 py-3 tabular-nums text-[#0b1f3a]">{telefone || "—"}</td>
+                <td className="max-w-[180px] truncate px-3 py-3 text-[var(--color-text-muted)]">
+                  {c.email || "—"}
+                </td>
+                <td className="px-3 py-3">
+                  <StatusBadge tone={c.source === "instagram" ? "violet" : "blue"}>
+                    {origemDe(c.source)}
+                  </StatusBadge>
+                </td>
+                <td className="px-3 py-3">
+                  <div className="flex flex-wrap gap-1">
+                    {c.qualificado ? (
+                      <StatusBadge tone="teal">Qualificado</StatusBadge>
+                    ) : (
+                      <StatusBadge tone="amber">Ainda não</StatusBadge>
+                    )}
+                    {ehPapelDoContato(c.papel) ? (
+                      <StatusBadge tone={TOM_DO_PAPEL[c.papel]}>{ROTULO_DO_PAPEL[c.papel]}</StatusBadge>
+                    ) : null}
+                    {c.is_blocked ? <StatusBadge tone="red">Bloqueado</StatusBadge> : null}
                   </div>
-                </Link>
-                <div className="flex shrink-0 items-center gap-1">
-                  {c.conversa ? (
-                    <Button asChild size="sm" variant="outline" className="hidden min-h-8 px-3 sm:inline-flex">
-                      <Link
-                        href={`/app/inbox?id=${c.conversa.id}`}
-                        aria-label={`Abrir conversa com ${nome}`}
-                      >
-                        Abrir conversa
+                </td>
+                <td className="max-w-[240px] truncate px-3 py-3 text-[var(--color-text)]">
+                  {c.conversa?.preview || "Sem conversa"}
+                </td>
+                <td className="whitespace-nowrap px-3 py-3 text-[var(--color-text-muted)]">
+                  {c.last_activity_at ? formatUltimaAtividade(c.last_activity_at) : "—"}
+                </td>
+                <td className="px-3 py-3">
+                  <div className="flex items-center justify-end gap-1">
+                    <Button asChild size="sm" variant="outline" className="h-8">
+                      <Link href={`/app/contacts/${c.id}?editar=1`}>
+                        <PencilSimple size={14} weight="bold" aria-hidden />
+                        Editar
                       </Link>
                     </Button>
-                  ) : null}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="min-h-11 min-w-11 px-2 md:min-h-8"
-                        aria-label={`Mais ações para ${nome}`}
-                      >
-                        <DotsThree size={18} weight="bold" aria-hidden />
+                    {c.conversa ? (
+                      <Button asChild size="sm" className="h-8">
+                        <Link href={`/app/inbox?id=${c.conversa.id}`} aria-label={`Abrir conversa com ${nome}`}>
+                          Conversa
+                        </Link>
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem asChild>
-                        <Link href={`/app/contacts/${c.id}`}>Ver ficha</Link>
-                      </DropdownMenuItem>
-                      {c.conversa ? (
+                    ) : (
+                      <Button asChild size="sm" variant="outline" className="h-8">
+                        <Link href={`/app/contacts/${c.id}`}>Ficha</Link>
+                      </Button>
+                    )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="sm" variant="ghost" className="h-8 w-8 px-0" aria-label={`Mais ações para ${nome}`}>
+                          <DotsThree size={18} weight="bold" aria-hidden />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                          <Link href={`/app/inbox?id=${c.conversa.id}`}>Abrir conversa</Link>
+                          <Link href={`/app/contacts/${c.id}`}>Abrir ficha</Link>
                         </DropdownMenuItem>
-                      ) : null}
-                      <div className="px-1 py-1">
-                        <ImportarConversaButton
-                          contact={c}
-                          compact
-                          jaTemFio={Boolean(c.conversa)}
-                        />
-                      </div>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                        <div className="px-1 py-1">
+                          <ImportarConversaButton contact={c} compact jaTemFio={Boolean(c.conversa)} />
+                        </div>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

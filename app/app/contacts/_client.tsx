@@ -18,6 +18,7 @@ import {
 import { useSincronizarContatosDoAparelho } from "@/hooks/channels/useSincronizarContatosDoAparelho";
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { AppIcon } from "@/components/ds/AppIcon";
+import { ChipFiltro, FaixaDeIndicadores } from "@/components/ds/FaixaOperacional";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { ContactsTable } from "@/components/contacts/ContactsTable";
 import { NewContactDialog } from "@/components/contacts/NewContactDialog";
@@ -28,13 +29,14 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { EmptyContacts } from "@/components/empty";
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 
-const SOURCE_OPTIONS = [
+const ORIGENS = [
   { value: undefined, label: "Todas as origens" },
-  { value: "manual", label: "Manual" },
   { value: "whatsapp", label: "WhatsApp" },
+  { value: "instagram", label: "Instagram" },
+  { value: "manual", label: "Cadastro" },
   { value: "moope", label: "MOOPE" },
-  { value: "import_csv", label: "Importado (CSV)" },
-];
+  { value: "import_csv", label: "CSV" },
+] as const;
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 
@@ -45,6 +47,7 @@ export function ContactsListClient() {
   const [tag, setTag] = useState<string | undefined>(undefined);
   const [source, setSource] = useState<string | undefined>(undefined);
   const [qualificado, setQualificado] = useState<"true" | "false" | undefined>(undefined);
+  const [soSemConversa, setSoSemConversa] = useState(false);
   const [abrindoFicha, setAbrindoFicha] = useState(false);
   const [orderBy, setOrderBy] = useState<ContactOrderBy>("last_activity_at");
   const [orderDir, setOrderDir] = useState<"asc" | "desc">("desc");
@@ -88,6 +91,20 @@ export function ContactsListClient() {
   const allContacts = useMemo(
     () => q.data?.pages.flatMap((p) => p.data) ?? [],
     [q.data],
+  );
+
+  const visiveis = useMemo(
+    () => (soSemConversa ? allContacts.filter((c) => !c.conversa) : allContacts),
+    [allContacts, soSemConversa],
+  );
+  const contagem = useMemo(
+    () => ({
+      lista: allContacts.length,
+      qualificados: allContacts.filter((c) => c.qualificado).length,
+      ainda: allContacts.filter((c) => !c.qualificado).length,
+      semConversa: allContacts.filter((c) => !c.conversa).length,
+    }),
+    [allContacts],
   );
 
   const tagOptions = useMemo(() => {
@@ -164,31 +181,68 @@ export function ContactsListClient() {
         }
       />
 
-      <div className="flex flex-wrap gap-2" data-testid="filtro-qualificado">
-        {(
-          [
-            ["todos", "Todos", undefined],
-            ["sim", "Qualificados", "true"],
-            ["nao", "Ainda não", "false"],
-          ] as const
-        ).map(([id, rotulo, valor]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={(qualificado ?? "todos") === (valor ?? "todos") || (valor === undefined && !qualificado)}
-            className={
-              (valor === undefined ? !qualificado : qualificado === valor)
-                ? "rounded-full bg-[var(--color-teal)] px-3 py-1 text-xs font-semibold text-white"
-                : "rounded-full border border-[var(--color-border)] px-3 py-1 text-xs"
-            }
-            onClick={() => setQualificado(valor)}
+      <FaixaDeIndicadores
+        itens={[
+          {
+            id: "lista",
+            valor: contagem.lista,
+            rotulo: "Nesta lista",
+            tom: "navy",
+            ativo: !qualificado && !soSemConversa,
+            onClick: () => {
+              setQualificado(undefined);
+              setSoSemConversa(false);
+            },
+          },
+          {
+            id: "qualificados",
+            valor: contagem.qualificados,
+            rotulo: "Qualificados",
+            tom: "teal",
+            ativo: qualificado === "true",
+            onClick: () => {
+              setQualificado("true");
+              setSoSemConversa(false);
+            },
+          },
+          {
+            id: "ainda",
+            valor: contagem.ainda,
+            rotulo: "Ainda não",
+            tom: "amber",
+            ativo: qualificado === "false",
+            onClick: () => {
+              setQualificado("false");
+              setSoSemConversa(false);
+            },
+          },
+          {
+            id: "sem",
+            valor: contagem.semConversa,
+            rotulo: "Sem conversa",
+            tom: "blue",
+            ativo: soSemConversa,
+            onClick: () => {
+              setQualificado(undefined);
+              setSoSemConversa(true);
+            },
+          },
+        ]}
+      />
+
+      <div className="flex gap-2 overflow-x-auto pb-1" data-testid="filtro-qualificado">
+        {ORIGENS.map((origem) => (
+          <ChipFiltro
+            key={origem.label}
+            ativo={source === origem.value}
+            onClick={() => setSource(origem.value)}
           >
-            {rotulo}
-          </button>
+            {origem.label}
+          </ChipFiltro>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-72">
           <MagnifyingGlass
             size={16}
@@ -225,21 +279,6 @@ export function ContactsListClient() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
-              {SOURCE_OPTIONS.find((s) => s.value === source)?.label ?? "Origem"}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {SOURCE_OPTIONS.map((s) => (
-              <DropdownMenuItem key={s.label} onClick={() => setSource(s.value)}>
-                {s.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
               {limit} por página
             </Button>
           </DropdownMenuTrigger>
@@ -264,6 +303,7 @@ export function ContactsListClient() {
               setTag(undefined);
               setSource(undefined);
               setQualificado(undefined);
+              setSoSemConversa(false);
             }}
           >
             Limpar filtros
@@ -294,7 +334,7 @@ export function ContactsListClient() {
             Tentar novamente
           </Button>
         </Card>
-      ) : allContacts.length === 0 ? (
+      ) : visiveis.length === 0 ? (
         <Card className="p-2">
           <EmptyContacts />
           {whatsappNoAr && (
@@ -308,7 +348,7 @@ export function ContactsListClient() {
         <>
           <Card className="overflow-hidden overflow-x-hidden">
             <ContactsTable
-              contacts={allContacts}
+              contacts={visiveis}
               orderBy={orderBy}
               orderDir={orderDir}
               onSort={handleSort}
@@ -316,7 +356,7 @@ export function ContactsListClient() {
           </Card>
           <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              {allContacts.length} contato{allContacts.length === 1 ? "" : "s"}
+              {visiveis.length} contato{visiveis.length === 1 ? "" : "s"}
               {q.hasNextPage ? " carregados — há mais resultados" : ""}
             </p>
             {q.hasNextPage && (
