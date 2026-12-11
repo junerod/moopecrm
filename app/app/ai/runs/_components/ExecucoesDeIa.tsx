@@ -72,6 +72,71 @@ interface Pulso {
   historicoSemTurno: number;
 }
 
+type OrigemDoFeito = "ia" | "copiloto" | "automacao" | "base";
+
+interface Feito {
+  id: string;
+  quando: string;
+  origem: OrigemDoFeito;
+  titulo: string;
+  detalhe: string;
+}
+
+const NOME_DA_ORIGEM: Record<OrigemDoFeito, string> = {
+  ia: "Inteligência",
+  copiloto: "Copiloto",
+  automacao: "Automação",
+  base: "Base",
+};
+
+const TOM_DA_ORIGEM: Record<OrigemDoFeito, string> = {
+  ia: "border-violet-500/40 bg-violet-500/10",
+  copiloto: "border-sky-500/40 bg-sky-500/10",
+  automacao: "border-amber-500/40 bg-amber-500/10",
+  base: "border-slate-400/40 bg-slate-500/10",
+};
+
+function ListaDeFeitos({
+  feitos,
+  filtro,
+}: {
+  feitos: Feito[];
+  filtro: "tudo" | "ia" | "resto";
+}) {
+  const visiveis = feitos.filter((f) => {
+    if (filtro === "ia") return f.origem === "ia";
+    if (filtro === "resto") return f.origem !== "ia";
+    return true;
+  });
+  if (visiveis.length === 0) {
+    return (
+      <Card className="p-6 text-sm text-muted-foreground" data-testid="feitos-vazio">
+        {filtro === "ia"
+          ? "A inteligência ainda não foi chamada nesta conta."
+          : "Nada registrado neste filtro."}
+      </Card>
+    );
+  }
+  return (
+    <div className="space-y-2" data-testid="lista-de-feitos">
+      {visiveis.map((f) => (
+        <Card key={f.id} className="p-4" data-testid={`feito-${f.origem}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium">{f.titulo}</span>
+            <Badge variant="outline" className={TOM_DA_ORIGEM[f.origem]}>
+              {NOME_DA_ORIGEM[f.origem]}
+            </Badge>
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.detalhe}</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {f.quando.startsWith("1970") ? "ainda sem data" : new Date(f.quando).toLocaleString("pt-BR")}
+          </p>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 function quando(iso: string | null): string {
   if (!iso) return "ainda não";
   const data = new Date(iso);
@@ -124,6 +189,9 @@ export function ExecucoesDeIa() {
   const [erro, setErro] = useState<string | null>(null);
   const [soErros, setSoErros] = useState(false);
   const [pulso, setPulso] = useState<Pulso | null>(null);
+  const [feitos, setFeitos] = useState<Feito[] | null>(null);
+  const [erroFeitos, setErroFeitos] = useState<string | null>(null);
+  const [filtroFeito, setFiltroFeito] = useState<"tudo" | "ia" | "resto">("tudo");
 
   const carregar = useCallback(async () => {
     // Mesmo tratamento do painel de provedores, e pela mesma razão medida lá:
@@ -166,11 +234,37 @@ export function ExecucoesDeIa() {
     void carregar();
   }, [carregar]);
 
+  const carregarFeitos = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/ai/feitos");
+      const texto = await res.text();
+      let json: { data?: { feitos: Feito[] }; error?: { message?: string } };
+      try {
+        json = JSON.parse(texto);
+      } catch {
+        setErroFeitos(`resposta inesperada do servidor (${res.status})`);
+        return;
+      }
+      if (!res.ok) {
+        setErroFeitos(json?.error?.message ?? `não consegui carregar (${res.status})`);
+        return;
+      }
+      setErroFeitos(null);
+      setFeitos(json.data?.feitos ?? []);
+    } catch (e) {
+      setErroFeitos(e instanceof Error ? e.message : "não consegui falar com o servidor");
+    }
+  }, []);
+
   useEffect(() => {
     void carregarPulso();
     const id = window.setInterval(() => void carregarPulso(), 20000);
     return () => window.clearInterval(id);
   }, [carregarPulso]);
+
+  useEffect(() => {
+    void carregarFeitos();
+  }, [carregarFeitos]);
 
   if (erro) {
     return (
@@ -222,13 +316,15 @@ export function ExecucoesDeIa() {
       <header className="mb-5">
         <h1 className="text-2xl font-semibold tracking-tight">Execuções de IA</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Agora diz se o assistente está sendo chamado. Execuções mostra o que ele fez quando foi.
+          Agora diz se o assistente está sendo chamado. Execuções é só a inteligência.
+          Feito separa isso do copiloto, da automação e da base.
         </p>
       </header>
 
       <Tabs defaultValue="agora">
-        <TabsList className="grid h-11 w-full grid-cols-2">
+        <TabsList className="grid h-11 w-full grid-cols-3">
           <TabsTrigger value="agora" className="h-9">Agora</TabsTrigger>
+          <TabsTrigger value="feito" className="h-9">Feito</TabsTrigger>
           <TabsTrigger value="execucoes" className="h-9">Execuções</TabsTrigger>
         </TabsList>
 
@@ -281,6 +377,54 @@ export function ExecucoesDeIa() {
               );
             })}
           </div>
+
+          <div className="mt-5" data-testid="feito-no-agora">
+            <h2 className="text-sm font-medium">O que foi feito</h2>
+            <p className="mt-1 mb-3 text-sm text-muted-foreground">
+              Inteligência é chamada ao provedor. O resto é copiloto, automação ou base, e não conta como resposta enviada.
+            </p>
+            {erroFeitos ? (
+              <Card className="border-destructive/40 p-4 text-sm">{erroFeitos}</Card>
+            ) : !feitos ? (
+              <p className="text-sm text-muted-foreground">Carregando o que foi feito…</p>
+            ) : (
+              <ListaDeFeitos feitos={feitos} filtro="tudo" />
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="feito" className="mt-4">
+          <div className="mb-3 flex flex-wrap gap-2" data-testid="filtro-do-feito">
+            {(
+              [
+                ["tudo", "Tudo"],
+                ["ia", "Inteligência"],
+                ["resto", "Fora da inteligência"],
+              ] as const
+            ).map(([id, nome]) => (
+              <Button
+                key={id}
+                size="sm"
+                variant={filtroFeito === id ? "default" : "outline"}
+                onClick={() => setFiltroFeito(id)}
+              >
+                {nome}
+              </Button>
+            ))}
+          </div>
+          {erroFeitos ? (
+            <Card className="border-destructive/40 p-4 text-sm">
+              <p>Não consegui carregar o que foi feito.</p>
+              <p className="mt-1 text-muted-foreground">{erroFeitos}</p>
+              <Button className="mt-3" size="sm" variant="outline" onClick={() => void carregarFeitos()}>
+                Tentar de novo
+              </Button>
+            </Card>
+          ) : !feitos ? (
+            <p className="text-sm text-muted-foreground">Carregando o que foi feito…</p>
+          ) : (
+            <ListaDeFeitos feitos={feitos} filtro={filtroFeito} />
+          )}
         </TabsContent>
 
         <TabsContent value="execucoes" className="mt-4">
@@ -342,7 +486,7 @@ export function ExecucoesDeIa() {
         <Card className="p-6 text-sm text-muted-foreground" data-testid="lista-vazia">
           {soErros
             ? "Nenhuma falha registrada."
-            : "Nenhuma execução ainda. Assim que o agente atender alguém, aparece aqui."}
+            : "Nenhuma chamada de inteligência. Copiloto, automação e base estão na aba Feito."}
         </Card>
       ) : (
         <div className="space-y-2">
