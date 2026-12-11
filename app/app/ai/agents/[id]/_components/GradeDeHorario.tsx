@@ -95,6 +95,12 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
 
   return (
     <div className="space-y-3 rounded-md border border-border/60 p-3">
+      <div className="space-y-1">
+        <p className="text-sm font-medium">Quando a IA responde</p>
+        <p className="text-xs text-muted-foreground">
+          O horário libera a IA. Não é uma lista do que fica bloqueado.
+        </p>
+      </div>
       <div className="flex items-center gap-2">
         <Switch
           checked={!!bh}
@@ -102,12 +108,12 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
           disabled={disabled}
           id="bh_enabled"
         />
-        <Label htmlFor="bh_enabled">Usar grade de horário</Label>
+        <Label htmlFor="bh_enabled">Limitar o horário em que a IA responde</Label>
       </div>
       <p className="text-xs text-muted-foreground">
         {bh
-          ? "Fora da grade a mensagem espera a próxima abertura. A IA não é chamada nessa hora."
-          : "Desligada: atende a qualquer hora. É o que já vale para quem está no ar."}
+          ? "Ligada: a IA só responde dentro dos horários marcados. Fora deles ela fica parada — a mensagem espera a próxima abertura e a IA não é chamada, então não gasta."
+          : "Desligada: a IA responde o tempo todo, de dia e de noite, inclusive feriado. Ela continua ativa. Esta chave só serve para limitar."}
       </p>
       {bh ? (
         <div className="space-y-3">
@@ -157,7 +163,7 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
                             id={`bh_inteiro_${dia.id}`}
                           />
                           <Label htmlFor={`bh_inteiro_${dia.id}`} className="text-xs font-normal">
-                            O dia inteiro
+                            Responde o dia inteiro
                           </Label>
                         </div>
                         {faixa.diaInteiro ? null : (
@@ -191,12 +197,12 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
                         )}
                       </>
                     ) : (
-                      <span className="text-xs text-muted-foreground">não atende</span>
+                      <span className="text-xs text-muted-foreground">a IA não responde neste dia</span>
                     )}
                   </div>
                   {cruza ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Segue até {faixa?.fim} do dia seguinte.
+                      A IA responde até {faixa?.fim} do dia seguinte.
                     </p>
                   ) : null}
                 </div>
@@ -205,7 +211,7 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
           </div>
           {bh.weekdays.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              Nenhum dia marcado: a grade não vale e o agente continua atendendo a qualquer hora.
+              Nenhum dia marcado: não há limite. A IA responde a qualquer hora.
             </p>
           ) : null}
           <div className="flex items-center gap-2">
@@ -215,11 +221,13 @@ export function GradeDeHorario({ value, onChange, disabled }: Props) {
               disabled={disabled}
               id="bh_feriado"
             />
-            <Label htmlFor="bh_feriado">Atende em feriado nacional</Label>
+            <Label htmlFor="bh_feriado">A IA responde em feriado nacional</Label>
           </div>
           <p className="text-xs text-muted-foreground">
-            Feriados nacionais do Brasil, o calendário que o sistema já usa (2026 a 2030).
-            Desligado, nesse dia a resposta espera o próximo dia aberto. Salvar coloca a grade no ar.
+            Ligado: no feriado vale o horário daquele dia da semana. Desligado: a IA não
+            responde no feriado nacional e a mensagem espera o próximo dia em que ela atende.
+            O calendário é o nacional, de 2026 a 2030. Salvar, no alto da página, grava isto
+            neste assistente.
           </p>
         </div>
       ) : null}

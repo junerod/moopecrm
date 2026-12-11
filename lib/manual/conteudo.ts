@@ -296,7 +296,7 @@ export const CAPITULOS: readonly Capitulo[] = [
       },
       {
         tipo: "p",
-        texto: "O horário não vai no texto que ensina o tom. Abra o assistente, aba Autonomia: a chave Usar grade de horário começa desligada, e quem já atende a qualquer hora não muda. Ligada, cada dia tem o próprio horário. Um fim menor que o início segue até o dia seguinte (18:00 até 08:00). Sábado e domingo podem ficar o dia inteiro. Atende em feriado nacional liga ou desliga o calendário nacional. Fora da grade a mensagem espera. Nesta tela, Salvar já coloca a grade no ar.",
+        texto: "O horário não vai no texto que ensina o tom. Abra o assistente, aba Autonomia. Este assistente está ligado: desligado, ele não responde em hora nenhuma. Limitar o horário em que a IA responde começa desligada — desligada, a IA responde o tempo todo, inclusive de noite e em feriado. Ligada, o horário é quando a IA pode responder, não uma lista do que fica bloqueado. Fora do horário ela fica parada, a mensagem espera e a IA não é chamada. Cada dia tem o próprio horário. Um fim menor que o início segue até o dia seguinte (18:00 até 08:00). Sábado e domingo podem ficar o dia inteiro. A IA responde em feriado nacional: desligada, nesse dia ela não responde. Salvar, no alto da página, grava neste assistente.",
       },
       {
         tipo: "p",

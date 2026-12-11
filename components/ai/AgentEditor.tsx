@@ -344,6 +344,10 @@ export function AgentEditor({
               />
               <Label htmlFor="is_active_autonomy">Este assistente está ligado</Label>
             </div>
+            <p className="text-xs text-muted-foreground">
+              Ligado, ele pode responder. Desligado, ele não responde em hora nenhuma.
+              O horário fica na chave de baixo — esta aqui não marca dia nem hora.
+            </p>
             <GradeDeHorario value={grade} onChange={setGrade} disabled={disabled} />
           </Card>
         </TabsContent>
