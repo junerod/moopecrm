@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { envelopeEhDirect, parseDirectWebhook } from "./webhook";
+import { envelopeEhDirect, parseComentariosDoInstagram, parseDirectWebhook } from "./webhook";
 
 const DM = {
   object: "instagram",
@@ -57,5 +57,38 @@ describe("parseDirectWebhook", () => {
 
   it("payload capenga não estoura — a plataforma reentrega o que falha", () => {
     expect(parseDirectWebhook({ object: "instagram", entry: [{ id: "x" }] })).toEqual([]);
+  });
+
+  it("comentário no post não vira Direct e não mexe no parser da DM", () => {
+    const envelope = {
+      object: "instagram",
+      entry: [
+        {
+          id: "17841400000",
+          changes: [
+            {
+              field: "comments",
+              value: {
+                id: "c1",
+                text: "quanto custa?",
+                from: { id: "igsid-bia", username: "bia" },
+                media: { id: "post-1" },
+              },
+            },
+          ],
+        },
+      ],
+    };
+    expect(parseDirectWebhook(envelope)).toEqual([]);
+    expect(parseComentariosDoInstagram(envelope)).toEqual([
+      expect.objectContaining({
+        entrada: "comentario",
+        from: "igsid-bia",
+        externalId: "comment:c1",
+        text: "quanto custa?",
+        username: "bia",
+        mediaId: "post-1",
+      }),
+    ]);
   });
 });

@@ -36,6 +36,10 @@ describe("página comercial da suíte", () => {
     expect(pagina).toMatch(/Clínica médica/);
     expect(pagina).toMatch(/Personalizado/);
     expect(pagina).toMatch(/Instagram/);
+    expect(pagina).toMatch(/API da Meta/);
+    expect(pagina).toMatch(/Squad/);
+    expect(pagina).toMatch(/R\$ 3\.000/);
+    expect(pagina).not.toMatch(/sem risco/i);
     expect(pagina).toMatch(/FaceJus/);
     expect(pagina).toMatch(/sem cadastro aberto/);
     expect(pagina).toMatch(/O WhatsApp fala o que a frota já sabe/);

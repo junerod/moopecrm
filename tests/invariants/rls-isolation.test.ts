@@ -222,6 +222,10 @@ beforeAll(() => {
             (organization_id, conversation_id, requested_action, policy_result, idempotency_key)
           values (v_org, v_conv, 'move_lead_stage', 'REQUIRE_CONFIRMATION', 'rls-' || v_org::text);
         end if;
+        if not exists (select 1 from public.instagram_trabalhos where organization_id = v_org) then
+          insert into public.instagram_trabalhos (organization_id, kind, titulo, corpo)
+          values (v_org, 'rascunho', 'RLS', 'texto');
+        end if;
       end loop;
     end
     $seed$;
@@ -264,6 +268,8 @@ const TABLES = [
   "moope_inbound_events",
   "ai_copilot_suggestions",
   "ai_action_requests",
+  // migration 0219 — rascunho de post. Leitura agent; escrita manager.
+  "instagram_trabalhos",
   // ⚠️ `webhook_lead_captures` (migration 0174) NÃO entra nesta lista, e a
   // ausência é deliberada: a policy dela exige `manager`, e o usuário semeado
   // aqui é `agent` — o controle positivo falharia por ACERTO, e a "correção"

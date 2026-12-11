@@ -32,6 +32,7 @@ ser fonte sem ninguém decidir isso.
 | `manual-do-operador.architecture.json` | tela `/app/manual` — índice ilustrado, busca e as portas (hub, ⌘K, Inbox vazio, Modelos prontos) |
 | `productization-3c.architecture.json` | Etapa 3C — Início / Meu Negócio / Conhecimento / Assistentes / Automações sobre engines já existentes |
 | `campanhas-premium.architecture.json` | Campanhas premium — wizard /nova, start assíncrono, worker único, dispatcher por canal |
+| `presenca-instagram.architecture.json` | Instagram — três ícones na caixa, posts da conta conectada, rascunho com aprovação; o login do Direct não muda |
 
 > **Esta tabela já apodreceu uma vez:** ela listava 8 mapas quando o disco tinha 9 — faltava
 > `indice-de-atrito`. Nenhum teste lê este README (o gate lê os `.json`), então mapa novo que

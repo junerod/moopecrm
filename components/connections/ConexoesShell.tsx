@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { CanalDirectClient } from "./CanalDirectClient";
+import { GuiaDaApiMeta } from "./GuiaDaApiMeta";
 import { CanalHospedadoClient } from "./CanalHospedadoClient";
 import { CanalOficialClient } from "./CanalOficialClient";
 import { CanalParceiroClient } from "./CanalParceiroClient";
@@ -62,6 +63,7 @@ export function ConexoesShell({ wahaConfigured }: { wahaConfigured: boolean }) {
 
   return (
     <Tabs value={aba} onValueChange={(v) => irPara(v, sub)} className="flex flex-col gap-4">
+      <GuiaDaApiMeta onIr={(proxima) => irPara(proxima)} />
       <TabsList>
         {/* Rótulos pelo que o usuário RECONHECE, não pelo nome técnico do motor por
             trás: ele sabe se leu um QR ou se tem conta na Meta; a sigla do provedor

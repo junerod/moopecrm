@@ -103,6 +103,11 @@ export interface EntradaDeMensagem {
    * lendo o `event_log` meses depois, se saiba por onde a mensagem entrou.
    */
   origem: string;
+  /**
+   * Comentário no post não acorda o agente. A resposta privada é irreversível
+   * e só sai pelo botão da pessoa. Direct e WhatsApp não passam isto.
+   */
+  semDespachoAutomatico?: boolean;
 }
 
 /**
@@ -117,7 +122,9 @@ export async function aplicarEfeitosPosEntrada(
 ): Promise<void> {
   await aplicarOptOut(admin, entrada);
   await abrirDemanda(admin, entrada);
-  await pedirDespachoDoAgente(admin, entrada);
+  if (!entrada.semDespachoAutomatico) {
+    await pedirDespachoDoAgente(admin, entrada);
+  }
   const { avisarAssessorSeClienteNovo, avisarAssessorSeLeadRespondeu } = await import(
     "@/lib/assessor/avisar"
   );

@@ -38,7 +38,9 @@ function AjudaOperador() {
       <p className="text-sm text-muted-foreground">
         Você só precisa do <strong>@</strong> da empresa. Clique no botão: a
         Meta pede senha e Authenticator. O CRM acha a conta e traz as
-        mensagens da caixa para a Inbox. Não lê post nem anúncio. Enquanto
+        mensagens da caixa para a Inbox. Posts e comentários ficam na tela
+        Instagram e pedem uma autorização a mais — este botão não muda.
+        Enquanto
         o app da Meta estiver em desenvolvimento, só entra Direct de quem
         também é testador.
       </p>
@@ -115,6 +117,9 @@ export function CanalDirectClient() {
             acao="Abrir a Inbox"
             href="/app/inbox"
           />
+          <Button asChild variant="outline" data-testid="instagram-ver-posts">
+            <a href="/app/instagram">Ver posts e rascunhos</a>
+          </Button>
           <Button
             type="button"
             variant="outline"

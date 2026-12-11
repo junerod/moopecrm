@@ -236,6 +236,18 @@ const PARES: Array<{
     simbolo: "AutomationRunStatus",
   },
   {
+    tabela: "instagram_trabalhos",
+    coluna: "kind",
+    arquivo: "lib/channels/instagram/trabalhos.ts",
+    simbolo: "KINDS_DO_TRABALHO",
+  },
+  {
+    tabela: "instagram_trabalhos",
+    coluna: "status",
+    arquivo: "lib/channels/instagram/trabalhos.ts",
+    simbolo: "STATUS_DO_TRABALHO",
+  },
+  {
     tabela: "contacts",
     coluna: "papel",
     arquivo: "lib/crm/papel-e-temperatura.ts",

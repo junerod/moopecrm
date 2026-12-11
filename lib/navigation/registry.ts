@@ -22,6 +22,7 @@ import {
   Gauge,
   House,
   Inbox,
+  InstagramLogo,
   Kanban,
   Key,
   Lightbulb,
@@ -468,6 +469,17 @@ export const NAV_DESTINATIONS: NavDestination[] = [
     minRole: "admin",
     sidebar: true,
     healthDot: true,
+  },
+  {
+    href: "/app/instagram",
+    label: "Instagram",
+    description:
+      "Posts da conta conectada, rascunho com aprovação e leitura do que o concorrente deixou público.",
+    aliases: ["direct", "comentário", "comentario", "post", "concorrente", "rascunho"],
+    icon: InstagramLogo,
+    group: "canais",
+    minRole: "admin",
+    sidebar: true,
   },
   {
     href: "/app/integrations/moope",

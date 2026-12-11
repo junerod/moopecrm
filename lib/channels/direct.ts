@@ -19,9 +19,25 @@ export {
   montarUrlDeConsentimento,
   trocarCodigoPorConta,
 } from "./instagram/oauth";
-export { receberDirectAposAutorizar } from "./instagram/receber";
+export {
+  assinarComentariosJuntoComMensagens,
+  receberDirectAposAutorizar,
+} from "./instagram/receber";
 export {
   emitirEstadoInstagram,
   normalizarArrobaInstagram,
   verificarEstadoInstagram,
 } from "./instagram/oauth-estado";
+export { contarPorMidia, lerPostsDaConta } from "./instagram/leitura";
+export type { PostLido } from "./instagram/leitura";
+export {
+  buscarTrabalho,
+  criarTrabalho,
+  decidirTrabalho,
+  gravarDesfecho,
+  listarTrabalhos,
+  montarCorpo,
+  tabelaAusente,
+} from "./instagram/trabalhos";
+export { imagemPublicaHttps, publicarImagemAprovada, publicarTrabalhoAprovado } from "./instagram/publicar";
+export { enviarRespostaPrivadaUmaVez, podeResponderEmPrivado } from "./instagram/resposta-privada";

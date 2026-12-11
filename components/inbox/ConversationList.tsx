@@ -10,6 +10,7 @@ import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 
 import { ConversationListItem } from "./ConversationListItem";
+import { LegendaDoCanal } from "./LegendaDoCanal";
 import { EmptyInbox } from "@/components/empty";
 import {
   useConversationsRealtime,
@@ -131,6 +132,7 @@ export function ConversationList({
 
   return (
     <div className="flex h-full flex-col">
+      <LegendaDoCanal />
       <IndicadorDeCarga
         ativo={q.isFetching && !q.isLoading && !q.isFetchingNextPage}
         rotulo="Atualizando conversas…"

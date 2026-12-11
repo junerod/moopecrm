@@ -126,8 +126,9 @@ export function CanalParceiroClient() {
           <div>
             <h3 className="text-sm font-semibold">Conectar por {rotulo}</h3>
             <p className="text-xs text-muted-foreground">
-              Um número oficial (WhatsApp Business) conectado através do seu provedor. As mensagens
-              entram e saem pelo CRM, e os modelos aprovados são os mesmos da sua conta.
+              Número comprado no parceiro: é WhatsApp oficial da Meta, sem você criar o app.
+              Cole a chave que o parceiro entregou e devolva o webhook. Fora de 24 horas
+              só sai modelo aprovado. Não use o mesmo número do QR.
             </p>
           </div>
           {conectado ? (

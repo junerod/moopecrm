@@ -1,11 +1,15 @@
 "use client";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { apiClient } from "@/lib/api/client";
 import { Badge } from "@/components/ui/badge";
 import { JanelaSelo } from "@/components/inbox/JanelaSelo";
-import { DotsThree, InstagramLogo, Phone, WhatsappLogo } from "@/lib/ui/icons";
+import { DotsThree, Phone } from "@/lib/ui/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,12 +35,13 @@ import { rotuloDoDono } from "@/lib/inbox/rotulo-do-dono";
 import { ReassignDialog } from "@/components/inbox/ReassignDialog";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 import { contatoDoEmbed, rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
-import { especieDoProvider, rotuloDaEspecie } from "@/lib/channels/especie";
+import { faceDaConversa } from "@/lib/channels/face-da-conversa";
 import { cn } from "@/lib/utils";
 import { classeFundoDoHeader } from "@/lib/inbox/fundo-da-linha";
 import { MarcarPessoa } from "./MarcarPessoa";
 import { PainelAjudaDoPapel } from "./AjudaDoPapel";
 import { SeloDaPessoa } from "./SeloDaPessoa";
+import { ChipDoCanal } from "./SeloDoCanal";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -72,6 +77,10 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
   const automaticoDaOrg = useAutomaticoAtivo();
   const [reassignOpen, setReassignOpen] = useState(false);
   const [ajudaPapel, setAjudaPapel] = useState(false);
+  const [respostaAberta, setRespostaAberta] = useState(false);
+  const [textoPrivado, setTextoPrivado] = useState("");
+  const [enviandoPrivado, setEnviandoPrivado] = useState(false);
+  const qc = useQueryClient();
 
   const c = contatoDoEmbed(conversation.contacts);
   const displayName = rotuloDoContato(c);
@@ -94,7 +103,10 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
     automaticoDaOrg: automaticoDaOrg.data,
   });
 
-  const especie = especieDoProvider(conversation.channel_sessions?.provider ?? null);
+  const face = faceDaConversa({
+    provider: conversation.channel_sessions?.provider,
+    metadata: conversation.metadata,
+  });
   const encerrada = status === "closed" || status === "archived";
   const podeDevolver = travaVigente;
   const podePausar =
@@ -116,19 +128,10 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
         <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
           <h2 className="min-w-0 truncate text-[15px] font-semibold leading-tight md:text-lg">{displayName}</h2>
           <SeloDaPessoa contact={c} />
-          {especie ? (
-            <Badge
-              variant="outline"
-              className="hidden h-5 gap-1 px-1.5 text-[11px] md:inline-flex"
-              data-testid="canal-da-conversa"
-            >
-              {especie === "direct" ? (
-                <InstagramLogo size={12} weight="fill" aria-hidden />
-              ) : (
-                <WhatsappLogo size={12} weight="fill" aria-hidden />
-              )}
-              {rotuloDaEspecie(especie)}
-            </Badge>
+          {face ? (
+            <span data-testid="canal-da-conversa" className="inline-flex shrink-0">
+              <ChipDoCanal face={face} />
+            </span>
           ) : null}
           <Badge variant="outline" className="hidden h-5 px-1.5 text-[11px] sm:inline-flex">
             {t(STATUS_LABEL[status] ?? status)}
@@ -217,6 +220,14 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
                   onAjuda={() => setAjudaPapel(true)}
                 />
               </div>
+            ) : null}
+            {face === "instagram" && conversation.metadata?.resposta_privada !== true ? (
+              <DropdownMenuItem
+                data-testid="abrir-resposta-privada"
+                onClick={() => setRespostaAberta(true)}
+              >
+                Responder no Direct (uma vez)
+              </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem
               disabled={marcarNaoLida.isPending}
@@ -319,6 +330,50 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {respostaAberta && face === "instagram" && conversation.metadata?.resposta_privada !== true ? (
+        <form
+          className="basis-full grid gap-2 border-t border-[var(--color-border)] pt-2"
+          data-testid="resposta-privada"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setEnviandoPrivado(true);
+            try {
+              await apiClient.post("/api/v1/channels/direct/resposta-privada", {
+                conversation_id: conversation.id,
+                texto: textoPrivado,
+              });
+              toast.success("Resposta enviada no Direct. Só sai uma vez.");
+              setTextoPrivado("");
+              setRespostaAberta(false);
+              qc.invalidateQueries({ queryKey: ["conversations"] });
+              qc.invalidateQueries({ queryKey: ["messages", conversation.id] });
+            } catch (err) {
+              showApiError(err);
+            } finally {
+              setEnviandoPrivado(false);
+            }
+          }}
+        >
+          <p className="text-xs text-muted-foreground">
+            Isto abre o Direct a partir do comentário. Não dá para desfazer, e não repete.
+          </p>
+          <Textarea
+            value={textoPrivado}
+            onChange={(ev) => setTextoPrivado(ev.target.value)}
+            rows={2}
+            required
+            placeholder="A resposta que a pessoa recebe no Direct"
+          />
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={enviandoPrivado}>
+              {enviandoPrivado ? "Enviando…" : "Enviar no Direct"}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setRespostaAberta(false)}>
+              Cancelar
+            </Button>
+          </div>
+        </form>
+      ) : null}
       <PainelAjudaDoPapel aberta={ajudaPapel} onAberta={setAjudaPapel} />
       <ReassignDialog
         conversationId={conversation.id}

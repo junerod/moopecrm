@@ -48,33 +48,33 @@ const pintar = (conv: ConversationWithContact, mostrarCanal: boolean) =>
 
 describe("mostra o número da empresa quando há mais de um canal", () => {
   it("pinta o número por onde a conversa entrou", () => {
-    pintar(comCanal({ phone_number: "+19392301037", display_name: "MP wp" }), true);
+    pintar(comCanal({ phone_number: "+19392301037", display_name: "MP wp", provider: "waha" }), true);
     expect(screen.getByText("+19392301037")).toBeInTheDocument();
   });
 
   it("cai no NOME do canal quando ainda não há número", () => {
     // Canal recém-conectado pode não ter número resolvido; mostrar nada seria
     // pior que mostrar como ele se chama.
-    pintar(comCanal({ phone_number: null, display_name: "Canal novo" }), true);
+    pintar(comCanal({ phone_number: null, display_name: "Canal novo", provider: "waha" }), true);
     expect(screen.getByText("Canal novo")).toBeInTheDocument();
   });
 
   it("explica o rótulo no title — o número solto não diz o que é", () => {
-    pintar(comCanal({ phone_number: "+19392301037", display_name: null }), true);
-    expect(screen.getByTitle("Entrou por +19392301037")).toBeInTheDocument();
+    pintar(comCanal({ phone_number: "+19392301037", display_name: null, provider: "waha" }), true);
+    expect(screen.getByTitle("Entrou pelo WhatsApp · +19392301037")).toBeInTheDocument();
   });
 
   it("não confunde com o número do CLIENTE", () => {
     // O contato tem +595999; o canal tem +1939. O que aparece no badge é o da
     // EMPRESA — trocar os dois faria o atendente ligar para si mesmo.
-    pintar(comCanal({ phone_number: "+19392301037", display_name: null }), true);
-    expect(screen.getByTitle("Entrou por +19392301037")).toBeInTheDocument();
-    expect(screen.queryByTitle("Entrou por +595999")).not.toBeInTheDocument();
+    pintar(comCanal({ phone_number: "+19392301037", display_name: null, provider: "waha" }), true);
+    expect(screen.getByTitle("Entrou pelo WhatsApp · +19392301037")).toBeInTheDocument();
+    expect(screen.queryByTitle(/595999/)).not.toBeInTheDocument();
   });
 });
 
-describe("Instagram não se disfarça de WhatsApp", () => {
-  it("pinta Instagram mesmo com um canal só", () => {
+describe("a origem aparece mesmo com um canal só", () => {
+  it("Direct não se disfarça de WhatsApp nem de comentário", () => {
     pintar(
       comCanal({
         phone_number: null,
@@ -83,7 +83,24 @@ describe("Instagram não se disfarça de WhatsApp", () => {
       }),
       false,
     );
+    expect(screen.getByTestId("lista-canal-especie")).toHaveTextContent("Direct");
+    expect(screen.getByTestId("marca-do-canal")).toHaveAttribute("data-face", "direct");
+  });
+
+  it("comentário no post é Instagram", () => {
+    const conv = {
+      ...comCanal({ phone_number: null, display_name: "@moopetec", provider: "instagram" }),
+      metadata: { entrada: "comentario" },
+    } as ConversationWithContact;
+    pintar(conv, false);
     expect(screen.getByTestId("lista-canal-especie")).toHaveTextContent("Instagram");
+    expect(screen.getByTestId("marca-do-canal")).toHaveAttribute("data-face", "instagram");
+  });
+
+  it("WhatsApp leva o ícone mesmo quando o número não entra na linha", () => {
+    pintar(comCanal({ phone_number: "+19392301037", display_name: "MP wp", provider: "waha" }), false);
+    expect(screen.getByTestId("marca-do-canal")).toHaveAttribute("data-face", "whatsapp");
+    expect(screen.queryByText("+19392301037")).not.toBeInTheDocument();
   });
 });
 

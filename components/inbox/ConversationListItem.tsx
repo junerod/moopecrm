@@ -1,7 +1,7 @@
 "use client";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { InstagramLogo, Robot, WhatsappLogo } from "@/lib/ui/icons";
+import { Robot } from "@/lib/ui/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { TagChip } from "@/components/ds/TagChip";
@@ -13,7 +13,8 @@ import { contatoDoEmbed, rotuloDoContato } from "@/lib/contacts/rotulo-do-contat
 import { ehTemperaturaDoLead } from "@/lib/crm/papel-e-temperatura";
 import { CLASSE_DOT_TEMPERATURA } from "@/lib/crm/temperatura-visual";
 import { metaDaLinha } from "@/lib/inbox/meta-da-linha";
-import { especieDoProvider, rotuloDaEspecie } from "@/lib/channels/especie";
+import { faceDaConversa } from "@/lib/channels/face-da-conversa";
+import { ChipDoCanal, MarcaNaFoto } from "./SeloDoCanal";
 import { classeFundoDaLinha } from "@/lib/inbox/fundo-da-linha";
 import { SeloDaPessoa } from "./SeloDaPessoa";
 import { TextoWhatsapp } from "./TextoWhatsapp";
@@ -150,9 +151,12 @@ export function ConversationListItem({
   // respondendo. Cai no nome do canal quando não há número (canal recém-criado).
   const canal = conversation.channel_sessions ?? null;
   const rotuloCanal = canal?.phone_number ?? canal?.display_name ?? null;
-  const especie = especieDoProvider(canal?.provider ?? null);
-  const ehDirect = especie === "direct";
-  const rotuloEspecie = especie ? rotuloDaEspecie(especie) : null;
+  const face = faceDaConversa({
+    provider: canal?.provider,
+    metadata: conversation.metadata,
+  });
+  const detalheDoNumero = face === "whatsapp" && mostrarCanal ? rotuloCanal : null;
+  const detalheDoDirect = face === "direct" && mostrarCanal ? rotuloCanal : null;
 
   return (
     <button
@@ -195,6 +199,7 @@ export function ConversationListItem({
           )}
           aria-hidden
         />
+        {face ? <MarcaNaFoto face={face} /> : null}
       </div>
 
       <div className="min-w-0 flex-1">
@@ -266,24 +271,10 @@ export function ConversationListItem({
               {rotuloDoDono({ viewerUserId: viewerUserId ?? "", comando }).texto}
             </span>
           )}
-          {ehDirect ? (
-            <span
-              className="inline-flex h-5 items-center gap-1 rounded-full border border-border px-1.5 text-[10px] text-muted-foreground"
-              data-testid="lista-canal-especie"
-              title={rotuloCanal ? `Entrou pelo Instagram · ${rotuloCanal}` : "Entrou pelo Instagram"}
-            >
-              <InstagramLogo size={11} weight="fill" aria-hidden />
-              {rotuloEspecie}
-              {mostrarCanal && rotuloCanal ? ` · ${rotuloCanal}` : ""}
-            </span>
+          {face ? (
+            <ChipDoCanal face={face} detalhe={detalheDoNumero ?? detalheDoDirect} />
           ) : mostrarCanal && rotuloCanal ? (
-            <span
-              className="inline-flex h-5 items-center gap-1 rounded-full border border-border px-1.5 text-[10px] text-muted-foreground"
-              title={`Entrou por ${rotuloCanal}`}
-            >
-              <WhatsappLogo size={11} weight="fill" aria-hidden />
-              {rotuloCanal}
-            </span>
+            <span title={`Entrou por ${rotuloCanal}`}>{rotuloCanal}</span>
           ) : null}
           {c?.is_blocked && <StatusBadge tone="red">Bloqueado</StatusBadge>}
           {c?.is_anonymized && <StatusBadge tone="indigo">Anonimizado</StatusBadge>}

@@ -52,6 +52,25 @@ describe("montarUrlDeConsentimento", () => {
       "instagram_business_basic,instagram_business_manage_messages",
     );
     expect(url.searchParams.get("scope")).not.toMatch(/pages_/);
+    expect(url.searchParams.get("scope")).not.toMatch(/content_publish/);
+  });
+
+  it("o salto pede leitura e publicação sem tirar o Direct", () => {
+    const url = new URL(
+      montarUrlDeConsentimento({
+        app: { appId: "123", appSecret: "s", graphVersion: "v22.0" },
+        redirectUri: "https://crm.exemplo.com/api/v1/channels/direct/oauth/callback",
+        state: "abc",
+        ampliar: true,
+      }),
+    );
+    const scope = url.searchParams.get("scope") ?? "";
+    expect(scope.startsWith("instagram_business_basic,instagram_business_manage_messages")).toBe(
+      true,
+    );
+    expect(scope).toContain("instagram_business_manage_comments");
+    expect(scope).toContain("instagram_business_manage_insights");
+    expect(scope).toContain("instagram_business_content_publish");
   });
 });
 

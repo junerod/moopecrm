@@ -33,17 +33,32 @@ export function configuracaoDoAppMeta(
   };
 }
 
+/**
+ * Leitura de post, comentário e publicação. NÃO entra no consentimento
+ * padrão: a Meta recusa o login inteiro se o app ainda não tem o escopo,
+ * e o Direct que já funciona cairia junto.
+ */
+export const ESCOPOS_DO_SALTO = [
+  "instagram_business_manage_comments",
+  "instagram_business_manage_insights",
+  "instagram_business_content_publish",
+] as const;
+
 export function montarUrlDeConsentimento(input: {
   app: AppMeta;
   redirectUri: string;
   state: string;
+  ampliar?: boolean;
 }): string {
   const url = new URL("https://www.instagram.com/oauth/authorize");
   url.searchParams.set("client_id", input.app.appId);
   url.searchParams.set("redirect_uri", input.redirectUri);
   url.searchParams.set("state", input.state);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", ESCOPOS_DO_INSTAGRAM.join(","));
+  const escopos = input.ampliar
+    ? [...ESCOPOS_DO_INSTAGRAM, ...ESCOPOS_DO_SALTO]
+    : [...ESCOPOS_DO_INSTAGRAM];
+  url.searchParams.set("scope", escopos.join(","));
   return url.toString();
 }
 

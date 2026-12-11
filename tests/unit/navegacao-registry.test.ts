@@ -142,6 +142,7 @@ describe("sidebarGroups", () => {
     const integracoes = sidebarGroups(true, null).find((g) => g.group.id === "canais");
     expect(integracoes?.items.map((i) => i.href)).toEqual([
       "/app/connections",
+      "/app/instagram",
       "/app/integrations/moope",
       "/app/integrations/facejus",
       "/app/integrations/assessor",

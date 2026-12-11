@@ -245,6 +245,7 @@ aplica.
 | `20261207210000` | `0216_resposta_direta_da_gestao` | **A frase da gestão nasce desligada.** `moope_connections.resposta_direta` default false. Só a locadora liga, na tela de integração. Facejus e quem atende na mão não ganham o caminho sem modelo. |
 | `20261210200000` | `0217_a_chave_salva_volta_na_lista` | **A chave de IA gravava e a lista continuava vazia.** O POST usa service role (passa). A tela lê a view `security_invoker` com o JWT. Desde a 0150 a única policy era FOR ALL (membro e admin). O dono da instalação, no suporte, não é membro da empresa: SELECT devolve zero e a tela diz "Nenhuma chave cadastrada ainda". O manager via o mesmo vazio — a página deixa ele entrar e a policy pedia admin. Volta um SELECT separado: manager da empresa ou `fn_is_platform_admin()`. Escrita segue admin. As colunas cifradas continuam sem GRANT. |
 | `20261210210000` | `0218_a_chave_antiga_solta` | **Trocar a chave do agente deixava a anterior presa.** A versão no ar é imutável; a anterior fica `superseded` e a FK `ON DELETE RESTRICT` segue nela, então a lixeira recusa para sempre. O trigger passa a deixar `credential_id` ir a nulo só em `superseded` e `archived`, sem mexer no resto. A versão publicada continua intocável. |
+| `20261211170000` | `0219_trabalho_de_presenca` | **Rascunho e leitura de concorrente precisam sobreviver ao refresh.** `instagram_trabalhos` nasce aberto. Publicar é outro passo, só depois de aprovado, e a tela recusa legenda sem imagem https. A policy lê com `agent` e escreve com `manager`. |
 
 ## Reproducibility
 

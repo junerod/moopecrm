@@ -45,7 +45,8 @@ const MESA = [
   {
     icone: Inbox,
     titulo: "Caixa de WhatsApp e Instagram",
-    texto: "A conversa, o histórico e quem está cuidando ficam juntos. Cliente novo aparece na hora.",
+    texto:
+      "WhatsApp e Instagram na mesma lista, com o ícone de onde entrou. Comentário de post vira conversa. Cliente novo aparece na hora.",
   },
   {
     icone: Kanban,
@@ -144,7 +145,37 @@ const PERGUNTAS = [
   },
   {
     q: "Por onde o cliente fala?",
-    a: "WhatsApp — lendo o QR ou pelo canal oficial — e Instagram. Os dois caem na mesma caixa.",
+    a: "Pela API da Meta: número oficial, número comprado num parceiro, e Instagram. O QR também existe, para grupo e conversa já aberta, e não é a API oficial. Fora de 24 horas, no oficial, só sai modelo aprovado. A Meta cobra a conversa e pode baixar a qualidade do número.",
+  },
+  {
+    q: "E o Squad?",
+    a: "O site deles, lido em 11 de dezembro de 2026, cobra de R$ 1.500 a R$ 7.500 por mês, em contrato de 12 meses. O plano em destaque é R$ 3.000: dois agentes e três acessos. O que compete é atendimento e venda no WhatsApp. Aqui a licença não tem mensalidade nem taxa por pessoa, a equipe entra inteira, e os dados ficam na máquina de quem opera. Proposta com preço ainda não sai sozinha. Nota fiscal, jurídico, RH e anúncio pago não são desta mesa.",
+  },
+] as const;
+
+const SQUAD_PLANOS = [
+  { plano: "Starter", valor: "R$ 1.500", detalhe: "por mês · 1 agente · 1 acesso" },
+  { plano: "Business", valor: "R$ 3.000", detalhe: "por mês · 2 agentes · 3 acessos" },
+  { plano: "Enterprise", valor: "R$ 7.500", detalhe: "por mês · 6 agentes · 10 acessos" },
+] as const;
+
+const SQUAD_LINHAS = [
+  {
+    tema: "Atendimento e funil",
+    deles: "Um agente com nome, quadro e mentoria.",
+    nosso: "Caixa, funil, agenda, equipe e histórico. A operação, não um quadro alugado.",
+  },
+  {
+    tema: "WhatsApp",
+    deles: "Só a API oficial da Meta.",
+    nosso:
+      "API oficial e, à parte, o QR. Grupo completo fica no QR. Campanha em massa com modelo sai no número da API Oficial.",
+  },
+  {
+    tema: "Instagram",
+    deles: "Não é o produto que o site vende hoje.",
+    nosso:
+      "Direct na mesma caixa. Comentário, ranking do que gerou conversa e rascunho pedem uma autorização a mais. Publicar só com o ok de uma pessoa.",
   },
 ] as const;
 
@@ -597,6 +628,56 @@ export function SuiteComercial({
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section id="squad" className="scroll-mt-24 border-b border-border" data-testid="comparacao-squad">
+        <div className="mx-auto w-full max-w-6xl px-6 py-20">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            Comparado com o Squad
+          </p>
+          <h2 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">
+            Eles alugam o funcionário. O {marca.nome} é a mesa.
+          </h2>
+          <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
+            Preço lido em squad.com no dia 11 de dezembro de 2026. Os três planos são anuais, de 12
+            meses. No ano: R$ 18 mil, R$ 36 mil e R$ 90 mil, antes da conta da Meta por mensagem. A
+            licença daqui não tem mensalidade.
+          </p>
+          <ul className="mt-10 grid gap-4 md:grid-cols-3">
+            {SQUAD_PLANOS.map((plano) => (
+              <li
+                key={plano.plano}
+                className={`rounded-3xl border p-6 ${plano.plano === "Business" ? "border-nav bg-nav text-white" : "border-border bg-[var(--color-surface)]"}`}
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-70">{plano.plano}</p>
+                <p className="mt-2 text-3xl font-bold tracking-tight">{plano.valor}</p>
+                <p className="mt-2 text-sm opacity-80">{plano.detalhe}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 overflow-hidden rounded-3xl border border-border">
+            <div className="grid grid-cols-[1.1fr_1fr_1.2fr] gap-3 bg-muted/50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <span>Onde</span>
+              <span>Squad</span>
+              <span>{marca.nome}</span>
+            </div>
+            {SQUAD_LINHAS.map((linha) => (
+              <div
+                key={linha.tema}
+                className="grid gap-2 border-t border-border px-4 py-4 text-sm md:grid-cols-[1.1fr_1fr_1.2fr] md:gap-3"
+              >
+                <p className="font-semibold">{linha.tema}</p>
+                <p className="text-muted-foreground">{linha.deles}</p>
+                <p>{linha.nosso}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            O que não prometemos: número que nunca cai, anúncio pago, métrica privada de concorrente,
+            e orçamento com preço saindo sozinho. No número comprado num parceiro, o modelo aprovado
+            sai na conversa; o disparo em massa com modelo está no número da API Oficial.
+          </p>
         </div>
       </section>
 

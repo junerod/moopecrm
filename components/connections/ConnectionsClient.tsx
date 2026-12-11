@@ -314,6 +314,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
+          Este caminho lê o QR no celular. Não é a API da Meta, e o WhatsApp pode restringir o número.{" "}
           {isError
             ? "Não foi possível carregar seus números."
             : list.length === 0

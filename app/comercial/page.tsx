@@ -7,7 +7,7 @@ import { marcaDaSaida } from "@/lib/branding/saida";
 export const metadata: Metadata = {
   title: "Conheça",
   description:
-    "CRM no WhatsApp e no Instagram: caixa, funil, bot, assistente e Meu Assessor. Modelos prontos para comercial, clínica, escritório, locação e software. A conta abre com a operação.",
+    "CRM no WhatsApp e no Instagram: caixa, funil, bot, assistente e Meu Assessor. API da Meta e QR, cada um no seu lugar. Modelos prontos para comercial, clínica, escritório, locação e software.",
 };
 
 export default async function ComercialPage() {

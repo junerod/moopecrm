@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Instagram — caixa, posts e rascunho",
+    "subtitle": "O login do Direct não muda. Comentário não responde sozinho.",
+    "output": "presenca-instagram.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "O que a pessoa vê" },
+    { "id": "app", "label": "App / API" },
+    { "id": "rede", "label": "Conta conectada" }
+  ],
+  "mainPath": ["caixa", "direct", "comentario", "tela", "rascunho"],
+  "nodes": [
+    { "id": "caixa", "lane": "humano", "col": 0, "type": "frontend", "label": "/app/inbox", "sublabel": "três ícones" },
+    { "id": "tela", "lane": "humano", "col": 1, "type": "frontend", "label": "/app/instagram", "sublabel": "posts e ajuda" },
+    { "id": "conexoes", "lane": "humano", "col": 0, "type": "frontend", "label": "Conexões", "sublabel": "login que já existia" },
+    { "id": "direct", "lane": "rede", "col": 1, "type": "lib", "label": "Direct", "sublabel": "mensagens" },
+    { "id": "comentario", "lane": "rede", "col": 2, "type": "lib", "label": "Comentário", "sublabel": "só com autorização extra" },
+    { "id": "posts", "lane": "app", "col": 2, "type": "api", "label": "GET presenca", "sublabel": "curtida e comentário" },
+    { "id": "rascunho", "lane": "app", "col": 3, "type": "api", "label": "instagram_trabalhos", "sublabel": "nasce aberto" },
+    { "id": "publicar", "lane": "rede", "col": 4, "type": "lib", "label": "Publicar", "sublabel": "aprovado e imagem https" },
+    { "id": "privada", "lane": "app", "col": 3, "type": "api", "label": "Resposta privada", "sublabel": "uma vez, pedida" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "conexoes", "to": "direct", "label": "o mesmo login" },
+    { "id": "e2", "from": "direct", "to": "caixa", "label": "ícone Direct" },
+    { "id": "e3", "from": "comentario", "to": "caixa", "label": "ícone Instagram" },
+    { "id": "e4", "from": "tela", "to": "posts", "label": "ler a conta" },
+    { "id": "e5", "from": "posts", "to": "direct", "label": "token já guardado" },
+    { "id": "e6", "from": "tela", "to": "rascunho", "label": "guardar" },
+    { "id": "e7", "from": "rascunho", "to": "publicar", "label": "só aprovado" },
+    { "id": "e8", "from": "caixa", "to": "privada", "label": "pessoa pede" },
+    { "id": "e9", "from": "privada", "to": "comentario", "label": "uma vez" },
+    { "id": "e10", "from": "comentario", "to": "posts", "label": "conta as conversas" }
+  ]
+}

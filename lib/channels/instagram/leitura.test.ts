@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+
+import { briefDeConcorrente, rascunhoAPartirDoMaterial } from "./brief";
+import { contarPorMidia, motivoDaFalha, ordenarPorResposta, postsDoCorpo } from "./leitura";
+
+describe("leitura da conta", () => {
+  it("ordena por comentário, e curtida desempata", () => {
+    const posts = ordenarPorResposta([
+      {
+        id: "a",
+        legenda: "a",
+        tipo: "IMAGE",
+        quando: null,
+        link: null,
+        curtidas: 100,
+        comentarios: 1,
+      },
+      {
+        id: "b",
+        legenda: "b",
+        tipo: "IMAGE",
+        quando: null,
+        link: null,
+        curtidas: 2,
+        comentarios: 9,
+      },
+    ]);
+    expect(posts.map((p) => p.id)).toEqual(["b", "a"]);
+  });
+
+  it("corpo sem lista não inventa post", () => {
+    expect(postsDoCorpo({})).toEqual([]);
+    expect(postsDoCorpo({ data: [{ caption: "sem id" }] })).toEqual([]);
+  });
+
+  it("permissão recusada não vira falha de rede", () => {
+    expect(motivoDaFalha(403, "(#10) permission denied")).toBe("sem_permissao");
+    expect(motivoDaFalha(500, "timeout")).toBe("rede");
+  });
+});
+
+describe("brief de concorrente", () => {
+  it("não promete alcance e aponta o post que respondeu", () => {
+    const brief = briefDeConcorrente({
+      nossos: [{ legenda: "Aula experimental", comentarios: 4, curtidas: 10 }],
+      colado: "Eles oferecem a primeira aula grátis.",
+    });
+    expect(brief.texto).toContain("não é o alcance");
+    expect(brief.texto).toContain("Aula experimental");
+    expect(brief.texto).toContain("primeira aula grátis");
+    expect(brief.texto).not.toMatch(/alcance de \d/);
+  });
+
+  it("o rascunho parte do material e do post que respondeu", () => {
+    const texto = rascunhoAPartirDoMaterial({
+      material: "Aula experimental às quartas.",
+      nosso: { legenda: "Primeira aula", comentarios: 3 },
+    });
+    expect(texto).toContain("Aula experimental");
+    expect(texto).toContain("Primeira aula");
+    expect(texto).toContain("Nada disto é publicado");
+  });
+});
+
+describe("conversas nascidas de comentário", () => {
+  it("conta pelo post e ignora linha sem mídia", () => {
+    expect(
+      contarPorMidia([
+        { metadata: { media_id: "p1", entrada: "comentario" } },
+        { metadata: { media_id: "p1" } },
+        { metadata: { entrada: "comentario" } },
+        { metadata: null },
+      ]),
+    ).toEqual({ p1: 2 });
+  });
+});

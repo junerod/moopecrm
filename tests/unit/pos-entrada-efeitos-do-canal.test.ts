@@ -346,6 +346,12 @@ describe("nascimento do lead", () => {
     );
   });
 
+  it("comentário abre o card e não acorda o agente", async () => {
+    await rodar({ semDespachoAutomatico: true });
+    expect(garantirLeadDaConversa).toHaveBeenCalled();
+    expect(sequencia.some((s) => s.startsWith("rpc:"))).toBe(false);
+  });
+
   it("exceção no nascimento não impede o despacho", async () => {
     garantirLeadDaConversa.mockRejectedValue(new Error("funil não configurado") as never);
     await rodar();

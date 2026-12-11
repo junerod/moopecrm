@@ -27,7 +27,7 @@ export default async function ConnectionsPage() {
       <PageHeader
         icon={<AppIcon icon={PlugsConnected} tone="teal" size="lg" />}
         titulo="Conexões"
-        descricao="Por onde seu negócio fala com o cliente. Conecte números por QR ou o número oficial da Meta, e acompanhe a saúde de cada um."
+        descricao="O QR não é a API da Meta. O número oficial, o provedor parceiro e o Instagram são. O guia no topo das abas diz o que cada caminho atende."
       />
       <ConexoesShell wahaConfigured={wahaConfigured} />
     </div>

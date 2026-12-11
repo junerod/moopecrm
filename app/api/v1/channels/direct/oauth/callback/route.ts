@@ -2,7 +2,7 @@
  * GET /api/v1/channels/direct/oauth/callback — a volta do consentimento.
  *
  * Troca o código pela conta profissional, cifra o token e grava a sessão.
- * Todo desfecho volta para Conexões › Instagram, nunca JSON.
+ * Erro volta para Conexões. A autorização extra, quando passa, abre Instagram.
  */
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
@@ -12,6 +12,7 @@ import { loadAuthUser } from "@/lib/auth/server";
 import {
   COOKIE_DO_RETORNO_INSTAGRAM,
   configuracaoDoAppMeta,
+  assinarComentariosJuntoComMensagens,
   gravarSessaoDirect,
   trocarCodigoPorConta,
   verificarEstadoInstagram,
@@ -22,9 +23,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-function voltar(qs: string): NextResponse {
+function voltar(qs: string, paraPresenca = false): NextResponse {
   const base = env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const res = NextResponse.redirect(new URL(`/app/connections?aba=instagram&${qs}`, base));
+  const caminho = paraPresenca
+    ? `/app/instagram?${qs}`
+    : `/app/connections?aba=instagram&${qs}`;
+  const res = NextResponse.redirect(new URL(caminho, base));
   res.cookies.delete(COOKIE_DO_RETORNO_INSTAGRAM);
   return res;
 }
@@ -87,6 +91,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   });
   if (gravado.error) return voltar("erro=gravar");
 
+  let comentarios = true;
+  if (estado.ampliar) {
+    const extra = await assinarComentariosJuntoComMensagens({
+      token: conta.token,
+      accountId: conta.accountId,
+    });
+    comentarios = extra.ok;
+  }
+
   await audit({
     action: "channel.connected",
     organizationId: estado.organizationId,
@@ -95,5 +108,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     metadata: { provider: "instagram", ok: true, via: "oauth" },
   });
 
-  return voltar("ok=1");
+  if (!estado.ampliar) return voltar("ok=1");
+  return voltar(comentarios ? "ok=1" : "ok=1&comentarios=pendente", true);
 }

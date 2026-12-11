@@ -27,6 +27,8 @@ function str(v: unknown): string | null {
 export async function inscreverWebhookDoDirect(input: {
   token: string;
   accountId: string;
+  /** Default é só mensagem. Comentário entra junto, nunca no lugar. */
+  campos?: string;
 }): Promise<{ ok: boolean; reason?: string }> {
   const accountId = input.accountId.trim();
   const token = input.token.trim();
@@ -40,7 +42,7 @@ export async function inscreverWebhookDoDirect(input: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ subscribed_fields: "messages" }),
+      body: JSON.stringify({ subscribed_fields: input.campos ?? "messages" }),
     });
     const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
     if (!res.ok || body.error) {
@@ -106,6 +108,13 @@ export async function listarMensagensDoDirect(input: {
     throw new Error(typeof msg === "string" ? msg : `http_${res.status}`);
   }
   return mensagensDoDirectDaGraph(body, input.accountId);
+}
+
+export function assinarComentariosJuntoComMensagens(input: {
+  token: string;
+  accountId: string;
+}) {
+  return inscreverWebhookDoDirect({ ...input, campos: "messages,comments" });
 }
 
 export async function receberDirectAposAutorizar(

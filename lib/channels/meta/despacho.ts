@@ -7,7 +7,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ingestDirectInbound } from "@/lib/channels/instagram/ingest";
-import { envelopeEhDirect, parseDirectWebhook } from "@/lib/channels/instagram/webhook";
+import {
+  envelopeEhDirect,
+  parseComentariosDoInstagram,
+  parseDirectWebhook,
+} from "@/lib/channels/instagram/webhook";
 import { logger } from "@/lib/logger";
 
 import type { MetaWebhookEnvelope } from "./envelope";
@@ -37,6 +41,19 @@ export async function processarWebhookDoAppMeta(
           status: r.status,
           reason: r.status === "failed" ? r.reason : undefined,
           external_id: e.externalId,
+        });
+      }
+    }
+    for (const c of parseComentariosDoInstagram(envelope)) {
+      const r = await ingestDirectInbound(admin, c, {
+        organizationId: session.organizationId,
+      });
+      desfechos.push(r.status === "ingested" ? "comentario" : r.status);
+      if (r.status === "failed" || r.status === "no_session") {
+        logger.error("[direct.ingest] comentário não ingerido", {
+          status: r.status,
+          reason: r.status === "failed" ? r.reason : undefined,
+          external_id: c.externalId,
         });
       }
     }

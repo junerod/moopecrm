@@ -447,6 +447,9 @@ export const AUDIT_ACTIONS = [
   "auth.password_set_by_admin",
   "escritorio.secretaria_ligada",
   "escritorio.secretaria_desligada",
+  "presenca.trabalho_criado",
+  "presenca.trabalho_decidido",
+  "presenca.resposta_privada",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

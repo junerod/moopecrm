@@ -20,6 +20,10 @@ export interface DirectInboundEvent {
   text: string | null;
   sentAt: Date;
   referral: unknown;
+  /** Ausente = Direct. Comentário no post não pode cair na mesma cara. */
+  entrada?: "direct" | "comentario";
+  /** Post em que o comentário nasceu. A DM não tem. */
+  mediaId?: string | null;
 }
 
 export interface DirectEchoEvent {
@@ -90,5 +94,46 @@ export function parseDirectWebhook(envelope: MetaWebhookEnvelope): DirectWebhook
     }
   }
 
+  return out;
+}
+
+/**
+ * Comentário no post. O envelope é o mesmo `object: instagram`, mas o fio
+ * é `changes[].field = comments`, não `messaging`. Ignorar isto é a DM
+ * chegar e o comentário sumir — a rota responde 200 e ninguém vê.
+ */
+export function parseComentariosDoInstagram(
+  envelope: MetaWebhookEnvelope,
+): DirectInboundEvent[] {
+  if (!envelopeEhDirect(envelope)) return [];
+  const out: DirectInboundEvent[] = [];
+
+  for (const entry of envelope.entry ?? []) {
+    const accountId = str(entry.id) ?? "";
+    const changes = Array.isArray(entry.changes) ? entry.changes : [];
+    for (const change of changes) {
+      if (change.field !== "comments") continue;
+      const value = obj(change.value);
+      if (!value) continue;
+      const id = str(value.id);
+      const from = obj(value.from);
+      const autor = str(from?.id);
+      if (!id || !autor || !accountId) continue;
+      if (autor === accountId) continue;
+      const media = obj(value.media);
+      out.push({
+        kind: "inbound_message",
+        accountId,
+        from: autor,
+        username: str(from?.username),
+        externalId: `comment:${id}`,
+        text: str(value.text),
+        sentAt: new Date(),
+        referral: null,
+        entrada: "comentario",
+        mediaId: str(media?.id),
+      });
+    }
+  }
   return out;
 }

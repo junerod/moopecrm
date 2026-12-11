@@ -25,6 +25,31 @@ export type DirectIngestOutcome =
   | { status: "no_session" }
   | { status: "failed"; reason: string };
 
+async function marcarEntrada(
+  admin: Admin,
+  orgId: string,
+  conversationId: string,
+  entrada: "direct" | "comentario",
+) {
+  const { data } = await admin
+    .from("conversations")
+    .select("metadata")
+    .eq("id", conversationId)
+    .eq("organization_id", orgId)
+    .maybeSingle();
+  const atual =
+    data?.metadata && typeof data.metadata === "object" && !Array.isArray(data.metadata)
+      ? (data.metadata as Record<string, unknown>)
+      : {};
+  if (entrada === "comentario" && atual.entrada === "direct") return;
+  if (atual.entrada === entrada) return;
+  await admin
+    .from("conversations")
+    .update({ metadata: { ...atual, entrada } })
+    .eq("id", conversationId)
+    .eq("organization_id", orgId);
+}
+
 async function sessaoDaConta(admin: Admin, organizationId: string, accountId: string) {
   const base = () =>
     admin
@@ -128,6 +153,8 @@ export async function ingestDirectInbound(
     .eq("organization_id", orgId)
     .is("provider_conversation_id", null);
 
+  await marcarEntrada(admin, orgId, conversationId as string, e.entrada ?? "direct");
+
   const { data: inserida, error: erroInsert } = await admin
     .from("messages")
     .insert({
@@ -141,7 +168,11 @@ export async function ingestDirectInbound(
       body: e.text,
       external_id: e.externalId,
       sent_at: e.sentAt.toISOString(),
-      metadata: { igsid: e.from },
+      metadata: {
+        igsid: e.from,
+        ...(e.entrada ? { entrada: e.entrada } : {}),
+        ...(e.mediaId ? { media_id: e.mediaId } : {}),
+      },
     })
     .select("id")
     .maybeSingle();
@@ -154,7 +185,9 @@ export async function ingestDirectInbound(
   await admin.rpc("fn_mark_conversation_message" as never, {
     p_conv: conversationId as string,
     p_direction: "inbound",
-    p_preview: (e.text ?? "Direct").slice(0, 120),
+    p_preview: (
+      e.entrada === "comentario" ? `Comentário: ${e.text ?? ""}` : (e.text ?? "Direct")
+    ).slice(0, 120),
     p_at: e.sentAt.toISOString(),
   } as never);
 
@@ -173,6 +206,9 @@ export async function ingestDirectInbound(
     texto: e.text,
     nomeDoContato: e.username,
     origem: "direct_webhook",
+    // Comentário não abre janela de DM. Responder sozinho seria a resposta
+    // privada, e essa só sai quando uma pessoa pede — uma vez.
+    semDespachoAutomatico: e.entrada === "comentario",
   });
 
   return { status: "ingested", messageId, conversationId: conversationId as string };

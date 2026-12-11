@@ -33,6 +33,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const app = configuracaoDoAppMeta();
   if (!app) return voltarComErro("app_nao_configurado");
 
+  const ampliar = req.nextUrl.searchParams.get("ampliar") === "1";
   const digitado = req.nextUrl.searchParams.get("conta");
   const contaEsperada = normalizarArrobaInstagram(digitado);
   if ((digitado ?? "").trim() && !contaEsperada) return voltarComErro("conta_invalida");
@@ -47,6 +48,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         organizationId: autorizado.org.orgId,
         userId: autorizado.user.id,
         contaEsperada,
+        ampliar,
       },
       { segredo: env.INTERNAL_SECRET, agora: new Date() },
     );
@@ -55,7 +57,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const destino = NextResponse.redirect(
-    montarUrlDeConsentimento({ app, redirectUri, state }),
+    montarUrlDeConsentimento({ app, redirectUri, state, ampliar }),
   );
   destino.cookies.set(COOKIE_DO_RETORNO_INSTAGRAM, state, {
     httpOnly: true,
