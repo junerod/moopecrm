@@ -1,5 +1,6 @@
 "use client";
 import { AgentEditor } from "@/components/ai/AgentEditor";
+import type { BusinessHoursValue } from "@/app/app/ai/agents/[id]/_components/GradeDeHorario";
 import type { AgentRow } from "@/hooks/ai/useAgent";
 import type { CapacidadeAmigavel } from "@/lib/business-packs/capacidades";
 
@@ -10,6 +11,8 @@ interface Props {
   papel?: string | null;
   capacidades?: CapacidadeAmigavel[];
   aiMode?: string;
+  gradeInicial?: BusinessHoursValue | null;
+  temVersaoPublicada?: boolean;
 }
 
 export function AgentEditorClient({
@@ -19,6 +22,8 @@ export function AgentEditorClient({
   papel,
   capacidades,
   aiMode,
+  gradeInicial = null,
+  temVersaoPublicada = false,
 }: Props) {
   return (
     <AgentEditor
@@ -28,6 +33,8 @@ export function AgentEditorClient({
       papel={papel}
       capacidades={capacidades}
       aiMode={aiMode}
+      gradeInicial={gradeInicial}
+      temVersaoPublicada={temVersaoPublicada}
     />
   );
 }

@@ -296,7 +296,7 @@ export const CAPITULOS: readonly Capitulo[] = [
       },
       {
         tipo: "p",
-        texto: "O horário não vai no texto que ensina o tom. No agente, em quando ele responde, a chave Usar grade de horário começa desligada: atende a qualquer hora, e quem já está no ar não muda. Ligada, cada dia tem o próprio horário. Um fim menor que o início segue até o dia seguinte (18:00 até 08:00). Sábado e domingo podem ficar o dia inteiro. Atende em feriado nacional liga ou desliga o calendário nacional; desligado, a mensagem espera o próximo dia aberto. Fora da grade a mensagem espera, não se perde. Salvar rascunho não muda o que está no ar: publique.",
+        texto: "O horário não vai no texto que ensina o tom. Abra o assistente, aba Autonomia: a chave Usar grade de horário começa desligada, e quem já atende a qualquer hora não muda. Ligada, cada dia tem o próprio horário. Um fim menor que o início segue até o dia seguinte (18:00 até 08:00). Sábado e domingo podem ficar o dia inteiro. Atende em feriado nacional liga ou desliga o calendário nacional. Fora da grade a mensagem espera. Nesta tela, Salvar já coloca a grade no ar.",
       },
       {
         tipo: "p",

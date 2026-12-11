@@ -25,6 +25,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   agentMcpCreateSchema,
+  aplicarGradeNoTrigger,
   versionCreateSchema,
   versionPatchSchema,
   PUBLISH_ERROR_CODES,
@@ -579,4 +580,158 @@ export async function createMcpAgentAction(
 
   revalidatePath("/app/ai/agents");
   return { ok: true, data: { agent_id: agentRow.id } };
+}
+
+// ---------------------------------------------------------------------------
+// salvarGradeDoAgenteAction
+// ---------------------------------------------------------------------------
+//
+// A Recepção comercial é rag_bot: a tela que o dono abre não publica versão.
+// A IA no WhatsApp lê a grade na versão publicada. Salvar aqui clona essa
+// versão, troca só o horário e publica. O texto, a chave e as ferramentas
+// permanecem os da versão que já responde.
+
+export async function salvarGradeDoAgenteAction(
+  agentId: string,
+  grade: unknown,
+): Promise<ActionResult<{ version_id: string }>> {
+  if (!UUID_RX.test(agentId)) return { ok: false, error: "invalid_request" };
+  const guard = await ensureAdmin();
+  if (!guard.ok) return guard;
+  const { authUser, activeOrg } = guard;
+
+  const requestId = randomUUID();
+  const admin = createAdminClient();
+
+  const { data: agent } = await admin
+    .from("ai_agents")
+    .select("id, archived_at, published_version_id")
+    .eq("id", agentId)
+    .eq("organization_id", activeOrg.orgId)
+    .maybeSingle();
+  if (!agent) return { ok: false, error: "not_found" };
+  if (agent.archived_at) return { ok: false, error: "agent_archived" };
+  if (!agent.published_version_id) {
+    return {
+      ok: false,
+      error: "version_not_found",
+      message: "Este assistente ainda não tem uma versão no ar.",
+    };
+  }
+
+  const { data: source } = await admin
+    .from("ai_agent_versions")
+    .select(
+      "id, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, cases_enabled, split_messages, split_max_chars, followup, operator_enabled, operator_model, operator_tool_ids, pipeline_ids, multimodal_input, video_frames_enabled",
+    )
+    .eq("id", agent.published_version_id)
+    .eq("organization_id", activeOrg.orgId)
+    .eq("agent_id", agentId)
+    .maybeSingle();
+  if (!source) return { ok: false, error: "version_not_found" };
+
+  const aplicado = aplicarGradeNoTrigger(source.trigger_config, grade);
+  if (!aplicado.ok) {
+    return { ok: false, error: "validation_failed", message: "A grade não foi aceita." };
+  }
+
+  const tools = (source.tool_ids ?? []) as string[];
+  const valid = new Set<string>(VALID_TOOL_IDS as readonly string[]);
+  const invalid = tools.filter((t) => !valid.has(t));
+  if (invalid.length > 0) {
+    return { ok: false, error: "tool_id_invalid", details: { invalid } };
+  }
+
+  let createdId: string | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: maxRow } = await admin
+      .from("ai_agent_versions")
+      .select("version_number")
+      .eq("agent_id", agentId)
+      .eq("organization_id", activeOrg.orgId)
+      .order("version_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const nextNumber = (maxRow?.version_number ?? 0) + 1;
+    const { data: created, error } = await admin
+      .from("ai_agent_versions")
+      .insert({
+        organization_id: activeOrg.orgId,
+        agent_id: agentId,
+        version_number: nextNumber,
+        system_prompt: source.system_prompt,
+        provider: source.provider,
+        model: source.model,
+        credential_id: source.credential_id,
+        tool_ids: source.tool_ids,
+        trigger_config: aplicado.trigger,
+        channel_session_id: source.channel_session_id,
+        max_steps: source.max_steps,
+        token_budget: source.token_budget,
+        cost_budget_cents: source.cost_budget_cents,
+        history_message_window: source.history_message_window,
+        history_token_window: source.history_token_window,
+        handoff_keywords: source.handoff_keywords,
+        handoff_tool_enabled: source.handoff_tool_enabled,
+        cases_enabled: source.cases_enabled,
+        operator_enabled: source.operator_enabled,
+        operator_model: source.operator_model,
+        operator_tool_ids: source.operator_tool_ids,
+        pipeline_ids: source.pipeline_ids,
+        split_messages: source.split_messages,
+        split_max_chars: source.split_max_chars,
+        followup: source.followup,
+        multimodal_input: source.multimodal_input,
+        video_frames_enabled: source.video_frames_enabled,
+        status: "draft",
+        created_by: authUser.id,
+      })
+      .select("id")
+      .single();
+    if (!error && created) {
+      createdId = created.id;
+      break;
+    }
+    if (error?.code !== "23505") {
+      return { ok: false, error: "internal_error", message: error?.message };
+    }
+  }
+  if (!createdId) {
+    return { ok: false, error: "internal_error", message: "Conflito de versionamento." };
+  }
+
+  const result = await publishAgentVersion(admin, {
+    orgId: activeOrg.orgId,
+    agentId,
+    versionId: createdId,
+  });
+  if (!result.ok) {
+    await admin
+      .from("ai_agent_versions")
+      .delete()
+      .eq("id", createdId)
+      .eq("organization_id", activeOrg.orgId)
+      .eq("status", "draft");
+    if (PUBLISH_ERROR_CODES.has(result.code as string)) {
+      return { ok: false, error: result.code };
+    }
+    return { ok: false, error: "internal_error" };
+  }
+
+  void audit({
+    action: "ai_agent.published",
+    actorUserId: authUser.id,
+    organizationId: activeOrg.orgId,
+    resourceType: "ai_agent",
+    resourceId: agentId,
+    requestId,
+    metadata: {
+      version_id: result.version_id,
+      previous_version_id: result.previous_version_id,
+      origem: "grade_de_horario",
+    },
+  });
+
+  revalidatePath(`/app/ai/agents/${agentId}`);
+  return { ok: true, data: { version_id: result.version_id } };
 }

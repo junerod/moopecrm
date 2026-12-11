@@ -17,6 +17,8 @@ import { lerPackGravado } from "@/lib/business-packs/perfil";
 import { carregarConexaoLocadora, urlDaApiDaLocadora } from "@/lib/moope/cliente-locadora";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lerAiMode } from "@/lib/ai/execucao/modos";
+import { gradeDoTrigger } from "@/lib/ai/agents/validation";
+import type { BusinessHoursValue } from "./_components/GradeDeHorario";
 import type { FunilDaResposta } from "@/hooks/pipelines/usePipelines";
 import { coberturaDoFunil, type EtapaDoMapa } from "@/lib/leads/agent-mapping";
 import type { CoberturaPorFunil } from "./_components/FunisDoAgente";
@@ -132,6 +134,18 @@ export default async function AgentEditorPage({
     }
     const capacidades = definition ? catalogoAmigavel(definition.capabilities, gestaoOk) : [];
     const aiMode = lerAiMode((org?.settings as { ai_mode?: unknown } | null)?.ai_mode ?? "off");
+    let gradeInicial: BusinessHoursValue | null = null;
+    let temVersaoPublicada = false;
+    if (agent.published_version_id) {
+      const { data: versaoNoAr } = await supabase
+        .from("ai_agent_versions")
+        .select("trigger_config")
+        .eq("id", agent.published_version_id)
+        .eq("organization_id", activeOrg.orgId)
+        .maybeSingle();
+      temVersaoPublicada = Boolean(versaoNoAr);
+      gradeInicial = gradeDoTrigger(versaoNoAr?.trigger_config) as BusinessHoursValue | null;
+    }
     return (
       <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
         <AgentEditorClient
@@ -141,6 +155,8 @@ export default async function AgentEditorPage({
           papel={papel}
           capacidades={capacidades}
           aiMode={aiMode}
+          gradeInicial={gradeInicial}
+          temVersaoPublicada={temVersaoPublicada}
         />
       </div>
     );

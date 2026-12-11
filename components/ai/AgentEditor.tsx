@@ -15,6 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { salvarGradeDoAgenteAction } from "@/app/app/ai/agents/[id]/_actions";
+import { GradeDeHorario, type BusinessHoursValue } from "@/app/app/ai/agents/[id]/_components/GradeDeHorario";
 import { DadosEFerramentasDoAssistente } from "@/components/ai/DadosEFerramentasDoAssistente";
 import { GuardrailsEditor } from "@/components/ai/GuardrailsEditor";
 import { SystemPromptEditor } from "@/components/ai/SystemPromptEditor";
@@ -42,6 +44,8 @@ interface Props {
   papel?: string | null;
   capacidades?: CapacidadeAmigavel[];
   aiMode?: string;
+  gradeInicial?: BusinessHoursValue | null;
+  temVersaoPublicada?: boolean;
 }
 
 interface FormState {
@@ -107,6 +111,8 @@ export function AgentEditor({
   papel = null,
   capacidades = [],
   aiMode = "off",
+  gradeInicial = null,
+  temVersaoPublicada = false,
 }: Props) {
   const query = useAgent(agentId, { initialData });
   const update = useUpdateAgent(agentId);
@@ -119,6 +125,9 @@ export function AgentEditor({
   const [baselineState, setBaselineState] = React.useState<FormState | null>(
     agent ? buildFormState(agent) : null,
   );
+  const [grade, setGrade] = React.useState<BusinessHoursValue | null>(gradeInicial);
+  const [gradeBase, setGradeBase] = React.useState<BusinessHoursValue | null>(gradeInicial);
+  const [guardandoGrade, setGuardandoGrade] = React.useState(false);
 
   // Sync state quando dados frescos chegam (ex: refetch / SSR initialData).
   React.useEffect(() => {
@@ -131,7 +140,9 @@ export function AgentEditor({
     return <p className="text-sm text-muted-foreground">Carregando assistente…</p>;
   }
 
-  const dirty = JSON.stringify(formState) !== JSON.stringify(baselineState);
+  const formularioSujo = JSON.stringify(formState) !== JSON.stringify(baselineState);
+  const gradeSuja = JSON.stringify(grade) !== JSON.stringify(gradeBase);
+  const dirty = formularioSujo || gradeSuja;
 
   function patchForm(p: Partial<FormState>) {
     setFormState((prev) => (prev ? { ...prev, ...p } : prev));
@@ -155,35 +166,53 @@ export function AgentEditor({
     }
 
     const patch = diffPatch(baselineState, formState);
-    if (Object.keys(patch).length === 0) {
+    if (Object.keys(patch).length === 0 && !gradeSuja) {
       toast.info("Nada para salvar.");
       return;
     }
 
-    const validated = agentPatchSchema.safeParse(patch);
-    if (!validated.success) {
-      const flat = validated.error.flatten();
-      const firstErr =
-        Object.values(flat.fieldErrors)[0]?.[0] ?? flat.formErrors[0] ?? "Campos inválidos.";
-      toast.error(`Erro ao salvar: ${firstErr}`);
-      return;
+    if (Object.keys(patch).length > 0) {
+      const validated = agentPatchSchema.safeParse(patch);
+      if (!validated.success) {
+        const flat = validated.error.flatten();
+        const firstErr =
+          Object.values(flat.fieldErrors)[0]?.[0] ?? flat.formErrors[0] ?? "Campos inválidos.";
+        toast.error(`Erro ao salvar: ${firstErr}`);
+        return;
+      }
+
+      try {
+        const updated = await update.mutateAsync(validated.data);
+        const next = buildFormState(updated);
+        setBaselineState(next);
+        setFormState(next);
+      } catch {
+        return;
+      }
     }
 
-    try {
-      const updated = await update.mutateAsync(validated.data);
-      const next = buildFormState(updated);
-      setBaselineState(next);
-      setFormState(next);
-    } catch {
-      // toast já mostrado em onError do hook
+    if (gradeSuja) {
+      setGuardandoGrade(true);
+      try {
+        const res = await salvarGradeDoAgenteAction(agentId, grade);
+        if (!res.ok) {
+          toast.error(res.message ?? "A grade não foi salva.");
+          return;
+        }
+        setGradeBase(grade);
+        toast.success("Grade de horário no ar.");
+      } finally {
+        setGuardandoGrade(false);
+      }
     }
   }
 
   function handleReset() {
     setFormState(baselineState);
+    setGrade(gradeBase);
   }
 
-  const disabled = readOnly || update.isPending;
+  const disabled = readOnly || update.isPending || guardandoGrade;
 
   return (
     <div className="flex flex-col gap-4">
@@ -317,6 +346,13 @@ export function AgentEditor({
               />
               <Label htmlFor="is_active_autonomy">Este assistente está ligado</Label>
             </div>
+            {temVersaoPublicada ? (
+              <GradeDeHorario value={grade} onChange={setGrade} disabled={disabled} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                A grade de horário entra quando este assistente tem uma versão no ar.
+              </p>
+            )}
           </Card>
         </TabsContent>
 

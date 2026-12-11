@@ -62,6 +62,34 @@ const triggerConfigSchema = z
 
 export type TriggerConfig = z.infer<typeof triggerConfigSchema>;
 
+/** Lê a grade já publicada. Trigger ilegível vira “sem grade” (atende sempre). */
+export function gradeDoTrigger(trigger: unknown): TriggerConfig["filters"]["business_hours"] {
+  const parsed = triggerConfigSchema.safeParse(trigger);
+  if (!parsed.success) return null;
+  return parsed.data.filters.business_hours ?? null;
+}
+
+/**
+ * Troca só `filters.business_hours` e devolve o gatilho inteiro, no formato
+ * que a versão aceita. O resto do gatilho (grupos, palavras, concorrência)
+ * permanece.
+ */
+export function aplicarGradeNoTrigger(
+  trigger: unknown,
+  grade: unknown,
+): { ok: true; trigger: TriggerConfig } | { ok: false } {
+  const base = triggerConfigSchema.safeParse(
+    trigger && typeof trigger === "object" ? trigger : {},
+  );
+  if (!base.success) return { ok: false };
+  const next = triggerConfigSchema.safeParse({
+    ...base.data,
+    filters: { ...base.data.filters, business_hours: grade },
+  });
+  if (!next.success) return { ok: false };
+  return { ok: true, trigger: next.data };
+}
+
 // Task 7.2 — vínculo do agente com fluxos de follow-up publicados. Aditivo:
 // `.default(...)` faz agents/versions existentes (sem este campo no payload)
 // continuarem válidos, lidos com enabled=false/[] (comportamento inalterado).
