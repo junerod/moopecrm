@@ -6,7 +6,6 @@ import { useState, type ReactNode } from "react";
 import { AlertRow } from "@/components/ds/AlertRow";
 import { AppCard } from "@/components/ds/AppCard";
 import { AppIcon } from "@/components/ds/AppIcon";
-import { MetricCard } from "@/components/ds/MetricCard";
 import { SectionHeader } from "@/components/ds/SectionHeader";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { useHomeSnapshot } from "@/hooks/home/useHomeSnapshot";
@@ -21,7 +20,6 @@ import {
   formatarValorEtapa,
   primeiroNome,
   saudacaoDoDia,
-  type DeltaExibido,
 } from "@/lib/home/formatar";
 import { insightsDoSnapshot } from "@/lib/home/insights";
 import type { AcaoDaHome, EtapaDoFunilDaHome, SnapshotDaHome } from "@/lib/home/tipos";
@@ -107,8 +105,8 @@ function PeriodoPills({
               "h-11 rounded-full px-3 text-[12px] font-medium transition-colors duration-150",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--moope-primary)]",
               periodo === p.id
-                ? "bg-[var(--moope-primary)] text-white"
-                : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]",
+                ? "bg-white text-[#0b1f3a]"
+                : "text-white/80 hover:bg-white/10 hover:text-white",
             )}
           >
             {p.rotulo}
@@ -180,22 +178,6 @@ function iniciais(nome: string): string {
   return (a + b).toUpperCase() || "?";
 }
 
-function Delta({ d }: { d: DeltaExibido | null }) {
-  if (!d) return null;
-  return (
-    <p
-      className={cn(
-        "mt-1.5 text-[12px] leading-snug",
-        d.sentido === "alta" && "text-[var(--color-success-fg)]",
-        d.sentido === "baixa" && "text-[var(--color-error-fg)]",
-        d.sentido === "neutro" && "text-[var(--color-text-muted)]",
-      )}
-    >
-      {d.texto}
-    </p>
-  );
-}
-
 function KpiRow({ snap }: { snap: SnapshotDaHome }) {
   const c = snap.commercial;
   const ant = c?.vs_anterior;
@@ -233,17 +215,24 @@ function KpiRow({ snap }: { snap: SnapshotDaHome }) {
       delta: ant ? deltaEspera(resp, ant.primeira_resposta_media_s) : null,
     },
   ];
+  const fundo = {
+    blue: "#1677ff",
+    green: "#0f766e",
+    amber: "#b45309",
+    violet: "#5b21b6",
+  } as const;
   return (
     <div data-testid="home-kpis" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {itens.map((item) => (
-        <MetricCard
+        <article
           key={item.label}
-          icon={item.icon}
-          tone={item.tone}
-          label={item.label}
-          value={item.valor}
-          delta={<Delta d={item.delta} />}
-        />
+          className="rounded-2xl px-4 py-4 text-white shadow-md"
+          style={{ background: fundo[item.tone] }}
+        >
+          <p className="text-3xl font-bold tabular-nums leading-none">{item.valor}</p>
+          <p className="mt-2 text-sm font-medium text-white/90">{item.label}</p>
+          {item.delta ? <p className="mt-1 text-xs text-white/80">{item.delta.texto}</p> : null}
+        </article>
       ))}
     </div>
   );
@@ -454,7 +443,7 @@ function FunilSegmentado({
   return (
     <AppCard testid="home-funil" className={className}>
       <SectionHeader
-        titulo="Pipeline de vendas"
+        titulo="Funil"
         cta="Abrir funil"
         href={href}
         icon={<AppIcon icon={Funnel} tone="blue" size="sm" />}
@@ -909,22 +898,22 @@ export function HomeDashboard({
       className="mx-auto flex w-full max-w-6xl flex-col gap-4"
       data-testid="hoje-operacional"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[#0b1f3a] px-5 py-5 text-white">
         <div className="flex min-w-0 items-start gap-3">
-          <AppIcon icon={Buildings} tone="blue" size="lg" />
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10">
+            <Buildings size={26} weight="duotone" className="text-white" aria-hidden />
+          </div>
           <div className="min-w-0 space-y-1">
             <h1 className="sr-only">Início</h1>
-            <p className="text-[28px] font-bold leading-tight tracking-tight text-[var(--color-text)]">
+            <p className="text-[28px] font-bold leading-tight tracking-tight text-white">
               {primeiro ? `${saudacaoDoDia()}, ${primeiro}` : `${saudacaoDoDia()}`}
             </p>
-            <p className="text-[14px] text-[var(--color-text-muted)]">
+            <p className="text-[14px] text-white/80">
               {manager
-                ? "Aqui está o pulso comercial da sua empresa."
-                : "Aqui está o que precisa da sua atenção hoje."}
+                ? "O pulso comercial da empresa, neste período."
+                : "O que pede a sua atenção hoje."}
             </p>
-            {contexto ? (
-              <p className="text-[12px] text-[var(--color-text-muted)]">{contexto}</p>
-            ) : null}
+            {contexto ? <p className="text-[12px] text-white/70">{contexto}</p> : null}
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">
