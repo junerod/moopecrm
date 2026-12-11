@@ -193,9 +193,19 @@ function relogioLocal(
   };
 }
 
+function partesDaData(iso: string): { ano: number; mes: number; dia: number } | null {
+  const pedacos = iso.split('-');
+  const ano = Number(pedacos[0]);
+  const mes = Number(pedacos[1]);
+  const dia = Number(pedacos[2]);
+  if (!Number.isFinite(ano) || !Number.isFinite(mes) || !Number.isFinite(dia)) return null;
+  return { ano, mes, dia };
+}
+
 function isoAnterior(iso: string): string {
-  const [ano, mes, dia] = iso.split('-').map(Number);
-  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  const partes = partesDaData(iso);
+  if (partes === null) return iso;
+  const data = new Date(Date.UTC(partes.ano, partes.mes - 1, partes.dia));
   data.setUTCDate(data.getUTCDate() - 1);
   const m = String(data.getUTCMonth() + 1).padStart(2, '0');
   const d = String(data.getUTCDate()).padStart(2, '0');
@@ -248,8 +258,9 @@ function abertaNesteInstante(
 
   const ontem = isoAnterior(local.iso);
   if (fechaFeriado && FERIADOS_NACIONAIS.has(ontem)) return false;
-  const [ano, mes, dia] = ontem.split('-').map(Number);
-  const diaOntem = new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay();
+  const partesOntem = partesDaData(ontem);
+  if (partesOntem === null) return false;
+  const diaOntem = new Date(Date.UTC(partesOntem.ano, partesOntem.mes - 1, partesOntem.dia)).getUTCDay();
   const faixaOntem = faixaDoDia(janela, diaOntem);
   return Boolean(faixaOntem && cobre(faixaOntem, local.minutos, 'resto'));
 }
