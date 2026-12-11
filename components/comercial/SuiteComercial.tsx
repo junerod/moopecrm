@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 import { VitrineMoopePublica } from "@/components/comercial/VitrineMoopePublica";
+import { InstagramLogo } from "@/lib/ui/icons";
 import { CAMINHO_DO_ESCRITORIO } from "@/lib/ajuda/escritorio";
 import { CAMINHO_DO_TUTORIAL } from "@/lib/ajuda/modo-misto";
 import { EXEMPLOS_DE_CONSULTA } from "@/lib/assessor/comando";
@@ -38,6 +39,7 @@ const ANCORAS = [
   { href: "#assessor", label: "Meu Assessor" },
   { href: "#ia", label: "IA e bots" },
   { href: "#modelos", label: "Modelos" },
+  { href: "#instagram", label: "Instagram" },
   { href: "#ligacoes", label: "Ligações" },
 ] as const;
 
@@ -148,34 +150,35 @@ const PERGUNTAS = [
     a: "Pela API da Meta: número oficial, número comprado num parceiro, e Instagram. O QR também existe, para grupo e conversa já aberta, e não é a API oficial. Fora de 24 horas, no oficial, só sai modelo aprovado. A Meta cobra a conversa e pode baixar a qualidade do número.",
   },
   {
-    q: "E o Squad?",
-    a: "O site deles, lido em 11 de dezembro de 2026, cobra de R$ 1.500 a R$ 7.500 por mês, em contrato de 12 meses. O plano em destaque é R$ 3.000: dois agentes e três acessos. O que compete é atendimento e venda no WhatsApp. Aqui a licença não tem mensalidade nem taxa por pessoa, a equipe entra inteira, e os dados ficam na máquina de quem opera. Proposta com preço ainda não sai sozinha. Nota fiscal, jurídico, RH e anúncio pago não são desta mesa.",
+    q: "O que o Instagram faz aqui?",
+    a: "A mensagem direta cai na mesma caixa, com o ícone de Direct. O comentário do post também vira conversa, com o ícone de Instagram, depois de uma autorização a mais. Dá para ver qual post gerou conversa, escrever um rascunho com o material da empresa e publicar só depois que uma pessoa aprova. Anúncio pago e a conta fechada de um concorrente não entram.",
   },
 ] as const;
 
-const SQUAD_PLANOS = [
-  { plano: "Starter", valor: "R$ 1.500", detalhe: "por mês · 1 agente · 1 acesso" },
-  { plano: "Business", valor: "R$ 3.000", detalhe: "por mês · 2 agentes · 3 acessos" },
-  { plano: "Enterprise", valor: "R$ 7.500", detalhe: "por mês · 6 agentes · 10 acessos" },
-] as const;
-
-const SQUAD_LINHAS = [
+const INSTAGRAM_DA_MESA = [
   {
-    tema: "Atendimento e funil",
-    deles: "Um agente com nome, quadro e mentoria.",
-    nosso: "Caixa, funil, agenda, equipe e histórico. A operação, não um quadro alugado.",
+    titulo: "Três origens, uma caixa",
+    texto: "WhatsApp, Direct e comentário de post. A conversa mostra de onde entrou.",
   },
   {
-    tema: "WhatsApp",
-    deles: "Só a API oficial da Meta.",
-    nosso:
-      "API oficial e, à parte, o QR. Grupo completo fica no QR. Campanha em massa com modelo sai no número da API Oficial.",
+    titulo: "Comentário vira conversa",
+    texto: "Depois de uma autorização a mais, o comentário abre um card. A resposta no Direct sai uma vez, quando uma pessoa aperta.",
   },
   {
-    tema: "Instagram",
-    deles: "Não é o produto que o site vende hoje.",
-    nosso:
-      "Direct na mesma caixa. Comentário, ranking do que gerou conversa e rascunho pedem uma autorização a mais. Publicar só com o ok de uma pessoa.",
+    titulo: "Qual post gerou conversa",
+    texto: "Curtida, comentário e quantas conversas cada post abriu. Alcance de anúncio não entra.",
+  },
+  {
+    titulo: "Rascunho com ok",
+    texto: "O texto nasce do material da empresa. Publicar pede uma pessoa e uma imagem pública.",
+  },
+  {
+    titulo: "Concorrente, só o público",
+    texto: "A leitura usa o texto que a empresa cola e os próprios posts. Conta fechada não é lida.",
+  },
+  {
+    titulo: "O que não faz sozinho",
+    texto: "Não gasta anúncio. Não publica sem ok. Não responde o comentário no Direct sem uma pessoa.",
   },
 ] as const;
 
@@ -631,53 +634,29 @@ export function SuiteComercial({
         </div>
       </section>
 
-      <section id="squad" className="scroll-mt-24 border-b border-border" data-testid="comparacao-squad">
+      <section id="instagram" className="scroll-mt-24 border-b border-border" data-testid="instagram-da-mesa">
         <div className="mx-auto w-full max-w-6xl px-6 py-20">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-            Comparado com o Squad
+            Instagram
           </p>
           <h2 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">
-            Eles alugam o funcionário. O {marca.nome} é a mesa.
+            O post, o comentário e a conversa ficam na mesma mesa.
           </h2>
           <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
-            Preço lido em squad.com no dia 11 de dezembro de 2026. Os três planos são anuais, de 12
-            meses. No ano: R$ 18 mil, R$ 36 mil e R$ 90 mil, antes da conta da Meta por mensagem. A
-            licença daqui não tem mensalidade.
+            Direct e comentário entram pela API da Meta, na caixa que o time já usa. O botão de
+            conectar o Direct não muda. Post, comentário e publicação pedem uma autorização a mais.
           </p>
-          <ul className="mt-10 grid gap-4 md:grid-cols-3">
-            {SQUAD_PLANOS.map((plano) => (
-              <li
-                key={plano.plano}
-                className={`rounded-3xl border p-6 ${plano.plano === "Business" ? "border-nav bg-nav text-white" : "border-border bg-[var(--color-surface)]"}`}
-              >
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-70">{plano.plano}</p>
-                <p className="mt-2 text-3xl font-bold tracking-tight">{plano.valor}</p>
-                <p className="mt-2 text-sm opacity-80">{plano.detalhe}</p>
+          <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {INSTAGRAM_DA_MESA.map((item) => (
+              <li key={item.titulo} className="rounded-3xl border border-border bg-[var(--color-surface)] p-6">
+                <span className="flex size-11 items-center justify-center rounded-2xl bg-nav text-white">
+                  <InstagramLogo size={20} weight="fill" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-lg font-bold tracking-tight">{item.titulo}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.texto}</p>
               </li>
             ))}
           </ul>
-          <div className="mt-8 overflow-hidden rounded-3xl border border-border">
-            <div className="grid grid-cols-[1.1fr_1fr_1.2fr] gap-3 bg-muted/50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <span>Onde</span>
-              <span>Squad</span>
-              <span>{marca.nome}</span>
-            </div>
-            {SQUAD_LINHAS.map((linha) => (
-              <div
-                key={linha.tema}
-                className="grid gap-2 border-t border-border px-4 py-4 text-sm md:grid-cols-[1.1fr_1fr_1.2fr] md:gap-3"
-              >
-                <p className="font-semibold">{linha.tema}</p>
-                <p className="text-muted-foreground">{linha.deles}</p>
-                <p>{linha.nosso}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            O que não prometemos: número que nunca cai, anúncio pago, métrica privada de concorrente,
-            e orçamento com preço saindo sozinho. No número comprado num parceiro, o modelo aprovado
-            sai na conversa; o disparo em massa com modelo está no número da API Oficial.
-          </p>
         </div>
       </section>
 

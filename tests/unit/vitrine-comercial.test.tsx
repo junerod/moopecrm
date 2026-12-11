@@ -37,8 +37,10 @@ describe("página comercial da suíte", () => {
     expect(pagina).toMatch(/Personalizado/);
     expect(pagina).toMatch(/Instagram/);
     expect(pagina).toMatch(/API da Meta/);
-    expect(pagina).toMatch(/Squad/);
-    expect(pagina).toMatch(/R\$ 3\.000/);
+    expect(pagina).toMatch(/Qual post gerou conversa/);
+    expect(pagina).toMatch(/Comentário vira conversa/);
+    expect(pagina).not.toMatch(/Squad/);
+    expect(pagina).not.toMatch(/R\$/);
     expect(pagina).not.toMatch(/sem risco/i);
     expect(pagina).toMatch(/FaceJus/);
     expect(pagina).toMatch(/sem cadastro aberto/);
