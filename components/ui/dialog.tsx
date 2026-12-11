@@ -31,8 +31,11 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    /** Aviso que já traz o próprio Fechar, sem repetir o botão. */
+    semFechar?: boolean
+  }
+>(({ className, children, semFechar = false, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -44,9 +47,17 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
+      {semFechar ? null : (
+        <DialogPrimitive.Close
+          data-testid="fechar-painel"
+          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-[#0b1f3a]/15 bg-white text-sm font-semibold text-[#0b1f3a] hover:bg-[#f4f7fb] sm:w-auto sm:justify-self-end sm:px-5"
+        >
+          Fechar
+        </DialogPrimitive.Close>
+      )}
       <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
         <X className="h-4 w-4" />
-        <span className="sr-only">Close</span>
+        <span className="sr-only">Fechar</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPortal>

@@ -20,7 +20,7 @@ export function PainelAjudaDoPapel({ aberta, onAberta }: PainelProps) {
   const ajuda = AJUDA_CLIENTE_E_IGNORAR;
   return (
     <Dialog open={aberta} onOpenChange={onAberta}>
-      <DialogContent className="w-[calc(100%-1.5rem)] max-w-md">
+      <DialogContent semFechar className="w-[calc(100%-1.5rem)] max-w-md">
         <DialogHeader>
           <DialogTitle>{ajuda.titulo}</DialogTitle>
           <DialogDescription className="sr-only">

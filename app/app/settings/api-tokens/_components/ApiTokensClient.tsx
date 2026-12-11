@@ -249,7 +249,7 @@ export function ApiTokensClient() {
       </Dialog>
 
       <Dialog open={!!created} onOpenChange={(o) => !o && setCreated(null)}>
-        <DialogContent>
+        <DialogContent semFechar>
           <DialogHeader>
             <DialogTitle>Token criado</DialogTitle>
             <DialogDescription>

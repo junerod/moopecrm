@@ -32,41 +32,46 @@ export function EngrenagemDaCaixa({ onLimpou }: { onLimpou?: () => void }) {
       >
         <Gear size={16} aria-hidden />
       </button>
-      <SheetContent side="right" className="w-[min(28rem,92vw)] overflow-y-auto">
-        <SheetTitle>Cuidados da caixa</SheetTitle>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Só o administrador. Zerar guarda o histórico em Fechadas. Limpar apaga as conversas e
-          pede a palavra LIMPAR. Contatos e cards do funil ficam nos dois casos.
-        </p>
-        <div className="mt-6">
-          <RecomecarFila onLimpou={onLimpou} />
-        </div>
-        <div className="mt-6 space-y-3 border-t border-border pt-4 text-sm">
-          <p>
-            <Link
-              href="/app/settings/atendimento"
-              data-testid="engrenagem-distribuicao"
-              className="font-medium text-[var(--color-accent)] underline-offset-4 hover:underline"
-            >
-              Distribuição de atendimento
-            </Link>
-            <span className="mt-0.5 block text-muted-foreground">
-              Quem recebe cada cliente novo. Não apaga conversa.
-            </span>
+      <SheetContent
+        side="right"
+        className="flex w-[min(28rem,92vw)] max-w-none flex-col gap-0 overflow-hidden p-0"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-6">
+          <SheetTitle className="pr-8">Cuidados da caixa</SheetTitle>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Só o administrador. Zerar guarda o histórico em Fechadas. Limpar apaga as conversas e
+            pede a palavra LIMPAR. Contatos e cards do funil ficam nos dois casos.
           </p>
-          <p>
-            <Link
-              href={ajuda}
-              data-testid="engrenagem-ajuda"
-              className="font-medium text-[var(--color-accent)] underline-offset-4 hover:underline"
-              onClick={() => setAberto(false)}
-            >
-              Ler o passo a passo
-            </Link>
-            <span className="mt-0.5 block text-muted-foreground">
-              O guia desta tela explica quando zerar e quando limpar.
-            </span>
-          </p>
+          <div className="mt-6">
+            <RecomecarFila onLimpou={onLimpou} />
+          </div>
+          <div className="mt-6 space-y-3 border-t border-border pt-4 text-sm">
+            <p>
+              <Link
+                href="/app/settings/atendimento"
+                data-testid="engrenagem-distribuicao"
+                className="font-medium text-[var(--color-accent)] underline-offset-4 hover:underline"
+              >
+                Distribuição de atendimento
+              </Link>
+              <span className="mt-0.5 block text-muted-foreground">
+                Quem recebe cada cliente novo. Não apaga conversa.
+              </span>
+            </p>
+            <p>
+              <Link
+                href={ajuda}
+                data-testid="engrenagem-ajuda"
+                className="font-medium text-[var(--color-accent)] underline-offset-4 hover:underline"
+                onClick={() => setAberto(false)}
+              >
+                Ler o passo a passo
+              </Link>
+              <span className="mt-0.5 block text-muted-foreground">
+                O guia desta tela explica quando zerar e quando limpar.
+              </span>
+            </p>
+          </div>
         </div>
       </SheetContent>
     </Sheet>

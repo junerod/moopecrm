@@ -56,6 +56,9 @@ describe("engrenagem da caixa", () => {
       "/app/inbox?filter=mine&ajuda=mensagens",
     );
     expect(apiClient.post).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("fechar-painel"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(apiClient.post).not.toHaveBeenCalled();
   });
 
   it("zerar só explica na primeira pergunta", async () => {

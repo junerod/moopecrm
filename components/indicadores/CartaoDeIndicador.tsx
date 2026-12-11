@@ -48,7 +48,7 @@ export function CartaoDeIndicador({
       </div>
       <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl">{valor}</p>
       <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md">
+        <DialogContent semFechar className="w-[calc(100%-1.5rem)] max-w-md">
           <DialogHeader>
             <DialogTitle>{rotulo}</DialogTitle>
             <DialogDescription className="text-base leading-relaxed text-foreground">

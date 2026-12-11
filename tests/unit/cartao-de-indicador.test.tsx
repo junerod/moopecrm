@@ -15,6 +15,6 @@ describe("cartão de indicador", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "O que é Espera mais antiga" }));
     expect(screen.getByText("Conversa antiga sem dono.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Fechar" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Fechar" }).length).toBeGreaterThan(0);
   });
 });

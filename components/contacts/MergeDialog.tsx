@@ -71,7 +71,7 @@ export function MergeDialog({ queueItemId, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent semFechar className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Resolver merge de contatos</DialogTitle>
           <DialogDescription>

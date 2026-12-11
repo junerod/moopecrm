@@ -15,7 +15,7 @@ describe("aviso do sistema", () => {
     render(<AvisoDoSistema />);
     expect(screen.getByRole("heading", { name: "Pronto" })).toBeTruthy();
     expect(screen.getByText("Ficha atualizada.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Fechar" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Fechar" }).length).toBeGreaterThan(0);
     expect(document.querySelector("[data-sonner-toast]")).toBeTruthy();
   });
 });

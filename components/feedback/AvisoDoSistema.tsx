@@ -52,6 +52,7 @@ export function AvisoDoSistema() {
       <DialogContent
         data-sonner-toast=""
         data-testid="aviso-do-sistema"
+        semFechar
         className="gap-0 overflow-hidden p-0 sm:max-w-md sm:rounded-2xl"
       >
         {atual ? (
