@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AppIcon } from "@/components/ds/AppIcon";
 import { Kanban } from "@/lib/ui/icons";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -51,29 +50,25 @@ export default async function KanbanPickerPage() {
   const inboundPipelineId = lerInboundPipelineId(orgRow?.settings);
 
   return (
-    <div className="flex h-full flex-col gap-4 bg-[var(--color-bg)] p-6">
-      <header className="flex items-start gap-3">
-        <AppIcon icon={Kanban} tone="amber" size="lg" />
-        <div>
-          {/* Era "Pipelines" — nome de quem construiu o sistema, não de quem
-              vende. O comentário anterior aqui listava o preço de trocá-lo
-              (`rbac-roles.spec.ts` e `invite-lifecycle.spec.ts`) e dizia que
-              uniformizar era decisão do dono do produto. Ela foi tomada, e o preço
-              era maior do que o comentário contava: são QUATRO assertions em TRÊS
-              specs, e `pipelines-gestao.spec.ts` — a spec da própria feature que
-              gerou o comentário — é uma delas. Todas atualizadas junto. */}
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">Funis</h1>
-          <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">
-            Organize seus processos comerciais.{" "}
-            <Link
-              href="/app/settings/tenant/pipelines"
-              className="underline underline-offset-2 hover:text-[var(--color-text)]"
-            >
-              Criar ou apagar colunas
-            </Link>
-            .
-          </p>
+    <div className="flex h-full flex-col gap-4 bg-[var(--color-bg)] p-4 sm:p-6">
+      <header className="flex flex-col gap-4 rounded-2xl bg-[#0b1f3a] px-4 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10">
+            <Kanban size={26} weight="duotone" className="text-white" aria-hidden />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight">Funis</h1>
+            <p className="mt-1 text-sm text-white/80">
+              Cada processo tem o seu quadro. Abra o quadro ou mude as colunas dele.
+            </p>
+          </div>
         </div>
+        <Link
+          href="/app/settings/tenant/pipelines"
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-[#0b1f3a]"
+        >
+          Mudar as colunas
+        </Link>
       </header>
 
       <FunisClient

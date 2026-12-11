@@ -3,13 +3,12 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { AppCard } from "@/components/ds/AppCard";
-import { AppIcon } from "@/components/ds/AppIcon";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { EmptyPipeline } from "@/components/empty";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/types";
-import { Archive, CaretDown, CaretUp, Check, DotsThree, Headset, Kanban, PencilSimple, Plus } from "@/lib/ui/icons";
+import { Archive, CaretDown, CaretUp, Check, DotsThree, Headset, Plus } from "@/lib/ui/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +42,12 @@ export interface FunilDaLista {
  * qual fração de `position` isso vira. Subir uma casa é "passar a ficar depois de
  * quem estava DUAS casas acima" — daí o `i - 2`.
  */
+const FAIXAS = ["#0b1f3a", "#0f766e", "#b45309", "#1677ff", "#5b21b6", "#9f1239"] as const;
+
+function faixaDoFunil(indice: number): string {
+  return FAIXAS[indice % FAIXAS.length] ?? FAIXAS[0];
+}
+
 export function vizinhoAoMover(
   funis: FunilDaLista[],
   i: number,
@@ -308,16 +313,19 @@ export function FunisClient({
         </p>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {funis.map((funil, i) => {
           const renomeandoAqui = renomeando?.id === funil.id ? renomeando : null;
           const arquivandoAqui = arquivando?.id === funil.id ? arquivando : null;
           const erroDaLinha = erro?.id === funil.id ? erro.texto : null;
+          const faixa = faixaDoFunil(i);
 
           return (
             <li key={funil.id} data-testid={`funil-${funil.id}`}>
-              <AppCard hover className="flex flex-col gap-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#d5deea]">
+              <div className="h-2" style={{ background: faixa }} aria-hidden />
+              <div className="flex flex-1 flex-col gap-3 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                 {podeGerenciar && (
                   <div className="flex shrink-0 flex-wrap gap-1">
                     <Button
@@ -345,7 +353,7 @@ export function FunisClient({
 
                 <div className="min-w-0 flex-1">
                   {renomeandoAqui ? (
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row">
                       <Input
                         autoFocus
                         value={renomeandoAqui.nome}
@@ -371,19 +379,10 @@ export function FunisClient({
                       </Button>
                     </div>
                   ) : (
-                    <Link
-                      href={`/app/pipelines/${funil.id}`}
-                      className="group flex items-start gap-3"
-                      data-testid={`abrir-${funil.id}`}
-                    >
-                      <AppIcon icon={Kanban} tone={funil.is_default ? "amber" : "blue"} size="md" />
-                      <span className="flex min-w-0 flex-col">
+                    <div className="flex min-w-0 flex-col gap-1">
                         <span className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[15px] font-semibold text-[var(--color-text)] group-hover:underline">
+                          <span className="text-lg font-semibold text-[#0b1f3a]">
                             {funil.name}
-                          </span>
-                          <span className="rounded-full bg-[var(--moope-primary-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--moope-primary)]">
-                            Abrir funil
                           </span>
                           {funil.is_default && (
                             <StatusBadge
@@ -406,9 +405,12 @@ export function FunisClient({
                         </span>
                         {funil.description ? (
                           <span className="text-xs text-[var(--color-text-muted)]">{funil.description}</span>
-                        ) : null}
-                      </span>
-                    </Link>
+                        ) : (
+                          <span className="text-xs text-[var(--color-text-muted)]">
+                            Quadro deste processo.
+                          </span>
+                        )}
+                    </div>
                   )}
                 </div>
 
@@ -427,12 +429,6 @@ export function FunisClient({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        data-testid={`renomear-${funil.id}`}
-                        onSelect={() => setRenomeando({ id: funil.id, nome: funil.name })}
-                      >
-                        <PencilSimple size={16} className="mr-2" aria-hidden /> Renomear
-                      </DropdownMenuItem>
                       {!funil.is_default && (
                         <DropdownMenuItem
                           data-testid={`padrao-${funil.id}`}
@@ -453,6 +449,36 @@ export function FunisClient({
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
+              </div>
+
+              <div className="mt-auto flex flex-col gap-2 sm:flex-row">
+                <Link
+                  href={`/app/pipelines/${funil.id}`}
+                  data-testid={`abrir-${funil.id}`}
+                  className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-[#0b1f3a] px-3 text-sm font-semibold text-white"
+                >
+                  Abrir quadro
+                </Link>
+                {podeGerenciar ? (
+                  <Link
+                    href={`/app/settings/tenant/pipelines#etapas-${funil.id}`}
+                    data-testid={`colunas-${funil.id}`}
+                    className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[#0b1f3a]/20 bg-white px-3 text-sm font-semibold text-[#0b1f3a]"
+                  >
+                    Mudar colunas
+                  </Link>
+                ) : null}
+                {podeGerenciar && !renomeandoAqui ? (
+                  <button
+                    type="button"
+                    data-testid={`renomear-${funil.id}`}
+                    disabled={ocupado}
+                    onClick={() => setRenomeando({ id: funil.id, nome: funil.name })}
+                    className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[#0b1f3a]/20 bg-white px-3 text-sm font-semibold text-[#0b1f3a] disabled:opacity-50"
+                  >
+                    Renomear
+                  </button>
+                ) : null}
               </div>
 
               {erroDaLinha && (
@@ -504,7 +530,8 @@ export function FunisClient({
                   </div>
                 </AppCard>
               )}
-              </AppCard>
+              </div>
+              </article>
             </li>
           );
         })}

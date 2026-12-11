@@ -107,7 +107,7 @@ test.describe("gestão de funis", () => {
     await page.screenshot({ path: path.join(EVIDENCIA, "funis-01-criado.png"), fullPage: true });
 
     // ---- o funil nasce com as quatro colunas (senão o quadro é morto) ----
-    await linhaDoFunil(page, NOME).getByRole("link").click();
+    await linhaDoFunil(page, NOME).locator('[data-testid^="abrir-"]').click();
     await page.waitForURL(/\/app\/pipelines\//);
     for (const coluna of ["Novo", "Em andamento", "Ganho", "Perdido"]) {
       await expect(page.getByText(coluna, { exact: true }).first()).toBeVisible();
@@ -118,7 +118,6 @@ test.describe("gestão de funis", () => {
 
     // ---- renomear ----
     const id = await idDoFunil(page, NOME);
-    await abrirMenuDoFunil(page, id);
     await page.getByTestId(`renomear-${id}`).click();
     await page.getByTestId(`nome-${id}`).fill(RENOMEADO);
     await page.getByTestId(`salvar-nome-${id}`).click();

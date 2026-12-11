@@ -8,6 +8,7 @@ vi.mock("@/hooks/pipelines/usePipelines", () => ({
   useEditarFunil: () => ({ isPending: false, mutate: vi.fn() }),
   useArquivarFunil: () => ({ isPending: false, mutate: vi.fn() }),
   useGravarFunilDeNovosLeads: () => ({ isPending: false, mutate: vi.fn() }),
+  useGarantirFunilSuporte: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 
 function funil(id: string, name: string, is_default = false): FunilDaLista {
@@ -38,6 +39,15 @@ describe("Funis — novos leads entram em", () => {
     );
     expect(screen.getByRole("option", { name: "Comercial" })).toBeInTheDocument();
     expect(screen.getAllByText("Novos contatos").length).toBeGreaterThan(0);
+    expect(screen.getByTestId(`abrir-${COMERCIAL.id}`)).toHaveAttribute(
+      "href",
+      `/app/pipelines/${COMERCIAL.id}`,
+    );
+    expect(screen.getByTestId(`colunas-${COMERCIAL.id}`)).toHaveAttribute(
+      "href",
+      `/app/settings/tenant/pipelines#etapas-${COMERCIAL.id}`,
+    );
+    expect(screen.getByTestId(`renomear-${COMERCIAL.id}`)).toBeInTheDocument();
   });
 
   it("viewer não configura", () => {
@@ -45,5 +55,7 @@ describe("Funis — novos leads entram em", () => {
       <FunisClient funis={[PADRAO, COMERCIAL]} podeGerenciar={false} inboundPipelineId={null} />,
     );
     expect(screen.queryByTestId("funil-de-novos-leads")).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`colunas-${COMERCIAL.id}`)).not.toBeInTheDocument();
+    expect(screen.getByTestId(`abrir-${COMERCIAL.id}`)).toBeInTheDocument();
   });
 });
