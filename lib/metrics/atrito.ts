@@ -17,6 +17,8 @@
  * envio — a frase tranquilizadora que a falta de medição não autoriza.
  */
 
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
+
 /** Shape cru devolvido por `fn_atrito_metrics` (migrations 0133 + 0134). */
 export interface AtritoRaw {
   escopo: {
@@ -354,6 +356,7 @@ export function formatarMedida(m: Medida): string {
 
 export function formatarDuracao(segundos: number): string {
   const s = Math.round(segundos);
+  if (s >= 86_400) return duracaoHumana(s);
   if (s < 60) return `${s}s`;
   const min = Math.floor(s / 60);
   if (min < 60) return `${min}min`;

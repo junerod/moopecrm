@@ -1,7 +1,10 @@
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
+
 /** Espera da fila — um formatador só, sobre os segundos de `getQueueStatus`. */
 export function formatarEsperaEmSegundos(segundos: number): string {
   const s = Math.max(0, Math.round(segundos));
   if (s < 60) return "1 min";
+  if (s >= 86_400) return duracaoHumana(s);
   const min = Math.round(s / 60);
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);

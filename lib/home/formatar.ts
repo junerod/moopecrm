@@ -1,3 +1,5 @@
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
+
 const UM_MIN = 60;
 const UMA_HORA = 60 * UM_MIN;
 const UM_DIA = 24 * UMA_HORA;
@@ -8,8 +10,8 @@ export function esperaAnomala(seconds: number | null | undefined): boolean {
 }
 
 /**
- * Espera operacional. Nunca "332 h 31 min".
- * < 60s → 45s · < 60min → 42 min · < 24h → 3h 18min · ≥ 24h → 13d 20h
+ * Espera operacional. Nunca "332 h" nem "2934h".
+ * < 60s → 45s · < 60min → 42 min · < 24h → 3h 18min · ≥ 24h → dias e meses.
  */
 export function formatarEspera(seconds: number | null | undefined): string {
   if (seconds == null || seconds <= 0) return "—";
@@ -21,9 +23,7 @@ export function formatarEspera(seconds: number | null | undefined): string {
     const m = Math.floor((s % UMA_HORA) / UM_MIN);
     return m === 0 ? `${h}h` : `${h}h ${m}min`;
   }
-  const d = Math.floor(s / UM_DIA);
-  const h = Math.floor((s % UM_DIA) / UMA_HORA);
-  return h === 0 ? `${d}d` : `${d}d ${h}h`;
+  return duracaoHumana(s);
 }
 
 export function saudacaoDoDia(agora: Date = new Date()): string {

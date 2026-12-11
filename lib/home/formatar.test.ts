@@ -26,7 +26,8 @@ describe("home/formatar", () => {
 
   it("espera longa vira dias, nunca 332 h", () => {
     expect(formatarEspera(3 * 3600 + 18 * 60)).toBe("3h 18min");
-    expect(formatarEspera(332 * 3600 + 31 * 60)).toBe("13d 20h");
+    expect(formatarEspera(332 * 3600 + 31 * 60)).toBe("13 dias e 21 horas");
+    expect(formatarEspera(2934 * 3600)).toBe("4 meses e 2 dias");
     expect(formatarEspera(332 * 3600 + 31 * 60)).not.toMatch(/332/);
     expect(esperaAnomala(18 * 60)).toBe(false);
     expect(esperaAnomala(26 * 3600)).toBe(true);

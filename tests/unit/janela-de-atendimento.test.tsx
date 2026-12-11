@@ -82,7 +82,7 @@ describe("como o tempo é escrito", () => {
 
 describe("quanto tempo passou", () => {
   it("uma unidade só — já fechou, e o minuto não muda a saída", () => {
-    expect(formatarDecorrido(3 * 86_400_000)).toBe("3d");
+    expect(formatarDecorrido(3 * 86_400_000)).toBe("3 dias");
     expect(formatarDecorrido(5 * 3_600_000)).toBe("5h");
     expect(formatarDecorrido(20 * 60_000)).toBe("20m");
   });

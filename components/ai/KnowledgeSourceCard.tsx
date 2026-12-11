@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SourceStatusBadge, deriveBadgeStatus } from "@/components/ai/SourceStatusBadge";
 import { NovaFonteDialog } from "@/components/ai/NovaFonteDialog";
 import type { SourceRow } from "@/hooks/ai/useKnowledgeSources";
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
 
 export type KnowledgeSourceType = "faq" | "policy" | "conversations" | "catalog";
 
@@ -75,9 +76,7 @@ function formatRelative(iso: string | null): string {
   if (diffMin < 60) return `há ${diffMin} min`;
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24) return `há ${diffHr} h`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 30) return `há ${diffDay} d`;
-  return new Date(iso).toLocaleDateString("pt-BR");
+  return `há ${duracaoHumana(diffSec)}`;
 }
 
 export function KnowledgeSourceCard({

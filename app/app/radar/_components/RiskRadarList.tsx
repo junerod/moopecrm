@@ -10,6 +10,7 @@ import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useAtRiskLeads, type AtRiskLead } from "@/hooks/leads/useAtRiskLeads";
 import { SEM_NOME } from "@/lib/contacts/rotulo-do-contato";
 import type { RiskBucket } from "@/lib/leads/risk-radar";
+import { duracaoHumana, tempoDecorrido } from "@/lib/tempo/duracao-humana";
 import {
   ArrowRight,
   CheckCircle,
@@ -28,16 +29,13 @@ const RISK_META: Record<
 };
 
 function coldFor(hours: number): string {
-  if (hours < 48) return `parado há ${hours}h`;
-  return `parado há ${Math.round(hours / 24)}d`;
+  return `parado há ${tempoDecorrido(hours)}`;
 }
 
 function followupWhen(iso: string): string {
   const diffMs = new Date(iso).getTime() - Date.now();
   if (diffMs <= 0) return "agora";
-  const hours = Math.round(diffMs / 3_600_000);
-  if (hours < 48) return `em ${Math.max(1, hours)}h`;
-  return `em ${Math.round(hours / 24)}d`;
+  return `em ${duracaoHumana(diffMs / 1000)}`;
 }
 
 export function RiskRadarList() {
@@ -98,7 +96,7 @@ export function RiskRadarList() {
               <li key={d.id} className="flex items-baseline justify-between gap-3 text-xs">
                 <span className="truncate">{d.contact_name ?? SEM_NOME}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
-                  aberta há {d.horas_aberta}h
+                  aberta há {tempoDecorrido(d.horas_aberta)}
                 </span>
               </li>
             ))}

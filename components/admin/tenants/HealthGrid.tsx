@@ -4,9 +4,11 @@ import { HealthCard } from "./HealthCard";
 import { WifiHigh, Brain, ClipboardText } from "@/lib/ui/icons";
 import type { TenantHealthResponse } from "@/app/api/v1/admin/tenants/[id]/health/route";
 import { formatarDataHora } from "./datas";
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
 
 function formatLag(seconds: number | null): string {
   if (seconds === null) return "—";
+  if (seconds >= 86_400) return duracaoHumana(seconds);
   if (seconds < 60) return `${seconds}s`;
   if (seconds < 3600) return `${Math.round(seconds / 60)}min`;
   return `${Math.round(seconds / 3600)}h`;

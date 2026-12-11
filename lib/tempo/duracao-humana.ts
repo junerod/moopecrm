@@ -39,3 +39,9 @@ export function duracaoHumana(segundos: number | null | undefined): string {
   const dia = resto === 1 ? "1 dia" : `${resto} dias`;
   return `${mes} e ${dia}`;
 }
+
+/** Idade que chegou em horas. 2934 vira "4 meses e 2 dias", não "2934h". */
+export function tempoDecorrido(horas: number): string {
+  if (!Number.isFinite(horas) || horas <= 0) return "menos de 1 min";
+  return duracaoHumana(horas * 3600);
+}

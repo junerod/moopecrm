@@ -29,6 +29,7 @@
 import { capabilitiesOf } from "./capabilities";
 import { WINDOW_MS, windowRemainingMs } from "@/lib/agent-engine/guardrails/messaging-window";
 import type { ChannelProvider } from "./types";
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
 
 export type EstadoDaJanela =
   /** Canal sem restrição de janela: não há relógio a mostrar. */
@@ -106,7 +107,7 @@ export function formatarRestante(ms: number): string {
 }
 
 /**
- * "3d", "5h", "20m" — quanto tempo passou desde que fechou.
+ * "3 dias", "5h", "20m" — quanto tempo passou desde que fechou.
  *
  * Uma unidade só, ao contrário do restante: aqui o número não apoia nenhuma
  * decisão fina (já fechou; a saída é a mesma), e "2d 7h 13m" pediria leitura
@@ -119,7 +120,7 @@ export function formatarDecorrido(ms: number): string {
   if (min < 60) return `${min}m`;
   const h = Math.floor(min / 60);
   if (h < 24) return `${h}h`;
-  return `${Math.floor(h / 24)}d`;
+  return duracaoHumana(Math.floor(ms / 1000));
 }
 
 /**

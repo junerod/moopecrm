@@ -2,6 +2,7 @@
 import type { MouseEvent } from "react";
 
 import { cn } from "@/lib/utils";
+import { duracaoHumana } from "@/lib/tempo/duracao-humana";
 import { useDecidirReativacao } from "@/hooks/kanban/useReativacao";
 
 interface ReactivationSlotProps {
@@ -20,7 +21,7 @@ function quantoFalta(iso: string, agora = Date.now()): string {
   const h = ms / 3_600_000;
   if (h < 1) return `${Math.max(1, Math.round(ms / 60_000))}min`;
   if (h < 24) return `${Math.round(h)}h`;
-  return `${Math.round(h / 24)}d`;
+  return duracaoHumana(ms / 1000);
 }
 
 /**

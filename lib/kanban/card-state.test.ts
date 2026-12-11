@@ -117,15 +117,16 @@ describe("resolveCardState — precedência estrita", () => {
 
 describe("rótulos de tempo", () => {
   it("coolingLabel: horas viram dias depois de 48h", () => {
-    expect(coolingLabel(6)).toBe("Sem resposta há 6h");
+    expect(coolingLabel(6)).toBe("Sem resposta há 6 horas");
     expect(coolingLabel(144)).toBe("Sem resposta há 6 dias");
+    expect(coolingLabel(2934)).toBe("Sem resposta há 4 meses e 2 dias");
     expect(coolingLabel(0.5)).toBe("Sem resposta");
     expect(coolingLabel(null)).toBe("Sem resposta");
   });
 
   it("stageAgeLabel: compacto, cabe no rodapé", () => {
-    expect(stageAgeLabel(72)).toBe("3d");
-    expect(stageAgeLabel(5)).toBe("5h");
+    expect(stageAgeLabel(72)).toBe("3 dias");
+    expect(stageAgeLabel(5)).toBe("5 horas");
     expect(stageAgeLabel(0.2)).toBe("agora");
     expect(stageAgeLabel(null)).toBe("");
   });

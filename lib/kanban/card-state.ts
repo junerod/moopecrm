@@ -1,4 +1,5 @@
 import type { ScoreBand } from "@/lib/kanban/score-band";
+import { tempoDecorrido } from "@/lib/tempo/duracao-humana";
 import { resolveLeadOwner, type OwnerDisplay } from "@/lib/kanban/owner";
 import type { Lead } from "@/lib/types/leads";
 
@@ -267,20 +268,18 @@ function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
-/** "Sem resposta há 6 dias" — dias quando passa de 48h, senão horas. */
+/** "Sem resposta há 6 dias" — sobe para meses quando a idade passa de 30 dias. */
 export function coolingLabel(hoursInStage: number | null): string {
   if (hoursInStage == null) return "Sem resposta";
   const hours = Math.max(0, Math.floor(hoursInStage));
-  if (hours >= 48) return `Sem resposta há ${Math.floor(hours / 24)} dias`;
-  if (hours >= 1) return `Sem resposta há ${hours}h`;
-  return "Sem resposta";
+  if (hours < 1) return "Sem resposta";
+  return `Sem resposta há ${tempoDecorrido(hours)}`;
 }
 
-/** "3d" / "5h" / "agora" — o tempo parado no estágio, no rodapé do card. */
+/** "3 dias" / "5 horas" / "agora" — o tempo parado no estágio, no rodapé do card. */
 export function stageAgeLabel(hoursInStage: number | null): string {
   if (hoursInStage == null) return "";
   const hours = Math.floor(hoursInStage);
-  if (hours >= 24) return `${Math.floor(hours / 24)}d`;
-  if (hours >= 1) return `${hours}h`;
-  return "agora";
+  if (hours < 1) return "agora";
+  return tempoDecorrido(hours);
 }
