@@ -426,16 +426,13 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               <PaperPlaneTilt size={16} weight="fill" aria-hidden />
             </Button>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {mode === "reply" && (
               <AttachMenu
                 disabled={respostaBarrada}
                 onPick={setPendingFile}
                 onPickContact={() => setContactPickerOpen(true)}
               />
-            )}
-            {mode === "reply" && (
-              <DraftReplyButton conversationId={conversationId} disabled={isDisabled} onDraft={applyDraft} />
             )}
             {mode === "reply" && text.trim() ? (
               <button
@@ -463,6 +460,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                 <span className="sm:hidden">/</span>
                 <span className="hidden sm:inline">Respostas rápidas</span>
               </button>
+            )}
+            {mode === "reply" && (
+              <DraftReplyButton conversationId={conversationId} disabled={isDisabled} onDraft={applyDraft} />
             )}
             <BarraDeFormatacao
               disabled={mode === "note" ? isDisabled : respostaBarrada}

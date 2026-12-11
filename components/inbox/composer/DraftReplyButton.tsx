@@ -16,10 +16,10 @@ export function DraftReplyButton({ conversationId, onDraft, disabled }: Props) {
   return (
     <Button
       type="button"
-      size="icon"
       variant="ghost"
-      className="h-9 w-9 shrink-0"
+      className="h-9 shrink-0 gap-1 px-2 text-[11px] font-medium text-[#0b1f3a]"
       aria-label="Sugerir resposta"
+      title="Escreve uma sugestão neste campo. Você revisa e só então envia. Nada sai sozinho."
       aria-busy={mutation.isPending}
       disabled={disabled || mutation.isPending}
       onClick={() => {
@@ -28,7 +28,8 @@ export function DraftReplyButton({ conversationId, onDraft, disabled }: Props) {
         });
       }}
     >
-      <Sparkle size={18} weight={mutation.isPending ? "duotone" : "regular"} aria-hidden />
+      <Sparkle size={16} weight={mutation.isPending ? "duotone" : "regular"} aria-hidden />
+      <span>{mutation.isPending ? "Escrevendo…" : "Sugerir"}</span>
     </Button>
   );
 }

@@ -74,6 +74,10 @@ const COPY: Record<string, { variant: Variant; msg?: string }> = {
     variant: "error",
     msg: "Erro interno. Tente de novo em instantes.",
   },
+  // A estrela "Sugerir" da caixa. Sem agente publicado não é pane: o aviso
+  // explica, e o tom âmbar não pinta a tela como se o sistema tivesse caído.
+  no_agent: { variant: "warning" },
+  empty: { variant: "warning" },
 
   // ---- Agenda ----
   //
