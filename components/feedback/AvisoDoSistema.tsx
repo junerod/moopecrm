@@ -39,7 +39,8 @@ function ehAcao(
 export function AvisoDoSistema() {
   const { toasts } = useSonner();
   const atual = toasts.find((item) => !item.delete);
-  const tom = TOM[atual?.type ?? ""] ?? TOM.info;
+  const tom: { fundo: string; titulo: string } =
+    (atual?.type ? TOM[atual.type] : undefined) ?? { fundo: "#1677ff", titulo: "Aviso" };
 
   return (
     <Dialog
