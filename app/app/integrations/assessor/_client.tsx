@@ -131,6 +131,13 @@ export function AssessorAlertClient() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        <p className="text-sm text-muted-foreground">
+          A comparação com o Squad, para levar na reunião, está neste{" "}
+          <a className="underline underline-offset-4" href="/briefings/squad-para-tatiana.pdf">
+            PDF público
+          </a>
+          .
+        </p>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div className="space-y-2">
             <Label htmlFor="assessor-nome">Nome</Label>

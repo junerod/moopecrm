@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "Campanhas premium — composer, fila e dispatcher",
-    "subtitle": "Mesmo módulo /app/campanhas; worker único; message_templates existentes",
+    "subtitle": "Wizard explica celular e modelo; worker pausa no freio; modelo aprovado sai no número da empresa e no parceiro",
     "output": "campanhas-premium.html",
     "quality_profile": "standard"
   },
@@ -20,8 +20,8 @@
     { "id": "start", "lane": "app", "col": 2, "type": "api", "label": "POST /start", "sublabel": "marca preparing" },
     { "id": "midia", "lane": "app", "col": 1, "type": "api", "label": "POST /midia", "sublabel": "path no Storage" },
     { "id": "modelos", "lane": "app", "col": 1, "type": "api", "label": "GET /modelos", "sublabel": "message_templates" },
-    { "id": "worker", "lane": "engine", "col": 3, "type": "lib", "label": "processarTickDasCampanhas", "sublabel": "lote + dispatcher" },
-    { "id": "dispatch", "lane": "engine", "col": 3, "type": "lib", "label": "dispatchRecipient", "sublabel": "WhatsApp / e-mail" },
+    { "id": "worker", "lane": "engine", "col": 3, "type": "lib", "label": "processarTickDasCampanhas", "sublabel": "lote + freio do número" },
+    { "id": "dispatch", "lane": "engine", "col": 3, "type": "lib", "label": "dispatchRecipient", "sublabel": "modelo ou conversa aberta" },
     { "id": "inbox", "lane": "engine", "col": 4, "type": "lib", "label": "conversations/messages", "sublabel": "só envio real" }
   ],
   "edges": [

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ficha do cliente",
+    "subtitle": "Nada é obrigatório. A proposta não dispara.",
+    "output": "ficha-do-cliente.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "O que a equipe vê" },
+    { "id": "app", "label": "App / API" },
+    { "id": "dado", "label": "O que fica gravado" }
+  ],
+  "mainPath": ["lista", "ficha", "endereco", "proposta"],
+  "nodes": [
+    { "id": "lista", "lane": "humano", "col": 0, "type": "frontend", "label": "/app/contacts", "sublabel": "qualificado ou não" },
+    { "id": "caixa", "lane": "humano", "col": 0, "type": "frontend", "label": "/app/inbox", "sublabel": "abre a ficha" },
+    { "id": "ficha", "lane": "humano", "col": 1, "type": "frontend", "label": "Wizard da ficha", "sublabel": "quem, endereço, proposta" },
+    { "id": "endereco", "lane": "app", "col": 2, "type": "api", "label": "PUT endereços", "sublabel": "CEP só sugere" },
+    { "id": "proposta", "lane": "app", "col": 3, "type": "api", "label": "POST proposta", "sublabel": "não envia" },
+    { "id": "modelo", "lane": "dado", "col": 2, "type": "lib", "label": "proposal_templates", "sublabel": "o time escolhe" },
+    { "id": "linha", "lane": "dado", "col": 3, "type": "lib", "label": "contact_addresses", "sublabel": "um papel cada" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "lista", "to": "ficha", "label": "abrir ou criar" },
+    { "id": "e2", "from": "caixa", "to": "ficha", "label": "Ficha do cliente" },
+    { "id": "e3", "from": "ficha", "to": "endereco", "label": "o que tiver" },
+    { "id": "e4", "from": "endereco", "to": "linha", "label": "empresa da sessão" },
+    { "id": "e5", "from": "ficha", "to": "modelo", "label": "escolher" },
+    { "id": "e6", "from": "modelo", "to": "proposta", "label": "preenche o conhecido" },
+    { "id": "e7", "from": "proposta", "to": "caixa", "label": "a pessoa manda" }
+  ]
+}

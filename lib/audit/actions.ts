@@ -450,6 +450,10 @@ export const AUDIT_ACTIONS = [
   "presenca.trabalho_criado",
   "presenca.trabalho_decidido",
   "presenca.resposta_privada",
+  "ficha.endereco_salvo",
+  "ficha.modelo_salvo",
+  "ficha.modelo_apagado",
+  "ficha.proposta_salva",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

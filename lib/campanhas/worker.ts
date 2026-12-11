@@ -9,7 +9,8 @@ import { destinatarioPodeReceberNoCanal } from "@/lib/campanhas/consentimento";
 import { lerModoDoDispatch } from "@/lib/campanhas/diagnostico";
 import { dispatchRecipient } from "@/lib/campanhas/dispatcher";
 import { materializarProximoLote, selecaoDosSettings } from "@/lib/campanhas/materializar";
-import { PACING_CAMPANHA_MS, podeEnviarAgora } from "@/lib/campanhas/pacing";
+import { buscarModeloOficial, valoresDeTextoParaModelo } from "@/lib/campanhas/modelo-oficial";
+import { PACING_CAMPANHA_MS, deveAplicarFreioDaCampanha, podeEnviarAgora } from "@/lib/campanhas/pacing";
 import { pathDeMidiaDaOrg } from "@/lib/campanhas/midia";
 import { previewDaCampanha } from "@/lib/campanhas/preview";
 import {
@@ -25,6 +26,8 @@ import type {
   StatusDaCampanha,
 } from "@/lib/campanhas/tipos";
 import { LOTE_ENVIO } from "@/lib/campanhas/tipos";
+import { logger } from "@/lib/logger";
+import { avaliarDisparoProativo, registrarDisparoNoLedger } from "@/lib/moope/pacing-do-disparo";
 import { getAdapter } from "@/lib/channels";
 import { CHANNEL_SESSION_REF_COLUMNS, resolveSessionRef, type ChannelSessionRef } from "@/lib/channels/session-ref";
 import type { ChannelProvider } from "@/lib/channels/types";
@@ -165,6 +168,11 @@ export async function processarTickDasCampanhas(
       }
     }
     const adapterConfigured = provider ? getAdapter(provider).isConfigured() : false;
+    const modelo = await buscarModeloOficial(db, camp.organization_id, camp.template_id).catch(
+      () => null,
+    );
+    const sessionIdEnvio = sessao?.id ?? camp.channel_session_id;
+    let pausaAvisada = false;
 
     const { data: dests } = await db
       .from("campaign_recipients")
@@ -215,15 +223,18 @@ export async function processarTickDasCampanhas(
         continue;
       }
 
+      const nomeContato =
+        (contato as { display_name?: string; name?: string } | null)?.display_name ||
+        (contato as { name?: string } | null)?.name ||
+        "";
+      const telefoneContato = (contato as { phone_number?: string } | null)?.phone_number ?? "";
+      const emailContato = (contato as { email?: string } | null)?.email ?? "";
       const preview = previewDaCampanha({
         template: camp.body_text,
         valores: {
-          nome:
-            (contato as { display_name?: string; name?: string } | null)?.display_name ||
-            (contato as { name?: string } | null)?.name ||
-            "",
-          telefone: (contato as { phone_number?: string } | null)?.phone_number ?? "",
-          email: (contato as { email?: string } | null)?.email ?? "",
+          nome: nomeContato,
+          telefone: telefoneContato,
+          email: emailContato,
         },
       });
 
@@ -243,6 +254,42 @@ export async function processarTickDasCampanhas(
         continue;
       }
 
+      if (
+        provider &&
+        deveAplicarFreioDaCampanha({
+          canal,
+          modo,
+          adapterConfigured,
+          sessionId: sessionIdEnvio,
+        })
+      ) {
+        try {
+          const freio = await avaliarDisparoProativo(
+            db,
+            camp.organization_id,
+            sessionIdEnvio as string,
+            provider,
+            agora,
+          );
+          if (!freio.ok) {
+            if (!pausaAvisada) {
+              await gravarPausaDaCampanha(db, camp, freio.message, agora);
+              pausaAvisada = true;
+            }
+            break;
+          }
+          if (settings.pausa_motivo && !pausaAvisada) {
+            await gravarPausaDaCampanha(db, camp, null, agora);
+            pausaAvisada = true;
+          }
+        } catch (err) {
+          logger.warn("campanha: freio do número indisponível", {
+            campaign_id: camp.id,
+            erro: err instanceof Error ? err.message : "freio",
+          });
+        }
+      }
+
       const entrega = await dispatchRecipient(db, {
         organizationId: camp.organization_id,
         campaignId: camp.id,
@@ -258,6 +305,17 @@ export async function processarTickDasCampanhas(
         waLid: (contato as { wa_lid?: string | null } | null)?.wa_lid ?? null,
         waIdentity: (contato as { wa_identity?: string | null } | null)?.wa_identity ?? null,
         templateId: camp.template_id,
+        templateName: modelo?.name ?? null,
+        templateLanguage: modelo?.language ?? null,
+        templateValues: modelo
+          ? valoresDeTextoParaModelo({
+              components: modelo.components,
+              parameterFormat: modelo.parameterFormat,
+              nome: nomeContato,
+              telefone: telefoneContato,
+              email: emailContato,
+            })
+          : {},
         mediaUrl: midiaAssinada.url,
         mediaKind: anexo?.kind ?? null,
         mediaFilename: anexo?.filename ?? null,
@@ -334,6 +392,16 @@ export async function processarTickDasCampanhas(
         .update({ last_sent_at: iso, updated_at: iso })
         .eq("id", camp.id)
         .eq("organization_id", camp.organization_id);
+      if (canal === "whatsapp" && entrega.via === "real" && sessionIdEnvio) {
+        try {
+          await registrarDisparoNoLedger(db, camp.organization_id, sessionIdEnvio, agora);
+        } catch (err) {
+          logger.warn("campanha: não registrei o envio no freio", {
+            campaign_id: camp.id,
+            erro: err instanceof Error ? err.message : "ledger",
+          });
+        }
+      }
     }
 
     await atribuirRespostasRecentes(db, camp, agora);
@@ -527,6 +595,26 @@ async function resolverSessaoDaCampanha(
     camp.channel_session_id = escolhida.id;
   }
   return escolhida;
+}
+
+async function gravarPausaDaCampanha(
+  db: SupabaseClient,
+  camp: CampanhaRow,
+  motivo: string | null,
+  agora: Date,
+): Promise<void> {
+  const bruto =
+    camp.settings && typeof camp.settings === "object" && !Array.isArray(camp.settings)
+      ? (camp.settings as Record<string, unknown>)
+      : {};
+  await db
+    .from("campaigns")
+    .update({
+      settings: { ...bruto, pausa_motivo: motivo },
+      updated_at: agora.toISOString(),
+    })
+    .eq("id", camp.id)
+    .eq("organization_id", camp.organization_id);
 }
 
 async function promoverAgendadas(db: SupabaseClient, agora: Date): Promise<void> {

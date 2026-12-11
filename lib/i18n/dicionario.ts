@@ -126,6 +126,7 @@ export const DICIONARIO: Traducoes = {
   "Automático volta em instantes": { es: "El automático vuelve en instantes" },
   "Pausar o automático": { es: "Pausar el automático" },
   "Ver contato": { es: "Ver contacto" },
+  "Ficha do cliente": { es: "Ficha del cliente" },
 
   // ─── Inbox: composer ───
   Responder: { es: "Responder" },

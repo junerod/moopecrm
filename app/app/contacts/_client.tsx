@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Plus, MagnifyingGlass, UploadSimple, ArrowsClockwise, DotsThree, Users } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -21,6 +23,8 @@ import { ContactsTable } from "@/components/contacts/ContactsTable";
 import { NewContactDialog } from "@/components/contacts/NewContactDialog";
 import { ImportContactsDialog } from "@/components/contacts/ImportContactsDialog";
 import { IndicadorDeCarga } from "@/components/feedback/IndicadorDeCarga";
+import { apiClient } from "@/lib/api/client";
+import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { EmptyContacts } from "@/components/empty";
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 
@@ -35,10 +39,13 @@ const SOURCE_OPTIONS = [
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 
 export function ContactsListClient() {
+  const router = useRouter();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [tag, setTag] = useState<string | undefined>(undefined);
   const [source, setSource] = useState<string | undefined>(undefined);
+  const [qualificado, setQualificado] = useState<"true" | "false" | undefined>(undefined);
+  const [abrindoFicha, setAbrindoFicha] = useState(false);
   const [orderBy, setOrderBy] = useState<ContactOrderBy>("last_activity_at");
   const [orderDir, setOrderDir] = useState<"asc" | "desc">("desc");
   const [limit, setLimit] = useState<number>(100);
@@ -51,9 +58,29 @@ export function ContactsListClient() {
   }, [searchInput]);
 
   const filters = useMemo(
-    () => ({ search, tag, source, order_by: orderBy, order_dir: orderDir, limit }),
-    [search, tag, source, orderBy, orderDir, limit],
+    () => ({ search, tag, source, qualificado, order_by: orderBy, order_dir: orderDir, limit }),
+    [search, tag, source, qualificado, orderBy, orderDir, limit],
   );
+
+  async function abrirFichaNova() {
+    setAbrindoFicha(true);
+    try {
+      const res = await apiClient.post<{ data: { contact: { id: string } } }>(
+        "/api/v1/contacts",
+        { source: "manual" },
+      );
+      const id = res.data.contact?.id;
+      if (!id) {
+        toast.error("A ficha foi criada, mas não deu para abri-la.");
+        return;
+      }
+      router.push(`/app/contacts/${id}#ficha`);
+    } catch (err) {
+      showApiError(err);
+    } finally {
+      setAbrindoFicha(false);
+    }
+  }
   const q = useContactList(filters);
   const { whatsappNoAr, atualizando, atualizarAgora } =
     useSincronizarContatosDoAparelho(true);
@@ -86,9 +113,17 @@ export function ContactsListClient() {
       <PageHeader
         icon={<AppIcon icon={Users} tone="teal" size="lg" />}
         titulo="Contatos"
-        descricao="Gerencie pessoas e clientes da sua operação."
+        descricao="Pessoas da operação. Busque, filtre quem já está qualificado e abra a ficha."
         acoes={
         <div className="flex shrink-0 items-center gap-2">
+          <Button
+            onClick={() => void abrirFichaNova()}
+            className="min-h-11 md:min-h-9"
+            variant="outline"
+            disabled={abrindoFicha}
+          >
+            {abrindoFicha ? "Abrindo…" : "Nova ficha"}
+          </Button>
           <Button onClick={() => setCreateOpen(true)} className="min-h-11 md:min-h-9">
             <Plus size={16} weight="bold" aria-hidden />
             <span>Novo contato</span>
@@ -128,6 +163,30 @@ export function ContactsListClient() {
         </div>
         }
       />
+
+      <div className="flex flex-wrap gap-2" data-testid="filtro-qualificado">
+        {(
+          [
+            ["todos", "Todos", undefined],
+            ["sim", "Qualificados", "true"],
+            ["nao", "Ainda não", "false"],
+          ] as const
+        ).map(([id, rotulo, valor]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={(qualificado ?? "todos") === (valor ?? "todos") || (valor === undefined && !qualificado)}
+            className={
+              (valor === undefined ? !qualificado : qualificado === valor)
+                ? "rounded-full bg-[var(--color-teal)] px-3 py-1 text-xs font-semibold text-white"
+                : "rounded-full border border-[var(--color-border)] px-3 py-1 text-xs"
+            }
+            onClick={() => setQualificado(valor)}
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
         <div className="relative w-full sm:w-72">
@@ -195,7 +254,7 @@ export function ContactsListClient() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {(search || tag || source) && (
+        {(search || tag || source || qualificado) && (
           <Button
             variant="ghost"
             size="sm"
@@ -204,6 +263,7 @@ export function ContactsListClient() {
               setSearch("");
               setTag(undefined);
               setSource(undefined);
+              setQualificado(undefined);
             }}
           >
             Limpar filtros

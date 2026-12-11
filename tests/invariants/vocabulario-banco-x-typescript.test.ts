@@ -248,6 +248,18 @@ const PARES: Array<{
     simbolo: "STATUS_DO_TRABALHO",
   },
   {
+    tabela: "contact_addresses",
+    coluna: "papel",
+    arquivo: "lib/crm/ficha.ts",
+    simbolo: "PAPEIS_DE_ENDERECO",
+  },
+  {
+    tabela: "contact_proposals",
+    coluna: "status",
+    arquivo: "lib/crm/ficha.ts",
+    simbolo: "STATUS_DA_PROPOSTA",
+  },
+  {
     tabela: "contacts",
     coluna: "papel",
     arquivo: "lib/crm/papel-e-temperatura.ts",

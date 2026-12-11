@@ -67,6 +67,7 @@ export type ContactCreate = z.infer<typeof contactCreateSchema>;
 export const contactPatchSchema = contactCreateSchema.partial().extend({
   source: z.string().min(1).optional(),
   papel: z.enum(PAPEIS_DO_CONTATO).nullable().optional(),
+  qualificado: z.boolean().optional(),
 });
 export type ContactPatch = z.infer<typeof contactPatchSchema>;
 
@@ -82,6 +83,7 @@ export const contactListQuerySchema = z.object({
   search: z.string().optional(),
   tag: z.string().optional(),
   source: z.string().optional(),
+  qualificado: z.enum(["true", "false"]).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   order_by: z.enum(CONTACT_ORDER_BY).default("last_activity_at"),

@@ -140,10 +140,20 @@ export function CampanhaDetalheClient({ id }: { id: string }) {
         </AppCard>
       ) : null}
 
+      {settings.pausa_motivo ? (
+        <AppCard testid="campanha-pausa">
+          <p className="text-sm font-medium">A fila pausou para proteger o número.</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
+            {settings.pausa_motivo} Quem ainda não recebeu continua na fila. Nada foi marcado como
+            falha por causa desta pausa.
+          </p>
+        </AppCard>
+      ) : null}
+
       <PainelDeAjuda
         testid="campanha-ajuda-detalhe"
         titulo="Como ler este resultado"
-        texto="Enviado saiu no WhatsApp. Respondeu é resposta depois do envio. Ganho e valor vêm do funil — resposta sozinha não é sucesso. Ignorado ficou de fora. Sem conversa neste número: abra Nova conversa na caixa e só então dispare de novo."
+        texto="Enviado saiu. No número com modelo, o WhatsApp mandou o modelo aprovado. Respondeu é resposta depois do envio. Ganho e valor vêm do funil. Ignorado ficou de fora, com o motivo ao lado. Se a fila pausou, o motivo está no topo — a campanha continua sozinha quando o horário ou o teto do dia liberar."
         href="/app/manual#campanhas"
         rotuloDoLink="Guia de campanhas"
       />

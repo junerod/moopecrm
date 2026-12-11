@@ -39,6 +39,10 @@ describe("página comercial da suíte", () => {
     expect(pagina).toMatch(/API da Meta/);
     expect(pagina).toMatch(/Qual post gerou conversa/);
     expect(pagina).toMatch(/Comentário vira conversa/);
+    expect(pagina).toMatch(/Ficha do cliente/);
+    expect(pagina).toMatch(/A proposta não sai sozinha/);
+    expect(pagina).toMatch(/Nada é obrigatório/);
+    expect(pagina).toMatch(/Baixar o material de comparação/);
     expect(pagina).not.toMatch(/Squad/);
     expect(pagina).not.toMatch(/R\$/);
     expect(pagina).not.toMatch(/sem risco/i);

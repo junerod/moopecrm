@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { campanhaComercialRealPermitida } from "@/lib/campanhas/capabilities";
 import { agregarMetricas } from "@/lib/campanhas/metricas";
 import { enviarCampanhaMock } from "@/lib/campanhas/mock-envio";
-import { podeEnviarAgora } from "@/lib/campanhas/pacing";
+import { deveAplicarFreioDaCampanha, podeEnviarAgora } from "@/lib/campanhas/pacing";
 import { destinatarioJaEnviado, podeTransitarCampanha } from "@/lib/campanhas/transicoes";
 import { CLASSIFICACAO_CAMPANHA } from "@/lib/campanhas/tipos";
 
@@ -36,6 +36,33 @@ describe("mock de envio", () => {
 });
 
 describe("pacing e idempotência", () => {
+  it("freio de janela e teto só no WhatsApp real", () => {
+    expect(
+      deveAplicarFreioDaCampanha({
+        canal: "whatsapp",
+        modo: "real",
+        adapterConfigured: true,
+        sessionId: "s1",
+      }),
+    ).toBe(true);
+    expect(
+      deveAplicarFreioDaCampanha({
+        canal: "whatsapp",
+        modo: "mock",
+        adapterConfigured: true,
+        sessionId: "s1",
+      }),
+    ).toBe(false);
+    expect(
+      deveAplicarFreioDaCampanha({
+        canal: "email",
+        modo: "real",
+        adapterConfigured: true,
+        sessionId: "s1",
+      }),
+    ).toBe(false);
+  });
+
   it("respeita piso de 5s", () => {
     const agora = new Date("2026-09-12T12:00:05.000Z");
     expect(

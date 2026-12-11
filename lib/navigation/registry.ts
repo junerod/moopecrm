@@ -216,7 +216,7 @@ export const NAV_DESTINATIONS: NavDestination[] = [
   {
     href: "/app/contacts",
     label: "Contatos",
-    description: "As pessoas do outro lado da conversa e seu histórico.",
+    description: "Pessoas da operação, com ficha, endereço e proposta.",
     aliases: ["clientes", "pessoas", "360", "ficha"],
     icon: Users,
     group: "atendimento",

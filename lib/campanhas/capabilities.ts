@@ -17,6 +17,16 @@ export function campanhaExigeTemplateOficial(provider: ChannelProvider): boolean
   return capabilitiesOf(provider).requiresTemplates;
 }
 
+export type FamiliaDaSessao = "celular" | "modelo" | "outro";
+
+/** O que o wizard mostra. Celular = risco de ban. Modelo = template obrigatório, sem ban. */
+export function familiaDaSessao(provider: ChannelProvider): FamiliaDaSessao {
+  const caps = capabilitiesOf(provider);
+  if (caps.banRisk) return "celular";
+  if (caps.requiresTemplates) return "modelo";
+  return "outro";
+}
+
 export function rotuloDaCapability(provider: ChannelProvider): string {
   const caps = capabilitiesOf(provider);
   if (caps.banRisk) {

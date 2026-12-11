@@ -65,6 +65,9 @@ export function rotuloStatusDestinatario(status: string): string {
 
 export function rotuloMotivoPulo(motivo: string | null | undefined): string {
   if (!motivo) return "";
+  if (motivo.startsWith("template_")) {
+    return "O modelo aprovado não pôde sair. Confira se ele continua aprovado.";
+  }
   return ROTULO_MOTIVO_PULO[motivo] ?? motivo;
 }
 

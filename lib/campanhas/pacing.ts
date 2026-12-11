@@ -15,6 +15,21 @@ export function podeEnviarAgora(input: {
   return input.agora.getTime() - ultimo.getTime() >= piso;
 }
 
+/** Freio de janela/teto só no envio real de WhatsApp. Mock e e-mail seguem o caminho de hoje. */
+export function deveAplicarFreioDaCampanha(input: {
+  canal: "whatsapp" | "email";
+  modo: "auto" | "mock" | "real";
+  adapterConfigured: boolean;
+  sessionId: string | null;
+}): boolean {
+  return (
+    input.canal === "whatsapp" &&
+    input.modo !== "mock" &&
+    input.adapterConfigured &&
+    Boolean(input.sessionId)
+  );
+}
+
 export function msAteProximo(input: {
   lastSentAt: string | null | undefined;
   agora: Date;

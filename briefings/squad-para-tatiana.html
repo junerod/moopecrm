@@ -416,6 +416,31 @@
     line-height: 1.4;
     color: #6b6256;
   }
+  table.bench {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4mm;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  table.bench th, table.bench td {
+    text-align: left;
+    vertical-align: top;
+    padding: 6px 7px;
+    border-bottom: 1px solid #e6dfd3;
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+  table.bench th {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #0b1f3a;
+    background: #f6f3ec;
+  }
+  table.bench td.nos { color: #506d48; font-weight: 700; }
+  table.bench td.deles { color: #334155; }
 </style>
 </head>
 <body>
@@ -428,7 +453,7 @@
   <div class="gold-rule"></div>
   <div class="kicker" style="color:#9fd9c8;">Briefing comercial para Tatiana</div>
   <h1 style="margin-top:5mm;">O Squad vende<br>um funcionário.<br><em>O MOOPE CRM já<br>é o sistema.</em></h1>
-  <p class="lede">Eles cobram de R$ 1.500 a R$ 7.500 por mês para um time de agentes com cara de gente. O Waz compete no WhatsApp. O Maky anuncia o marketing. O Instagram que a gente já entrega — Direct, comentário, ranking e rascunho — está na página 4. Este material é interno. Preço de concorrente não vai para a página comercial.</p>
+  <p class="lede">Eles cobram de R$ 1.500 a R$ 7.500 por mês para um time de agentes com cara de gente. O Waz compete no WhatsApp. O Maky anuncia o marketing. O Instagram está na página 4. A ficha, a proposta e o placar contra RD Station, Squad e Kommo estão na página 5. Este material é interno. Preço de concorrente não vai para a página comercial.</p>
   <p class="for-line">Para usar numa conversa com cliente que chegou citando o Squad.</p>
   <div class="price-row">
     <div class="price">
@@ -516,7 +541,7 @@
     <div class="who">Para Tatiana · 03</div>
   </div>
   <div class="kicker" style="color:#c4513a;">O Waz, peça por peça</div>
-  <h2>Quatro promessas.<br>Duas já são nossas.</h2>
+  <h2>Quatro promessas.<br>Três já são nossas.</h2>
   <p class="intro">A página do Waz cabe numa frase: fala com a base no WhatsApp, monta a proposta e atende sozinho. Abaixo, o que dá para afirmar hoje numa reunião — e o que ainda não.</p>
 
   <div class="rows">
@@ -537,16 +562,16 @@
     <div class="row">
       <div class="rowhead">
         <h3>Disparo para a base, sem queimar o número</h3>
-        <div class="tag mid">Ajustar</div>
+        <div class="tag ok">Já atendemos</div>
       </div>
-      <p>Campanha a gente tem. O disparo para quem nunca conversou precisa sair pela API oficial, com mensagem aprovada pela Meta. O QR fica para conversa já aberta e para grupo.</p>
+      <p>Campanha no wizard: o celular só fala com quem já conversou, e a fila para no horário e no teto do dia. Quem nunca falou recebe modelo aprovado — no número da empresa e no número comprado num parceiro. Instagram não dispara lista: é post com aprovação, e o comentário cai na caixa.</p>
     </div>
     <div class="row">
       <div class="rowhead">
         <h3>Proposta comercial em minutos</h3>
-        <div class="tag no">Falta</div>
+        <div class="tag ok">No ar</div>
       </div>
-      <p>Eles montam orçamento com a cara da marca, desconto na hora, e uma pessoa revisa antes de enviar. A nossa tela de “propostas” é a IA sugerindo melhoria nela mesma — não é um orçamento para o cliente.</p>
+      <p>A equipe escolhe um modelo. A ficha preenche nome, telefone, e-mail e endereço. A pessoa ajusta e manda na conversa. Não sai sozinha, não leva desconto calculado e não vira nota. A tela antiga de “propostas” da IA continua sendo outra coisa: é a fila de melhoria do assistente, não este documento.</p>
     </div>
   </div>
 
@@ -617,6 +642,104 @@
     <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
     <div class="who">Para Tatiana · 05</div>
   </div>
+  <div class="kicker" style="color:#506d48;">O placar</div>
+  <h2>Três concorrentes.<br>O nosso lado é o que vende.</h2>
+  <p class="intro">RD Station é nuvem de marketing e vendas. O Squad vende um agente implantado. O Kommo é um CRM de mensagem, também na nuvem, cobrado por pessoa. Nenhum dos três deixa o histórico na máquina do cliente. Preço de concorrente fica nesta página. A página comercial não leva nome nem valor.</p>
+  <table class="bench">
+    <thead>
+      <tr>
+        <th>O que o cliente pergunta</th>
+        <th>MOOPE CRM</th>
+        <th>RD Station</th>
+        <th>Squad</th>
+        <th>Kommo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Onde fica o histórico</td>
+        <td class="nos">Na máquina dele</td>
+        <td class="deles">Nuvem da RD</td>
+        <td class="deles">Nuvem deles</td>
+        <td class="deles">Nuvem deles</td>
+      </tr>
+      <tr>
+        <td>Licença do sistema</td>
+        <td class="nos">Sem mensalidade de licença</td>
+        <td class="deles">CRM por usuário e atendimento com franquia</td>
+        <td class="deles">Plano com teto de acessos</td>
+        <td class="deles">Por usuário, com mínimo de meses</td>
+      </tr>
+      <tr>
+        <td>WhatsApp</td>
+        <td class="nos">QR, API oficial e número de parceiro</td>
+        <td class="deles">API oficial no atendimento; no CRM, extensão do WhatsApp Web</td>
+        <td class="deles">API oficial, e tratam o resto como risco</td>
+        <td class="deles">API oficial</td>
+      </tr>
+      <tr>
+        <td>Grupo</td>
+        <td class="nos">No celular</td>
+        <td class="deles">A API oficial não cobre</td>
+        <td class="deles">A API oficial não cobre</td>
+        <td class="deles">A API oficial não cobre</td>
+      </tr>
+      <tr>
+        <td>Instagram na caixa</td>
+        <td class="nos">Direct e comentário, com ícone</td>
+        <td class="deles">No produto de atendimento, junto de outros canais</td>
+        <td class="deles">O Maky anuncia o post</td>
+        <td class="deles">Conta comercial, pela Meta</td>
+      </tr>
+      <tr>
+        <td>Campanha</td>
+        <td class="nos">Modelo aprovado no oficial e no parceiro. Celular só para quem já conversou, com pausa e horário</td>
+        <td class="deles">Disparo em massa no atendimento</td>
+        <td class="deles">Promessa pela API oficial</td>
+        <td class="deles">Disparo no plano mais alto</td>
+      </tr>
+      <tr>
+        <td>Ficha</td>
+        <td class="nos">Pessoa, endereço com CEP, qualificado ou não. Nada obrigatório</td>
+        <td class="deles">Contato e negociação na nuvem</td>
+        <td class="deles">Quadro dentro do app</td>
+        <td class="deles">Lead e campos</td>
+      </tr>
+      <tr>
+        <td>Proposta</td>
+        <td class="nos">Modelo da casa. A pessoa ajusta e envia</td>
+        <td class="deles">Não é o centro</td>
+        <td class="deles">Anunciam orçamento com revisão humana</td>
+        <td class="deles">Mensagem e tarefa</td>
+      </tr>
+      <tr>
+        <td>Marca de quem revende</td>
+        <td class="nos">A instalação veste a marca de quem opera</td>
+        <td class="deles">A marca é a RD</td>
+        <td class="deles">A marca é o Squad</td>
+        <td class="deles">A marca é o Kommo</td>
+      </tr>
+      <tr>
+        <td>Onde eles ganham</td>
+        <td class="nos">Não dispute e-mail, anúncio e landing</td>
+        <td class="deles">Marketing, formulário e anúncio são o forte</td>
+        <td class="deles">Mentoria e implantação feitas por eles</td>
+        <td class="deles">Vários mensageiros numa nuvem pronta, sem servidor</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="src">Fontes lidas em 11 de dezembro de 2026. RD Atendimento: rdstation.com/planos/conversas — Basic R$ 989/mês até 500 clientes, Pro R$ 2.699/mês até 3.000, no plano anual. RD Vendas: rdstation.com/planos/crm — Basic a partir de R$ 65,70 por usuário/mês no anual. Squad: squad.com, planos da capa. Kommo: nuvem, sem versão na máquina do cliente; o valor por usuário muda e não entra aqui sem a página oficial aberta no dia. A Meta cobra a conversa à parte, nos quatro.</p>
+  <div class="foot" style="color:#8a8175;">
+    <span>MOOPE CRM · briefing interno</span>
+    <span>Não vai para /comercial</span>
+  </div>
+</section>
+
+<section class="page sheet">
+  <div class="sheet-head">
+    <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
+    <div class="who">Para Tatiana · 06</div>
+  </div>
   <div class="kicker" style="color:#0b1f3a;">O que muda o placar</div>
   <h2>Três movimentos.<br>Nesta ordem.</h2>
   <p class="intro">O dono que paga R$ 3.000 não quer mais uma tela. Quer acordar com conversa andando e um orçamento pronto para ele só dizer sim. É isso que falta empacotar.</p>
@@ -633,17 +756,17 @@
     <div class="move">
       <div class="num n2">2</div>
       <div>
-        <h3>Orçamento dentro da conversa, com o ok de uma pessoa</h3>
-        <p>Itens, preço, desconto, mensagem ou documento, e um humano que aprova antes do envio. Clínica, estética, academia e imobiliária — os cases que o Squad mostra — fecham exatamente assim. A revisão humana é a nossa doutrina, e a FAQ do Waz admite a mesma trava. Aqui a gente pode ficar melhor do que eles: o orçamento nasce na conversa, não num arquivo à parte.</p>
-        <div class="say"><b>Pode dizer hoje:</b> a pessoa aprova o que sai no nome da empresa. <b>Ainda não diga:</b> que o sistema já gera a proposta comercial sozinho.</div>
+        <h3>Proposta na ficha, com o ok de uma pessoa</h3>
+        <p>A ficha guarda a pessoa, o endereço (CEP sugere a rua; número e complemento ficam com quem confere) e o que ainda falta fazer. A proposta nasce de um modelo, entra com o que a ficha já tem, e uma pessoa manda. Clínica, estética e serviço fecham assim. Desconto em linha, nota e contrato continuam fora.</p>
+        <div class="say"><b>Pode dizer hoje:</b> a equipe escolhe o modelo, ajusta e envia. Nada na ficha é obrigatório. <b>Ainda não diga:</b> que o desconto, a nota ou o contrato saem sozinhos.</div>
       </div>
     </div>
     <div class="move">
       <div class="num n3">3</div>
       <div>
         <h3>Disparo frio só pelo canal oficial</h3>
-        <p>A objeção do Squad é esta, e ela cola quando o cliente já levou bloqueio. A resposta verdadeira: campanha em massa para quem nunca falou sai no número da API Oficial, com modelo aprovado. Número comprado num parceiro oficial também é API da Meta: o modelo sai na conversa, e o disparo em massa desse número ainda não usa o modelo. Conversa aberta e grupo seguem no QR. A API oficial cobra, recusa texto livre depois de 24 horas e pode baixar a qualidade. Não diga que o número nunca cai.</p>
-        <div class="say"><b>Pode dizer hoje:</b> a API oficial existe, o QR também, e os dois estão escritos na tela de Conexões. <b>Ainda não diga:</b> que toda campanha, em todo número, já sai pela oficial — no parceiro, o disparo em massa com modelo ainda não está ligado.</div>
+        <p>A objeção do Squad é esta, e ela cola quando o cliente já levou bloqueio. A resposta verdadeira: campanha para quem nunca falou sai com modelo aprovado, no número da empresa e no número comprado num parceiro. No celular, só quem já tem conversa, com horário e teto do dia — a fila pausa, não marca falha. Grupo segue no celular. A API oficial cobra, recusa texto livre depois de 24 horas e pode baixar a qualidade. Não diga que o número nunca cai. Não diga que o Instagram manda Direct para uma lista.</p>
+        <div class="say"><b>Pode dizer hoje:</b> os três caminhos estão na tela de campanha — celular, número da empresa e número de parceiro — e o post do Instagram publica com aprovação. <b>Ainda não diga:</b> que o celular avisa desconhecido, ou que anúncio pago sai daqui.</div>
       </div>
     </div>
   </div>
@@ -657,7 +780,7 @@
 <section class="page sheet">
   <div class="sheet-head">
     <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 06</div>
+    <div class="who">Para Tatiana · 07</div>
   </div>
   <div class="kicker" style="color:#506d48;">Onde a conversa vira venda</div>
   <h2>O que a gente já ganha,<br>se for dito em voz alta.</h2>
@@ -711,25 +834,25 @@
       <ul style="color:#0b1f3a;">
         <li>Comentário de post cai na caixa depois de uma autorização a mais. O ranking mostra curtida, comentário e quantas conversas o post abriu. Alcance de anúncio e a conta privada do concorrente não entram. O rascunho só publica com ok de uma pessoa e uma imagem pública.</li>
         <li>Preço precisa estar em linha (serviço, unidade, valor), não só num PDF jogado na base. PDF a IA inventa número.</li>
-        <li>Sem essa tabela, o gerador de proposta — quando existir — mente. A tabela vem antes do documento bonito.</li>
+        <li>A proposta que está no ar preenche o que a ficha tem. Preço em linha ainda não mora nela. Sem tabela de preço no conhecimento, a IA continua sem número para citar.</li>
       </ul>
     </div>
   </div>
 
   <div class="foot" style="color:#8a8175;">
     <span>MOOPE CRM · briefing interno</span>
-    <span>06</span>
+    <span>07</span>
   </div>
 </section>
 
 <section class="page sheet">
   <div class="sheet-head">
     <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 07</div>
+    <div class="who">Para Tatiana · 08</div>
   </div>
   <div class="kicker" style="color:#c4513a;">Roteiro de boca</div>
   <h2>Três falas prontas.</h2>
-  <p class="intro">Curtas de propósito. Se a reunião pedir uma quarta, volte para o orçamento: é o único ponto em que a gente ainda não entrega o que o Waz anuncia.</p>
+  <p class="intro">Curtas de propósito. Se a reunião pedir preço de concorrente, o placar está na página 5. Desconto em linha e nota fiscal continuam fora — não improvise.</p>
 
   <div class="talks">
     <div class="talk">
@@ -743,14 +866,14 @@
       <div class="q">2</div>
       <div>
         <h3>Quando o assunto é bloqueio de número</h3>
-        <p>“Eles dizem que só a API oficial existe. A gente também tem a oficial: o número da empresa na Meta, ou um número comprado num parceiro. Campanha em massa com modelo aprovado sai no número da API Oficial. Grupo e conversa já aberta continuam no QR, e esse caminho não é a API. A Meta cobra e pode baixar a qualidade. Ninguém sério promete que número nenhum cai.”</p>
+        <p>“Eles dizem que só a API oficial existe. A gente também tem a oficial: o número da empresa na Meta, ou um número comprado num parceiro. Campanha para quem nunca falou sai com modelo aprovado nos dois. Grupo e conversa já aberta continuam no celular, com horário e teto do dia, e esse caminho não é a API. A Meta cobra e pode baixar a qualidade. Ninguém sério promete que número nenhum cai.”</p>
       </div>
     </div>
     <div class="talk">
       <div class="q">3</div>
       <div>
         <h3>Quando o assunto é “a IA vende sozinha”</h3>
-        <p>“O agente atende de madrugada, qualifica e marca horário. Proposta com preço e desconto uma pessoa aprova antes de sair — do lado deles a regra é a mesma. O que muda é que o histórico, a equipe e o funil ficam no seu sistema, não alugados.”</p>
+        <p>“O agente atende de madrugada, qualifica e marca horário. A proposta nasce de um modelo, na ficha do cliente, e uma pessoa manda. O histórico, a equipe e o funil ficam no servidor dele, não alugados.”</p>
       </div>
     </div>
   </div>

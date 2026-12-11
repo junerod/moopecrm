@@ -12,15 +12,16 @@ export default async function CampanhasPage() {
   const user = await requireAuth();
   const org = await resolveActiveOrg(user);
   const podeEnviar = !!org && ROLE_RANK[org.role] >= ROLE_RANK.manager;
+  const podeInstagram = !!user.is_platform_admin || (!!org && ROLE_RANK[org.role] >= ROLE_RANK.admin);
 
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-6">
       <PageHeader
         icon={<AppIcon icon={Megaphone} tone="violet" size="lg" />}
         titulo="Campanhas"
-        descricao="Recado para várias pessoas. Passo a passo no quadro abaixo e em Como usar."
+        descricao="Recado para várias pessoas. O quadro abaixo explica o celular, o modelo aprovado e o que está no ar."
       />
-      <CampanhasClient podeEnviar={podeEnviar} />
+      <CampanhasClient podeEnviar={podeEnviar} podeInstagram={podeInstagram} />
     </div>
   );
 }

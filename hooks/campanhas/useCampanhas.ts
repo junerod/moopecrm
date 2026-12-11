@@ -68,7 +68,15 @@ export interface OpcoesDeCampanha {
     name: string;
     crm_stages?: Array<{ id: string; name: string }>;
   }>;
-  sessoes: Array<{ id: string; rotulo: string; provider: string }>;
+  sessoes: Array<{
+    id: string;
+    rotulo: string;
+    provider: string;
+    dica?: string;
+    familia?: "celular" | "modelo" | "outro";
+    exige_modelo?: boolean;
+    so_conversa_existente?: boolean;
+  }>;
   templates_oficiais: Array<{ id: string; name: string; language: string }>;
   whatsapp: { conectado: boolean; rotulo: string };
   email: { configurado: boolean; rotulo: string };

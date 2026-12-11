@@ -110,6 +110,25 @@ export async function POST(req: NextRequest): Promise<Response> {
     return fail("internal_error", `contacts: ${c1Err.message}`, 500, { requestId });
   }
 
+  // Endereço e proposta são dado pessoal. Falha aqui não desfaz a anonimização
+  // do contato — o mesmo critério das etapas seguintes.
+  const { error: endErr } = await supabase
+    .from("contact_addresses")
+    .delete()
+    .eq("organization_id", existing.organization_id)
+    .eq("contact_id", existing.id);
+  if (endErr) {
+    console.error("[lgpd.anonymize] contact_addresses delete failed", endErr.message);
+  }
+  const { error: propErr } = await supabase
+    .from("contact_proposals")
+    .update({ titulo: null, corpo: "", updated_at: nowIso })
+    .eq("organization_id", existing.organization_id)
+    .eq("contact_id", existing.id);
+  if (propErr) {
+    console.error("[lgpd.anonymize] contact_proposals redact failed", propErr.message);
+  }
+
   // Step 2 — leads owned by contact (best-effort; non-fatal).
   const { data: leadRows } = await supabase
     .from("crm_leads")

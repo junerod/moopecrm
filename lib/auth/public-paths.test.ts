@@ -73,6 +73,12 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/api/v1/channels/direct/oauth/callback/x")).toBe(false);
   });
 
+  it("o PDF da comparação é público e o diretório não", () => {
+    expect(isPublicPath("/briefings/squad-para-tatiana.pdf")).toBe(true);
+    expect(isPublicPath("/briefings/outro.pdf")).toBe(false);
+    expect(isPublicPath("/briefings/squad-para-tatiana.html")).toBe(false);
+  });
+
   it("e só esses dois: /legal não é um portão aberto", () => {
     // Entrada larga aqui é furo de auth em toda a aplicação, não só nesta tela.
     expect(isPublicPath("/legal")).toBe(false);

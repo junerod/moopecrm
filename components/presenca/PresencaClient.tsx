@@ -32,6 +32,13 @@ const ROTULO_STATUS: Record<TrabalhoGuardado["status"], string> = {
 function Ajuda() {
   return (
     <Card className="space-y-3 p-4" data-testid="presenca-ajuda">
+      <h2 className="text-sm font-semibold">Como fazer uma campanha aqui</h2>
+      <ol className="list-decimal space-y-1 pl-4 text-sm text-muted-foreground">
+        <li>Conecte a conta em Conexões. Se a Meta pedir autorização extra, o Direct que já atende continua.</li>
+        <li>Escreva a legenda e guarde o rascunho. Nada publica sozinho.</li>
+        <li>Aprove e informe uma imagem em https. Sem imagem, a legenda fica guardada.</li>
+        <li>Comentário e Direct entram na caixa. A resposta privada sai uma vez, quando alguém pede.</li>
+      </ol>
       <h2 className="text-sm font-semibold">O que esta tela faz — e o que ela não faz</h2>
       <ul className="space-y-2 text-sm text-muted-foreground">
         <li>

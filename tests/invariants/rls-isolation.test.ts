@@ -226,6 +226,18 @@ beforeAll(() => {
           insert into public.instagram_trabalhos (organization_id, kind, titulo, corpo)
           values (v_org, 'rascunho', 'RLS', 'texto');
         end if;
+        if not exists (select 1 from public.contact_addresses where organization_id = v_org) then
+          insert into public.contact_addresses (organization_id, contact_id, papel, cidade, uf)
+          values (v_org, v_contact, 'residencial', 'RLS', 'SP');
+        end if;
+        if not exists (select 1 from public.proposal_templates where organization_id = v_org) then
+          insert into public.proposal_templates (organization_id, nome, corpo)
+          values (v_org, 'RLS', 'Olá {{nome}}');
+        end if;
+        if not exists (select 1 from public.contact_proposals where organization_id = v_org) then
+          insert into public.contact_proposals (organization_id, contact_id, titulo, corpo)
+          values (v_org, v_contact, 'RLS', 'texto');
+        end if;
       end loop;
     end
     $seed$;
@@ -270,6 +282,9 @@ const TABLES = [
   "ai_action_requests",
   // migration 0219 — rascunho de post. Leitura agent; escrita manager.
   "instagram_trabalhos",
+  "contact_addresses",
+  "proposal_templates",
+  "contact_proposals",
   // ⚠️ `webhook_lead_captures` (migration 0174) NÃO entra nesta lista, e a
   // ausência é deliberada: a policy dela exige `manager`, e o usuário semeado
   // aqui é `agent` — o controle positivo falharia por ACERTO, e a "correção"

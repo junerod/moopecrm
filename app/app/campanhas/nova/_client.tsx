@@ -190,6 +190,11 @@ export function NovaCampanhaClient() {
       setErro("A mensagem ainda tem variável sem valor. Ajuste o texto antes de enviar.");
       return;
     }
+    const sessao = (opcoes.data?.sessoes ?? []).find((s) => s.id === sessionId);
+    if ((canais === "whatsapp" || canais === "ambos") && sessao?.exige_modelo && !templateOficial) {
+      setErro("Este número só envia campanha com um modelo aprovado. Volte ao passo Canal e escolha o modelo.");
+      return;
+    }
     try {
       const id = await persistir();
       await iniciar.mutateAsync(id);
@@ -223,6 +228,7 @@ export function NovaCampanhaClient() {
   }
 
   const funil = (opcoes.data?.funis ?? []).find((f) => f.id === pipeline);
+  const sessaoEscolhida = (opcoes.data?.sessoes ?? []).find((s) => s.id === sessionId) ?? null;
   const alcance = estimativa.data?.alcance;
   const lista = estimativa.data?.preview ?? [];
 
@@ -231,7 +237,7 @@ export function NovaCampanhaClient() {
       <PainelDeAjuda
         testid="campanha-ajuda-wizard"
         titulo="Seis passos, nesta ordem"
-        texto="Objetivo, público, texto, por onde envia, quando, e a revisão. No WhatsApp do celular a campanha só chega em quem já conversou nesse número."
+        texto="Objetivo, público, texto, por onde envia, quando, e a revisão. Celular conectado só fala com quem já conversou, e a fila para de madrugada ou quando o teto do dia enche. Número com modelo aprovado — da empresa ou comprado num parceiro — avisa quem nunca falou, e o WhatsApp recebe o modelo, não o rascunho. Instagram não entra nesta fila: publicar é outra tela, com aprovação."
         href="/app/manual#campanhas"
         rotuloDoLink="Ler o guia completo de campanhas"
       />
@@ -762,46 +768,79 @@ export function NovaCampanhaClient() {
           <p className="text-sm">
             WhatsApp: {opcoes.data?.whatsapp.rotulo ?? "…"} · E-mail: {opcoes.data?.email.rotulo ?? "…"}
           </p>
-          <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
-            No número do celular a campanha só chega em quem já tem conversa
-            aberta nesse WhatsApp. Quem nunca falou precisa de Nova conversa na
-            caixa. Quem já conversou — mesmo que o aparelho tenha sido
-            reconectado — entra na fila.
-          </p>
           {(canais === "whatsapp" || canais === "ambos") && (opcoes.data?.sessoes.length ?? 0) > 0 ? (
-            <div>
-              <Label htmlFor="camp-sessao">Número que envia</Label>
-              <select
-                id="camp-sessao"
-                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={sessionId}
-                onChange={(e) => setSessionId(e.target.value)}
-              >
-                <option value="">Selecionar</option>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Qual número envia?</p>
+              <div className="grid gap-2">
                 {(opcoes.data?.sessoes ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.rotulo}
-                  </option>
+                  <button
+                    key={s.id}
+                    type="button"
+                    data-testid={`campanha-sessao-${s.id}`}
+                    onClick={() => setSessionId(s.id)}
+                    className={`rounded-[14px] p-3 text-left ring-1 ${
+                      sessionId === s.id
+                        ? "bg-[var(--color-surface)] ring-[var(--color-accent)]"
+                        : "bg-[var(--color-surface)] ring-[var(--color-border)]"
+                    }`}
+                  >
+                    <p className="text-sm font-semibold">{s.rotulo}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-text-muted)]">
+                      {s.dica}
+                    </p>
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
           ) : null}
-          {(opcoes.data?.templates_oficiais.length ?? 0) > 0 ? (
+          {sessaoEscolhida?.so_conversa_existente ? (
+            <AppCard testid="campanha-aviso-celular">
+              <p className="text-sm font-medium">Este é o celular conectado.</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                Só entra quem já tem conversa neste número. Quem nunca falou fica de fora — abra
+                Nova conversa na caixa, um por um. A fila respeita o horário da empresa e o teto
+                do dia: se encher, a campanha continua amanhã, sem marcar falha.
+              </p>
+            </AppCard>
+          ) : null}
+          {sessaoEscolhida?.exige_modelo ? (
+            <AppCard testid="campanha-aviso-modelo">
+              <p className="text-sm font-medium">Este número avisa com modelo aprovado.</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                Vale para o número da empresa e para o número comprado num parceiro. Quem nunca
+                falou pode receber. O WhatsApp manda o modelo, não o rascunho do passo anterior. Se
+                o modelo tem um campo de nome, ele recebe o nome do contato. Sem modelo escolhido,
+                o envio não arma.
+              </p>
+            </AppCard>
+          ) : null}
+          {!sessaoEscolhida && (canais === "whatsapp" || canais === "ambos") ? (
+            <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
+              Escolha o número. No celular, a campanha só chega em quem já conversou. No número com
+              modelo aprovado, escolha o modelo — senão o disparo não sai.
+            </p>
+          ) : null}
+          {sessaoEscolhida?.exige_modelo ? (
             <div>
-              <Label htmlFor="camp-tpl">Modelo WhatsApp oficial</Label>
+              <Label htmlFor="camp-tpl">Modelo aprovado</Label>
               <select
                 id="camp-tpl"
                 className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 value={templateOficial}
                 onChange={(e) => setTemplateOficial(e.target.value)}
               >
-                <option value="">Nenhum</option>
+                <option value="">Escolha o modelo</option>
                 {(opcoes.data?.templates_oficiais ?? []).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} ({t.language})
                   </option>
                 ))}
               </select>
+              {(opcoes.data?.templates_oficiais.length ?? 0) === 0 ? (
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  Nenhum modelo aprovado neste momento. Aprove um modelo em Conexões antes de disparar.
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -861,6 +900,16 @@ export function NovaCampanhaClient() {
                   rotulo="Canal"
                   valor={
                     canais === "ambos" ? "WhatsApp + e-mail" : canais === "email" ? "E-mail" : "WhatsApp"
+                  }
+                />
+                <Item
+                  rotulo="Número"
+                  valor={
+                    sessaoEscolhida
+                      ? sessaoEscolhida.rotulo
+                      : canais === "email"
+                        ? "Não usa WhatsApp"
+                        : "O sistema escolhe um número conectado"
                   }
                 />
                 <Item rotulo="Quando" valor={quando === "agora" ? "Agora" : agendado || "—"} />

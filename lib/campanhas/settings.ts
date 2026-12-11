@@ -43,6 +43,7 @@ export function lerSettings(bruto: unknown): SettingsDaCampanha {
     cta_label: typeof o.cta_label === "string" ? o.cta_label : null,
     timezone: typeof o.timezone === "string" ? o.timezone : null,
     somente_conversa_existente: o.somente_conversa_existente === true,
+    pausa_motivo: typeof o.pausa_motivo === "string" && o.pausa_motivo.trim() ? o.pausa_motivo : null,
   };
 }
 

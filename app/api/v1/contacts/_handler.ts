@@ -28,7 +28,7 @@ import { getWahaClient } from "@/lib/waha/client";
 type SB = SupabaseClient;
 
 const SELECT_COLS =
-  "id, organization_id, name, display_name, email, email_normalized, phone_number, cpf_hash, birthdate, is_blocked, blocked_reason, is_anonymized, anonymized_at, is_merged_into, merged_at, consent, tags, source, source_metadata, wa_lid, papel, created_at, updated_at, last_activity_at";
+  "id, organization_id, name, display_name, email, email_normalized, phone_number, cpf_hash, birthdate, is_blocked, blocked_reason, is_anonymized, anonymized_at, is_merged_into, merged_at, consent, tags, source, source_metadata, wa_lid, papel, qualificado, created_at, updated_at, last_activity_at";
 
 const ROLE_RANK: Record<string, number> = {
   viewer: 1,
@@ -143,6 +143,8 @@ export async function listContactsHandler(
   }
   if (q.tag) query = query.contains("tags", [q.tag]);
   if (q.source) query = query.eq("source", q.source);
+  if (q.qualificado === "true") query = query.eq("qualificado", true);
+  if (q.qualificado === "false") query = query.eq("qualificado", false);
 
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
@@ -479,6 +481,7 @@ export async function patchContactHandler(
   if (input.tags !== undefined) patch.tags = input.tags;
   if (input.source !== undefined) patch.source = input.source;
   if (input.papel !== undefined) patch.papel = input.papel;
+  if (input.qualificado !== undefined) patch.qualificado = input.qualificado;
   if (input.source_metadata !== undefined) patch.source_metadata = input.source_metadata;
   if (input.consent !== undefined) {
     // MERGE por finalidade, nunca substituição.

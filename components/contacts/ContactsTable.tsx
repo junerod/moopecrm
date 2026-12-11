@@ -93,6 +93,11 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                         {ROTULO_DO_PAPEL[c.papel]}
                       </StatusBadge>
                     ) : null}
+                    {c.qualificado ? (
+                      <StatusBadge tone="teal" className="h-5 px-1.5 text-[10px]">
+                        Qualificado
+                      </StatusBadge>
+                    ) : null}
                     {c.is_blocked ? (
                       <StatusBadge tone="amber" className="h-5 px-1.5 text-[10px]">
                         Bloqueado

@@ -40,6 +40,7 @@ const ANCORAS = [
   { href: "#ia", label: "IA e bots" },
   { href: "#modelos", label: "Modelos" },
   { href: "#instagram", label: "Instagram" },
+  { href: "#funcoes", label: "Funções" },
   { href: "#ligacoes", label: "Ligações" },
 ] as const;
 
@@ -79,7 +80,12 @@ const MESA = [
 
 const DIA = [
   { icone: Calendar, titulo: "Agenda", texto: "O que está marcado, com quem e quem atende." },
-  { icone: Megaphone, titulo: "Campanhas", texto: "Quem recebe, a mensagem e o resultado do disparo." },
+  {
+    icone: Megaphone,
+    titulo: "Campanhas",
+    texto:
+      "Quem já conversou recebe com pausa, horário e agendamento. Quem nunca falou só entra com modelo aprovado.",
+  },
   { icone: Radar, titulo: "Radar", texto: "Quem esfriou e ainda está aberto, antes de morrer sem resposta." },
   { icone: MessageCircle, titulo: "Respostas rápidas", texto: "Scripts seus ou da equipe, na hora de responder." },
   { icone: Users, titulo: "Fila do time", texto: "Quem recebe cada cliente novo e quanta conversa cada um aguenta." },
@@ -147,13 +153,56 @@ const PERGUNTAS = [
   },
   {
     q: "Por onde o cliente fala?",
-    a: "Pela API da Meta: número oficial, número comprado num parceiro, e Instagram. O QR também existe, para grupo e conversa já aberta, e não é a API oficial. Fora de 24 horas, no oficial, só sai modelo aprovado. A Meta cobra a conversa e pode baixar a qualidade do número.",
+    a: "Pela API da Meta: número oficial, número comprado num parceiro, e Instagram. O QR também existe, para grupo e conversa já aberta, e não é a API oficial. Campanha para quem nunca falou sai com modelo aprovado, no número da empresa e no número de parceiro. No celular, só quem já conversou, com horário e teto do dia. A Meta cobra a conversa e pode baixar a qualidade do número.",
+  },
+  {
+    q: "Tem ficha do cliente e proposta?",
+    a: "Sim. A ficha junta a pessoa, os endereços e o que ainda falta fazer. Dá para buscar quem já está qualificado e quem ainda não. A proposta nasce de um modelo, a equipe ajusta e uma pessoa envia na conversa. Nada disso é obrigatório para o contato existir. A proposta não sai sozinha.",
   },
   {
     q: "O que o Instagram faz aqui?",
     a: "A mensagem direta cai na mesma caixa, com o ícone de Direct. O comentário do post também vira conversa, com o ícone de Instagram, depois de uma autorização a mais. Dá para ver qual post gerou conversa, escrever um rascunho com o material da empresa e publicar só depois que uma pessoa aprova. Anúncio pago e a conta fechada de um concorrente não entram.",
   },
 ] as const;
+
+const FUNCOES_DO_CRM: Array<{ icone: LucideIcon; titulo: string; texto: string }> = [
+  {
+    icone: Users,
+    titulo: "Ficha do cliente",
+    texto:
+      "Lista de quem já está qualificado e de quem ainda não. Nome, telefone, e-mail e endereço — residencial, empresa, cobrança e entrega. O CEP completa a rua; número e complemento a pessoa confere. Nada é obrigatório. Dá para buscar, alterar e excluir. A caixa abre a ficha.",
+  },
+  {
+    icone: Sparkles,
+    titulo: "Proposta no modelo da casa",
+    texto:
+      "A equipe escolhe um modelo. A ficha preenche o que já sabe. A pessoa ajusta o texto e manda na conversa. A proposta não sai sozinha. Se faltar um dado, a pergunta fica pronta para copiar.",
+  },
+  {
+    icone: Megaphone,
+    titulo: "Campanha de quem já é lead",
+    texto:
+      "No celular, só sai para número que já tem conversa, com pausa, horário e envio agendado. Quem nunca falou recebe modelo aprovado, no número da empresa ou no número comprado num parceiro.",
+  },
+  {
+    icone: Inbox,
+    titulo: "Uma caixa, três origens",
+    texto:
+      "WhatsApp, Direct e comentário de post, cada um com o ícone de onde entrou. O histórico, a agenda e a próxima ação continuam junto da pessoa.",
+  },
+  {
+    icone: Calendar,
+    titulo: "Agenda e próximo passo",
+    texto:
+      "O que está marcado, com quem, e o que ainda precisa ser feito. A ficha não esconde a conversa: ela junta o que o time já fazia em telas separadas.",
+  },
+  {
+    icone: ShieldCheck,
+    titulo: "Exclusão com trilha",
+    texto:
+      "Tirar uma pessoa da operação apaga o dado pessoal e deixa o registro do que foi feito. Não é um botão que some com o histórico e pronto.",
+  },
+];
 
 const INSTAGRAM_DA_MESA = [
   {
@@ -178,7 +227,7 @@ const INSTAGRAM_DA_MESA = [
   },
   {
     titulo: "O que não faz sozinho",
-    texto: "Não gasta anúncio. Não publica sem ok. Não responde o comentário no Direct sem uma pessoa.",
+    texto: "Não gasta anúncio. Não publica sem ok. Não manda Direct para uma lista. Não responde o comentário no Direct sem uma pessoa.",
   },
 ] as const;
 
@@ -390,7 +439,7 @@ export function SuiteComercial({
               </li>
               <li className="flex gap-3">
                 <Radar className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-                Contato 360: a pessoa, as conversas e o histórico no mesmo lugar.
+                Ficha do cliente: a pessoa, os endereços, a conversa e o próximo passo no mesmo lugar.
               </li>
             </ul>
           </div>
@@ -428,6 +477,15 @@ export function SuiteComercial({
             </ul>
             <p className="mt-6 text-sm text-white/50">
               Ligar e desligar o aviso também é frase: “ligar alerta lead”, “desligar alerta resposta”.
+            </p>
+            <p className="mt-4 text-sm">
+              <a
+                className="underline underline-offset-4 text-white/80 hover:text-white"
+                href="/briefings/squad-para-tatiana.pdf"
+                data-testid="comercial-pdf-comparacao"
+              >
+                Baixar o material de comparação (PDF)
+              </a>
             </p>
           </div>
         </div>
@@ -656,6 +714,35 @@ export function SuiteComercial({
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.texto}</p>
               </li>
             ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="funcoes" className="scroll-mt-24 border-b border-border bg-[var(--color-surface)]" data-testid="funcoes-do-crm">
+        <div className="mx-auto w-full max-w-6xl px-6 py-20">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            Funções
+          </p>
+          <h2 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">
+            O CRM que a conversa já estava pedindo.
+          </h2>
+          <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
+            A caixa continua o começo. Em volta dela ficam a ficha, a proposta, a campanha de quem
+            já é lead e o histórico que o time precisa no dia seguinte.
+          </p>
+          <ul className="mt-10 grid gap-4 md:grid-cols-2">
+            {FUNCOES_DO_CRM.map((item) => {
+              const Icone = item.icone;
+              return (
+              <li key={item.titulo} className="rounded-3xl border border-border bg-background p-6 shadow-sm">
+                <span className="flex size-11 items-center justify-center rounded-2xl bg-nav text-white">
+                  <Icone className="size-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-lg font-bold tracking-tight">{item.titulo}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.texto}</p>
+              </li>
+              );
+            })}
           </ul>
         </div>
       </section>

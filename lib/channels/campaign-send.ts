@@ -73,23 +73,37 @@ export async function enviarWhatsappDaCampanha(
   if (caps.banRisk && !pedido.somenteConversaExistente) {
     return { ok: false, reason: "qr_nao_dispara_campanha", via: "real" };
   }
-  if (caps.requiresTemplates && !pedido.templateName) {
-    return { ok: false, reason: "template_oficial_obrigatorio", via: "real" };
-  }
-
   const adapter = getAdapter(pedido.provider);
   if (!adapter.isConfigured()) {
     return { ok: false, reason: "provider_indisponivel", via: "real" };
   }
 
-  if (caps.requiresTemplates && pedido.provider === "meta_cloud") {
+  if (caps.requiresTemplates) {
+    if (!pedido.templateName) {
+      return { ok: false, reason: "template_oficial_obrigatorio", via: "real" };
+    }
+    const valores = pedido.templateValues ?? {};
+    const idioma = pedido.templateLanguage ?? "pt_BR";
+    const destino = pedido.to.replace(/\D/g, "");
     try {
+      if (adapter.sendTemplate) {
+        const enviado = await adapter.sendTemplate({
+          organizationId: pedido.organizationId,
+          sessionRef: pedido.sessionRef,
+          to: destino,
+          name: pedido.templateName,
+          language: idioma,
+          values: valores,
+        });
+        return { ok: true, via: "real", externalId: enviado.externalId };
+      }
+      // Adapter sem sendTemplate: o espelho local monta o contrato e a Graph envia.
       const externalId = await sendTemplateForSession(_db, {
         organizationId: pedido.organizationId,
-        to: pedido.to.replace(/\D/g, ""),
-        name: pedido.templateName!,
-        language: pedido.templateLanguage ?? "pt_BR",
-        values: pedido.templateValues ?? {},
+        to: destino,
+        name: pedido.templateName,
+        language: idioma,
+        values: valores,
       });
       return { ok: true, via: "real", externalId };
     } catch (err) {

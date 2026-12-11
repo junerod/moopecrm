@@ -26,6 +26,8 @@ export interface Contact {
   wa_lid?: string | null;
   /** Quem é esta pessoa para o atendimento. Null = ainda não classificada. */
   papel?: "equipe" | "lead" | "cliente" | "ignorado" | null;
+  /** A equipe marcou a ficha como qualificada. Ausente = ainda não. */
+  qualificado?: boolean;
   created_at: string;
   updated_at: string;
   last_activity_at: string | null;

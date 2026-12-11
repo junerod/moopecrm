@@ -99,6 +99,8 @@ export interface SettingsDaCampanha {
   cta_label?: string | null;
   timezone?: string | null;
   somente_conversa_existente?: boolean;
+  /** Preenchido quando a fila parou por janela, teto do dia ou intervalo. Some quando volta a enviar. */
+  pausa_motivo?: string | null;
 }
 
 export interface ContatoParaSegmento {

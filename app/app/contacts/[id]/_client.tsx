@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -35,6 +35,7 @@ import {
   telefoneApresentavel,
 } from "@/lib/contacts/rotulo-do-contato";
 import { Contato360Comercial } from "@/components/contacts/Contato360Comercial";
+import { FichaDoCliente } from "@/components/contacts/FichaDoCliente";
 import { ROTULO_DO_PAPEL, ehPapelDoContato } from "@/lib/crm/papel-e-temperatura";
 
 interface Props {
@@ -46,6 +47,13 @@ export function ContactDetailClient({ contactId }: Props) {
   const { user, activeOrg } = useAuth();
   const [editOpen, setEditOpen] = useState(false);
   const [anonOpen, setAnonOpen] = useState(false);
+  const [aba, setAba] = useState("overview");
+
+  useEffect(() => {
+    // O hash só existe no browser. Ler no render do servidor diverge da hidratação.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (window.location.hash === "#ficha") setAba("ficha");
+  }, []);
 
   if (q.isLoading) {
     return (
@@ -184,13 +192,25 @@ export function ContactDetailClient({ contactId }: Props) {
         />
       )}
 
-      <Tabs defaultValue="overview">
+      <Tabs value={aba} onValueChange={setAba}>
         <TabsList>
+          <TabsTrigger value="ficha">Ficha</TabsTrigger>
           <TabsTrigger value="overview">Negócios</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="dados">Dados</TabsTrigger>
           {isAdmin && <TabsTrigger value="lgpd">LGPD</TabsTrigger>}
         </TabsList>
+
+        <TabsContent value="ficha" className="mt-4 space-y-4">
+          <FichaDoCliente
+            contact={contact}
+            podeEditar={Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent) && !contact.is_anonymized}
+            podeExcluir={Boolean(isAdmin)}
+            onExcluir={() => setAnonOpen(true)}
+            onVerHistorico={() => setAba("timeline")}
+          />
+          <Contato360Comercial contactId={contactId} />
+        </TabsContent>
 
         <TabsContent value="overview" className="mt-4 space-y-3">
           {cadastroVazio && (

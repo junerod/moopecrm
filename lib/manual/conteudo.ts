@@ -407,7 +407,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     id: "campanhas",
     numero: 9,
     titulo: "Como mandar uma campanha",
-    resumo: "Aviso para várias pessoas no WhatsApp, sem inventar conversa nova.",
+    resumo: "Aviso para várias pessoas. O celular e o modelo aprovado não fazem a mesma coisa.",
     palavras: [
       "campanha",
       "disparo",
@@ -422,7 +422,7 @@ export const CAPITULOS: readonly Capitulo[] = [
       {
         tipo: "p",
         texto:
-          "Campanha é um recado comercial para várias pessoas de uma vez. Não é a conversa do dia a dia. Quem nunca falou com vocês neste WhatsApp não recebe — o sistema pede para abrir a conversa na caixa primeiro. Quem já falou neste número recebe, mesmo que o celular tenha sido reconectado.",
+          "Campanha é um recado comercial para várias pessoas de uma vez. O que ela pode fazer depende do número. No celular conectado, só recebe quem já conversou nesse WhatsApp — mesmo que o aparelho tenha sido reconectado. A fila para de madrugada e quando o teto do dia enche; quem ficou na fila não vira falha. No número com modelo aprovado (o da empresa ou o comprado num parceiro), quem nunca falou pode receber, e o WhatsApp manda o modelo, não o rascunho.",
       },
       {
         tipo: "aviso",
@@ -436,9 +436,9 @@ export const CAPITULOS: readonly Capitulo[] = [
           "Objetivo — escolha o motivo (promoção, reativar quem parou, aviso, pesquisa…). Isto sugere o texto; você ainda edita.",
           "Público — quem entra na lista. Use etiqueta, tipo de pessoa (lead ou cliente), temperatura, origem, responsável ou o funil. Dá para marcar gente na mão. A tela mostra quantos serão.",
           "Conteúdo — escreva a mensagem. {{nome}} vira o nome da pessoa. Dá para anexar foto ou PDF e usar um modelo já salvo.",
-          "Canal — WhatsApp, e-mail, ou os dois. No WhatsApp do celular, escolha o número que envia. Só quem já tem conversa nesse número entra de verdade.",
-          "Quando — agora ou num horário. Confira o preview com um nome de exemplo.",
-          "Revisar e enviar. A fila sobe sozinha, com pausa entre uma pessoa e outra para não sobrecarregar o WhatsApp.",
+          "Canal — WhatsApp, e-mail, ou os dois. Escolha o número. Celular: leia o aviso de conversa já aberta. Modelo aprovado: escolha o modelo na lista. Sem modelo, o botão de enviar recusa.",
+          "Quando — agora ou num horário. Confira o preview com um nome de exemplo. No modelo aprovado, o preview é o que a equipe lê; a pessoa recebe o texto do modelo.",
+          "Revisar e enviar. A fila sobe sozinha. No celular, o intervalo e o teto do dia são os mesmos do atendimento.",
         ],
       },
       {
@@ -460,7 +460,7 @@ export const CAPITULOS: readonly Capitulo[] = [
       {
         tipo: "aviso",
         texto:
-          "Não use campanha para falar com desconhecido neste número do celular. Abra a conversa primeiro. Campanha não cria ficha fria.",
+          "Não use o celular para falar com desconhecido. Abra a conversa primeiro. Instagram não dispara lista: o post se publica em Instagram, com aprovação, e o comentário cai na caixa.",
       },
     ],
   },

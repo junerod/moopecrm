@@ -327,6 +327,11 @@ export function ConversationHeader({ conversation, onMarcadaNaoLida }: Props) {
                 <Link href={`/app/contacts/${c.id}`}>Ver contato</Link>
               </DropdownMenuItem>
             ) : null}
+            {c?.id ? (
+              <DropdownMenuItem asChild>
+                <Link href={`/app/contacts/${c.id}#ficha`}>{t("Ficha do cliente")}</Link>
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

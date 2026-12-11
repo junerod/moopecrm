@@ -420,12 +420,17 @@ export function CRMSidePanel({ conversation, onUsarResposta }: Props) {
               />
             </div>
           </details>
-          <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
-            <Link href={`/app/contacts/${contactId}`}>
-              Ver contato
-              <ArrowRight size={12} className="ml-1" weight="regular" aria-hidden />
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-1">
+            <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
+              <Link href={`/app/contacts/${contactId}`}>
+                Ver contato
+                <ArrowRight size={12} className="ml-1" weight="regular" aria-hidden />
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs">
+              <Link href={`/app/contacts/${contactId}#ficha`}>Ficha do cliente</Link>
+            </Button>
+          </div>
         </div>
       ) : null}
 

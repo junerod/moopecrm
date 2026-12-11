@@ -34,6 +34,7 @@ export interface PedidoDeDispatch {
   templateId?: string | null;
   templateName?: string | null;
   templateLanguage?: string | null;
+  templateValues?: Record<string, string>;
   mediaUrl?: string | null;
   mediaKind?: "image" | "video" | "audio" | "document" | null;
   mediaFilename?: string | null;
@@ -148,6 +149,7 @@ async function dispatchWhatsapp(
     body: pedido.body,
     templateName: pedido.templateName,
     templateLanguage: pedido.templateLanguage,
+    templateValues: pedido.templateValues,
     media: pedido.mediaUrl
       ? {
           url: pedido.mediaUrl,

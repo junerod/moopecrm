@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { rotuloDisponibilidadeEmail, rotuloDisponibilidadeWhatsapp } from "@/lib/campanhas/canais";
-import { rotuloDaCapability } from "@/lib/campanhas/capabilities";
+import { familiaDaSessao, rotuloDaCapability } from "@/lib/campanhas/capabilities";
 import { diagnosticoDeDispatch } from "@/lib/campanhas/diagnostico";
 import { sessaoApareceNasOpcoesDaCampanha } from "@/lib/campanhas/sessao-da-campanha";
 import { capabilitiesOf } from "@/lib/channels/capabilities";
@@ -94,14 +94,23 @@ export async function GET(): Promise<Response> {
                 : "Equipe",
       })),
       funis: funis ?? [],
-      sessoes: sessoesOk.map((s) => ({
-        id: s.id,
-        rotulo: capabilitiesOf(s.provider).banRisk
-          ? `${s.display_name || s.phone_number || "WhatsApp"} · só quem já conversou`
-          : s.display_name || "WhatsApp oficial",
-        provider: s.provider,
-        dica: rotuloDaCapability(s.provider),
-      })),
+      sessoes: sessoesOk.map((s) => {
+        const caps = capabilitiesOf(s.provider);
+        const nome = s.display_name || s.phone_number || "WhatsApp";
+        return {
+          id: s.id,
+          rotulo: caps.banRisk
+            ? `${nome} · celular, só quem já conversou`
+            : caps.requiresTemplates
+              ? `${nome} · modelo aprovado`
+              : nome,
+          provider: s.provider,
+          dica: rotuloDaCapability(s.provider),
+          familia: familiaDaSessao(s.provider),
+          exige_modelo: caps.requiresTemplates,
+          so_conversa_existente: caps.banRisk,
+        };
+      }),
       templates_oficiais: ((oficiais ?? []) as Array<{ id: string; name: string; language: string; status: string }>)
         .filter((t) => t.status === "APPROVED" || t.status === "approved")
         .map((t) => ({ id: t.id, name: t.name, language: t.language })),

@@ -66,7 +66,7 @@ export function GuiaDaApiMeta({ onIr }: { onIr: (aba: string) => void }) {
           <ul className="mt-1 list-disc space-y-1 pl-4 text-sm text-muted-foreground">
             <li>Receber e responder enquanto a janela de 24 horas está aberta.</li>
             <li>Fora dela, só modelo aprovado pela Meta.</li>
-            <li>Campanha em massa com modelo aprovado, no número da API Oficial.</li>
+            <li>Campanha em massa com modelo aprovado, no número da API Oficial e no número do parceiro.</li>
             <li>Direct do Instagram na mesma caixa.</li>
           </ul>
         </div>
@@ -80,8 +80,8 @@ export function GuiaDaApiMeta({ onIr }: { onIr: (aba: string) => void }) {
             <li>A Meta cobra a conversa e pode baixar a qualidade do número.</li>
             <li>Este sistema não compra o número nem cria o app na Meta por você.</li>
             <li>
-              No número do parceiro, o modelo sai na conversa. O disparo em massa ainda não usa
-              esse modelo.
+              No celular conectado por QR, a campanha só sai para quem já tem conversa, com pausa
+              e horário. Não é disparo frio.
             </li>
           </ul>
         </div>
