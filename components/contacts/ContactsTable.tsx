@@ -41,6 +41,11 @@ function formatUltimaAtividade(iso: string, now = new Date()): string {
   return format(d, "dd/MM/yyyy", { locale: ptBR });
 }
 
+const BOTAO_PRIMARIO =
+  "inline-flex h-11 items-center justify-center rounded-xl bg-[#1677ff] px-3 text-sm font-semibold !text-white";
+const BOTAO_SECUNDARIO =
+  "inline-flex h-11 items-center justify-center gap-1 rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm font-semibold text-[var(--color-text)]";
+
 function origemDe(source: string): string {
   if (source === "whatsapp") return "WhatsApp";
   if (source === "instagram") return "Instagram";
@@ -67,7 +72,7 @@ function Cabecalho({
     <th className="px-3 py-3 text-left font-semibold">
       <button
         type="button"
-        className="inline-flex items-center gap-1 text-white"
+        className="inline-flex items-center gap-1 !text-white"
         onClick={() => onSort(coluna)}
         aria-sort={ativo ? (orderDir === "asc" ? "ascending" : "descending") : "none"}
       >
@@ -78,11 +83,112 @@ function Cabecalho({
   );
 }
 
+function AcoesDoContato({ c, nome }: { c: Contact; nome: string }) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <Link href={`/app/contacts/${c.id}?editar=1`} className={BOTAO_SECUNDARIO}>
+        <PencilSimple size={14} weight="bold" aria-hidden />
+        Editar
+      </Link>
+      {c.conversa ? (
+        <Link
+          href={`/app/inbox?id=${c.conversa.id}`}
+          aria-label={`Abrir conversa com ${nome}`}
+          className={BOTAO_PRIMARIO}
+        >
+          Conversa
+        </Link>
+      ) : (
+        <Link href={`/app/contacts/${c.id}`} className={BOTAO_SECUNDARIO}>
+          Ficha
+        </Link>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-11 w-11 !text-[var(--color-text)]"
+            aria-label={`Mais ações para ${nome}`}
+          >
+            <DotsThree size={18} weight="bold" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <Link href={`/app/contacts/${c.id}`}>Abrir ficha</Link>
+          </DropdownMenuItem>
+          <div className="px-1 py-1">
+            <ImportarConversaButton contact={c} compact jaTemFio={Boolean(c.conversa)} />
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
 export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
   return (
-    <div className="overflow-x-auto">
+    <>
+    <ul className="flex flex-col gap-3 md:hidden">
+      {contacts.map((c) => {
+        const nome = displayName(c);
+        const telefone = formatarTelefone(c.phone_number);
+        return (
+          <li
+            key={c.id}
+            className="rounded-2xl bg-[var(--color-surface)] p-4 text-[var(--color-text)] ring-1 ring-[var(--color-border)]"
+          >
+            <Link href={`/app/contacts/${c.id}`} className="flex items-center gap-3">
+              <Avatar className="h-11 w-11">
+                <AvatarFallback className="bg-[#e8f1ff] text-sm font-semibold !text-[#1677ff]">
+                  {iniciaisDoNome(nome)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="text-base font-semibold text-[var(--color-text)]">{nome}</span>
+            </Link>
+            <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Telefone</dt>
+                <dd className="mt-0.5 tabular-nums text-[var(--color-text)]">{telefone || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">E-mail</dt>
+                <dd className="mt-0.5 break-all text-[var(--color-text)]">{c.email || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Canal</dt>
+                <dd className="mt-0.5">{origemDe(c.source)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Quando</dt>
+                <dd className="mt-0.5 text-[var(--color-text)]">
+                  {c.last_activity_at ? formatUltimaAtividade(c.last_activity_at) : "—"}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-3 flex flex-wrap gap-1">
+              {c.qualificado ? (
+                <StatusBadge tone="teal">Qualificado</StatusBadge>
+              ) : (
+                <StatusBadge tone="amber">Ainda não</StatusBadge>
+              )}
+              {ehPapelDoContato(c.papel) ? (
+                <StatusBadge tone={TOM_DO_PAPEL[c.papel]}>{ROTULO_DO_PAPEL[c.papel]}</StatusBadge>
+              ) : null}
+              {c.is_blocked ? <StatusBadge tone="red">Bloqueado</StatusBadge> : null}
+            </div>
+            <p className="mt-2 text-sm text-[var(--color-text)]">{c.conversa?.preview || "Sem conversa"}</p>
+            <div className="mt-3">
+              <AcoesDoContato c={c} nome={nome} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+    <div className="hidden overflow-x-auto md:block">
       <table className="w-full min-w-[980px] border-collapse text-sm">
-        <thead className="bg-[#0b1f3a] text-xs uppercase tracking-wide text-white">
+        <thead className="bg-[#0b1f3a] text-xs uppercase tracking-wide text-white dark:bg-[#1677ff]">
           <tr>
             <Cabecalho coluna="display_name" label="Pessoa" orderBy={orderBy} orderDir={orderDir} onSort={onSort} />
             <Cabecalho coluna="phone_number" label="Telefone" orderBy={orderBy} orderDir={orderDir} onSort={onSort} />
@@ -103,17 +209,17 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                 key={c.id}
                 className={cn(
                   "border-b border-[var(--color-border)]",
-                  i % 2 === 0 ? "bg-white" : "bg-[#f4f7fb]",
+                  i % 2 === 0 ? "bg-[var(--color-surface)]" : "bg-[var(--color-surface-elevated)]",
                 )}
               >
                 <td className="px-3 py-3">
                   <Link href={`/app/contacts/${c.id}`} className="flex items-center gap-2">
                     <Avatar className="h-9 w-9">
-                      <AvatarFallback className="bg-[#e8f1ff] text-xs font-semibold text-[#1677ff]">
+                      <AvatarFallback className="bg-[#e8f1ff] text-xs font-semibold !text-[#1677ff]">
                         {iniciaisDoNome(nome)}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="font-semibold text-[#0b1f3a]">{nome}</span>
+                    <span className="font-semibold text-[var(--color-text)]">{nome}</span>
                   </Link>
                   {c.tags.length > 0 ? (
                     <div className="mt-1 flex flex-wrap gap-1 pl-11">
@@ -123,7 +229,7 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                     </div>
                   ) : null}
                 </td>
-                <td className="px-3 py-3 tabular-nums text-[#0b1f3a]">{telefone || "—"}</td>
+                <td className="px-3 py-3 tabular-nums text-[var(--color-text)]">{telefone || "—"}</td>
                 <td className="max-w-[180px] truncate px-3 py-3 text-[var(--color-text-muted)]">
                   {c.email || "—"}
                 </td>
@@ -152,40 +258,7 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                   {c.last_activity_at ? formatUltimaAtividade(c.last_activity_at) : "—"}
                 </td>
                 <td className="px-3 py-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button asChild size="sm" variant="outline" className="h-8">
-                      <Link href={`/app/contacts/${c.id}?editar=1`}>
-                        <PencilSimple size={14} weight="bold" aria-hidden />
-                        Editar
-                      </Link>
-                    </Button>
-                    {c.conversa ? (
-                      <Button asChild size="sm" className="h-8">
-                        <Link href={`/app/inbox?id=${c.conversa.id}`} aria-label={`Abrir conversa com ${nome}`}>
-                          Conversa
-                        </Link>
-                      </Button>
-                    ) : (
-                      <Button asChild size="sm" variant="outline" className="h-8">
-                        <Link href={`/app/contacts/${c.id}`}>Ficha</Link>
-                      </Button>
-                    )}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button size="sm" variant="ghost" className="h-8 w-8 px-0" aria-label={`Mais ações para ${nome}`}>
-                          <DotsThree size={18} weight="bold" aria-hidden />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link href={`/app/contacts/${c.id}`}>Abrir ficha</Link>
-                        </DropdownMenuItem>
-                        <div className="px-1 py-1">
-                          <ImportarConversaButton contact={c} compact jaTemFio={Boolean(c.conversa)} />
-                        </div>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+                  <AcoesDoContato c={c} nome={nome} />
                 </td>
               </tr>
             );
@@ -193,5 +266,6 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
         </tbody>
       </table>
     </div>
+    </>
   );
 }

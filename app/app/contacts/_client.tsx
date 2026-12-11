@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { Plus, MagnifyingGlass, UploadSimple, ArrowsClockwise, DotsThree, Users } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -126,13 +127,25 @@ export function ContactsListClient() {
   );
 
   return (
-    <div className="space-y-4 bg-[var(--color-bg)] p-6">
+    <div className="space-y-4 bg-[var(--color-bg)] p-4 sm:p-6">
       <PageHeader
         icon={<AppIcon icon={Users} tone="teal" size="lg" />}
         titulo="Contatos"
         descricao="Pessoas da operação. Busque, filtre quem já está qualificado e abra a ficha."
         acoes={
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <AjudaDaTela
+            testid="ajuda-contatos"
+            titulo="Como achar uma pessoa"
+            texto="A lista é de quem já entrou em contato. No computador as colunas ficam lado a lado. No celular a mesma pessoa vira um cartão, com telefone, e-mail, canal e a última mensagem."
+            passos={[
+              "Toque nos cartões coloridos para filtrar: todos, qualificados, ainda não qualificados ou sem conversa.",
+              "As pílulas de origem separam WhatsApp, Instagram, cadastro, MOOPE e CSV.",
+              "Conversa abre a caixa. Ficha abre o cadastro completo.",
+              "Nova ficha cria um cadastro em branco. Nada é obrigatório.",
+            ]}
+            capitulo="contatos-e-funis"
+          />
           <Button
             onClick={() => void abrirFichaNova()}
             className="min-h-11 md:min-h-9"

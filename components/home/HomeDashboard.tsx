@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { AlertRow } from "@/components/ds/AlertRow";
 import { AppCard } from "@/components/ds/AppCard";
 import { AppIcon } from "@/components/ds/AppIcon";
@@ -105,8 +106,8 @@ function PeriodoPills({
               "h-11 rounded-full px-3 text-[12px] font-medium transition-colors duration-150",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--moope-primary)]",
               periodo === p.id
-                ? "bg-white text-[#0b1f3a]"
-                : "text-white/80 hover:bg-white/10 hover:text-white",
+                ? "!bg-white !text-[#0b1f3a]"
+                : "!text-white/80 hover:!bg-white/10 hover:!text-white",
             )}
           >
             {p.rotulo}
@@ -126,34 +127,34 @@ function PeriodoPills({
           onIntervalo(rascunhoDe, rascunhoAte);
         }}
       >
-        <label className="text-[11px] text-[var(--color-text-muted)]">
+        <label className="text-[12px] font-medium !text-white/90">
           De
           <input
             type="date"
             value={rascunhoDe}
             onChange={(evento) => setRascunhoDe(evento.target.value)}
-            className="mt-1 block h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-[13px] text-[var(--color-text)]"
+            className="mt-1 block h-11 rounded-lg border border-white/30 bg-white px-2 text-[13px] !text-[#0b1f3a]"
           />
         </label>
-        <label className="text-[11px] text-[var(--color-text-muted)]">
+        <label className="text-[12px] font-medium !text-white/90">
           Até
           <input
             type="date"
             value={rascunhoAte}
             onChange={(evento) => setRascunhoAte(evento.target.value)}
-            className="mt-1 block h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-[13px] text-[var(--color-text)]"
+            className="mt-1 block h-11 rounded-lg border border-white/30 bg-white px-2 text-[13px] !text-[#0b1f3a]"
           />
         </label>
         <button
           type="submit"
-          className="h-11 rounded-full bg-[var(--color-surface)] px-3 text-[12px] font-medium text-[var(--color-text)]"
+          className="h-11 rounded-full bg-white px-3 text-[13px] font-semibold !text-[#0b1f3a]"
         >
           Ver período
         </button>
       </form>
-      {aviso ? <p className="text-[11px] text-[var(--color-error-fg)]">{aviso}</p> : null}
+      {aviso ? <p className="text-[12px] font-medium !text-white">{aviso}</p> : null}
       {frase ? (
-        <p className="text-[11px] text-[var(--color-text-muted)]">{frase}</p>
+        <p className="text-[12px] !text-white/80">{frase}</p>
       ) : null}
     </div>
   );
@@ -898,17 +899,17 @@ export function HomeDashboard({
       className="mx-auto flex w-full max-w-6xl flex-col gap-4"
       data-testid="hoje-operacional"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[#0b1f3a] px-5 py-5 text-white">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[#0b1f3a] px-5 py-5 text-white ring-1 ring-white/15">
         <div className="flex min-w-0 items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10">
-            <Buildings size={26} weight="duotone" className="text-white" aria-hidden />
+            <Buildings size={26} weight="duotone" className="!text-white" aria-hidden />
           </div>
           <div className="min-w-0 space-y-1">
             <h1 className="sr-only">Início</h1>
-            <p className="text-[28px] font-bold leading-tight tracking-tight text-white">
+            <p className="text-[28px] font-bold leading-tight tracking-tight !text-white">
               {primeiro ? `${saudacaoDoDia()}, ${primeiro}` : `${saudacaoDoDia()}`}
             </p>
-            <p className="text-[14px] text-white/80">
+            <p className="text-[14px] !text-white/80">
               {manager
                 ? "O pulso comercial da empresa, neste período."
                 : "O que pede a sua atenção hoje."}
@@ -916,7 +917,19 @@ export function HomeDashboard({
             {contexto ? <p className="text-[12px] text-white/70">{contexto}</p> : null}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-col items-stretch gap-2 sm:items-end">
+          <AjudaDaTela
+            tom="faixa"
+            testid="ajuda-inicio"
+            titulo="O que esta tela mostra"
+            texto="É o pulso do dia. Os quatro cartões coloridos resumem leads novos, conversão, ganhos e o tempo até a primeira resposta. A letra branca fica em cima da cor, no tema claro e no escuro."
+            passos={[
+              "Troque o período: hoje, 7 dias, este mês, mês passado ou 30 dias. Ou escolha as datas e toque em Ver período.",
+              "Funil mostra em que etapa os negócios estão.",
+              "Os blocos de baixo são o que pede atenção: prioridades, equipe e campanha.",
+            ]}
+            capitulo="primeiro-acesso"
+          />
           {manager ? (
             <PeriodoPills
               periodo={periodo}

@@ -143,6 +143,7 @@ export {
   Wrench,
   Handshake,
   Trophy,
+  Star,
   TrendUp,
   Fire,
   Pulse,

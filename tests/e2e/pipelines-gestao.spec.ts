@@ -135,8 +135,7 @@ test.describe("gestão de funis", () => {
     await subir.click();
     await expect.poll(async () => (await idsDaLista()).indexOf(`funil-${id}`)).toBe(indiceAntes - 1);
 
-    // ---- tornar padrão ----
-    await abrirMenuDoFunil(page, id);
+    // ---- tornar padrão: a estrela ao lado do nome, sem abrir o menu ----
     await page.getByTestId(`padrao-${id}`).click();
     await expect(linhaDoFunil(page, RENOMEADO).getByText("Padrão")).toBeVisible();
     await page.screenshot({ path: path.join(EVIDENCIA, "funis-03-padrao.png"), fullPage: true });
@@ -153,7 +152,6 @@ test.describe("gestão de funis", () => {
 
     // ---- devolve o padrão e arquiva de verdade ----
     const idPedidos = await idDoFunil(page, "Pedidos");
-    await abrirMenuDoFunil(page, idPedidos);
     await page.getByTestId(`padrao-${idPedidos}`).click();
     await expect(linhaDoFunil(page, "Pedidos").getByText("Padrão")).toBeVisible();
 

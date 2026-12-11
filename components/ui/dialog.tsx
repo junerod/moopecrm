@@ -50,7 +50,7 @@ const DialogContent = React.forwardRef<
       {semFechar ? null : (
         <DialogPrimitive.Close
           data-testid="fechar-painel"
-          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-[#0b1f3a]/15 bg-white text-sm font-semibold text-[#0b1f3a] hover:bg-[#f4f7fb] sm:w-auto sm:justify-self-end sm:px-5"
+          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-black/15 !bg-white text-sm font-semibold !text-[#0b1f3a] hover:!bg-[#f4f7fb] sm:w-auto sm:justify-self-end sm:px-5"
         >
           Fechar
         </DialogPrimitive.Close>

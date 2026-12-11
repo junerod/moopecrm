@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { ShieldCheck, PencilSimple, DotsThree } from "@/lib/ui/icons";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { formatarTelefone, iniciaisDoNome } from "@/lib/contacts/formatar-telefone";
@@ -38,7 +39,7 @@ import { FichaDoCliente } from "@/components/contacts/FichaDoCliente";
 import { ROTULO_DO_PAPEL, ehPapelDoContato } from "@/lib/crm/papel-e-temperatura";
 
 const abaContato =
-  "h-11 shrink-0 rounded-full border border-[#0b1f3a]/15 bg-white px-4 text-[#0b1f3a] data-[state=active]:border-[#0b1f3a] data-[state=active]:bg-[#0b1f3a] data-[state=active]:text-white data-[state=active]:shadow-none";
+  "h-11 shrink-0 rounded-full border border-[var(--color-border-strong)] !bg-[var(--color-surface)] px-4 !text-[var(--color-text)] data-[state=active]:!border-[#1677ff] data-[state=active]:!bg-[#1677ff] data-[state=active]:!text-white data-[state=active]:shadow-none";
 
 interface Props {
   contactId: string;
@@ -96,7 +97,7 @@ export function ContactDetailClient({ contactId }: Props) {
   const telefoneFormatado = formatarTelefone(telefone);
 
   return (
-    <div className="space-y-4 bg-[#f5f8fc] p-4 sm:p-6">
+    <div className="space-y-4 bg-[var(--color-bg)] p-4 sm:p-6">
       <IndicadorDeCarga ativo={q.isFetching && !q.isLoading} rotulo="Atualizando contato…" />
       {contact.is_anonymized && (
         <div
@@ -113,7 +114,7 @@ export function ContactDetailClient({ contactId }: Props) {
         </div>
       )}
 
-      <header className="rounded-2xl bg-[#0b1f3a] p-4 text-white shadow-sm sm:p-5">
+      <header className="rounded-2xl bg-[#0b1f3a] p-4 text-white shadow-sm ring-1 ring-white/15 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <div
@@ -124,7 +125,7 @@ export function ContactDetailClient({ contactId }: Props) {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="break-words text-2xl font-semibold tracking-tight text-white">
+                <h1 className="break-words text-2xl font-semibold tracking-tight !text-white">
                   {displayName}
                 </h1>
                 {contact.qualificado ? (
@@ -138,7 +139,7 @@ export function ContactDetailClient({ contactId }: Props) {
                   </StatusBadge>
                 ) : null}
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-white/80">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm !text-white/80">
                 {telefoneFormatado && <span className="tabular-nums">{telefoneFormatado}</span>}
                 {contact.email && telefoneFormatado && <span>·</span>}
                 {contact.email && <span>{contact.email}</span>}
@@ -156,20 +157,20 @@ export function ContactDetailClient({ contactId }: Props) {
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {contact.conversa ? (
-              <Button asChild className="h-11 bg-white text-[#0b1f3a] hover:bg-white/90">
+              <Button asChild className="h-11 !bg-white !text-[#0b1f3a] hover:!bg-white/90">
                 <Link href={`/app/inbox?id=${contact.conversa.id}`}>Abrir conversa</Link>
               </Button>
             ) : null}
             <Button
               variant="outline"
-              className="h-11 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              className="h-11 !border-white/40 !bg-transparent !text-white hover:!bg-white/10 hover:!text-white"
               onClick={() => setAba("ficha")}
             >
               Cadastro
             </Button>
             <Button
               variant="outline"
-              className="h-11 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              className="h-11 !border-white/40 !bg-transparent !text-white hover:!bg-white/10 hover:!text-white"
               onClick={() => setAba("timeline")}
             >
               Histórico
@@ -177,7 +178,7 @@ export function ContactDetailClient({ contactId }: Props) {
             {!contact.is_anonymized ? (
               <Button
                 variant="outline"
-                className="h-11 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                className="h-11 !border-white/40 !bg-transparent !text-white hover:!bg-white/10 hover:!text-white"
                 onClick={() => setEditOpen(true)}
               >
                 <PencilSimple size={16} weight="bold" aria-hidden />
@@ -190,7 +191,7 @@ export function ContactDetailClient({ contactId }: Props) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="min-h-11 min-w-11 px-2 text-white hover:bg-white/10 hover:text-white"
+                    className="min-h-11 min-w-11 px-2 !text-white hover:!bg-white/10 hover:!text-white"
                     aria-label="Mais ações do contato"
                   >
                     <DotsThree size={18} weight="bold" aria-hidden />
@@ -211,6 +212,19 @@ export function ContactDetailClient({ contactId }: Props) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            <AjudaDaTela
+              tom="faixa"
+              testid="ajuda-ficha"
+              titulo="O que tem nesta ficha"
+              texto="O cadastro é a página. Nome, telefone, endereço e o que a pessoa comprou ficam na ficha. O botão Tags muda o nome, o telefone, o e-mail e as etiquetas — não substitui o cadastro."
+              passos={[
+                "Cadastro mostra os dados e grava o que você preencher. Nada aqui é obrigatório.",
+                "Histórico é a linha do tempo do que já aconteceu com esta pessoa.",
+                "Abrir conversa leva para a caixa, na conversa desta pessoa.",
+                "O menu Mais importa a conversa antiga do aparelho. O administrador também pode excluir o cadastro.",
+              ]}
+              capitulo="contatos-e-funis"
+            />
           </div>
         </div>
       </header>

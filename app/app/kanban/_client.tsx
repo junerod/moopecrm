@@ -3,12 +3,11 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { AppCard } from "@/components/ds/AppCard";
-import { StatusBadge } from "@/components/ds/StatusBadge";
 import { EmptyPipeline } from "@/components/empty";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/types";
-import { Archive, CaretDown, CaretUp, Check, DotsThree, Headset, Plus } from "@/lib/ui/icons";
+import { Archive, CaretDown, CaretUp, DotsThree, Headset, Plus, Star } from "@/lib/ui/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,6 +65,22 @@ export function vizinhoAoMover(
  * automação ativa, funil padrão). Trocá-las por "erro ao arquivar" transformaria
  * uma instrução acionável em um beco sem saída.
  */
+const ACAO_PRIMARIA =
+  "inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-[#1677ff] px-3 text-sm font-semibold !text-white";
+const ACAO_SECUNDARIA =
+  "inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm font-semibold text-[var(--color-text)] disabled:opacity-50";
+
+function Selo({ children, fundo }: { children: string; fundo: string }) {
+  return (
+    <span
+      className="inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold !text-white"
+      style={{ background: fundo }}
+    >
+      {children}
+    </span>
+  );
+}
+
 function textoDoErro(e: unknown): string {
   if (e instanceof ApiError) return e.message;
   if (e instanceof Error && e.message) return e.message;
@@ -322,7 +337,7 @@ export function FunisClient({
 
           return (
             <li key={funil.id} data-testid={`funil-${funil.id}`}>
-              <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#d5deea]">
+              <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-[var(--color-surface)] text-[var(--color-text)] shadow-sm ring-1 ring-[var(--color-border)]">
               <div className="h-2" style={{ background: faixa }} aria-hidden />
               <div className="flex flex-1 flex-col gap-3 p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -379,34 +394,49 @@ export function FunisClient({
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-lg font-semibold text-[#0b1f3a]">
+                    <div className="flex min-w-0 flex-col gap-2">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            data-testid={`padrao-${funil.id}`}
+                            aria-pressed={funil.is_default}
+                            aria-label={
+                              funil.is_default
+                                ? `${funil.name} é o funil padrão`
+                                : `Marcar ${funil.name} como funil padrão`
+                            }
+                            title={
+                              funil.is_default
+                                ? "Este é o funil padrão. O sistema usa ele quando não há outro destino."
+                                : "Marcar como funil padrão"
+                            }
+                            disabled={!podeGerenciar || funil.is_default || ocupado}
+                            onClick={() => aplicar(funil.id, { is_default: true })}
+                            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white ring-1 ring-black/30 disabled:cursor-default disabled:opacity-100"
+                          >
+                            <Star
+                              size={22}
+                              weight={funil.is_default ? "fill" : "bold"}
+                              className={funil.is_default ? "text-[#eab308]" : "text-black"}
+                              aria-hidden
+                            />
+                          </button>
+                          <span className="text-lg font-semibold text-[var(--color-text)]">
                             {funil.name}
                           </span>
+                        </span>
+                        <span className="flex flex-wrap items-center gap-2">
                           {funil.is_default && (
-                            <StatusBadge
-                              tone="amber"
-                              className="text-[10px]"
-                              title="Usado como fallback técnico quando não há outro destino."
-                            >
-                              Padrão
-                            </StatusBadge>
+                            <Selo fundo="#b45309">Padrão</Selo>
                           )}
                           {funis.length > 1 && efetivoDeNovos === funil.id && (
-                            <StatusBadge
-                              tone="cyan"
-                              className="text-[10px]"
-                              title="Onde oportunidades automáticas entram."
-                            >
-                              Novos contatos
-                            </StatusBadge>
+                            <Selo fundo="#0f766e">Novos contatos</Selo>
                           )}
                         </span>
                         {funil.description ? (
-                          <span className="text-xs text-[var(--color-text-muted)]">{funil.description}</span>
+                          <span className="text-sm text-[var(--color-text-muted)]">{funil.description}</span>
                         ) : (
-                          <span className="text-xs text-[var(--color-text-muted)]">
+                          <span className="text-sm text-[var(--color-text-muted)]">
                             Quadro deste processo.
                           </span>
                         )}
@@ -429,14 +459,6 @@ export function FunisClient({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      {!funil.is_default && (
-                        <DropdownMenuItem
-                          data-testid={`padrao-${funil.id}`}
-                          onSelect={() => aplicar(funil.id, { is_default: true })}
-                        >
-                          <Check size={16} className="mr-2" aria-hidden /> Tornar padrão
-                        </DropdownMenuItem>
-                      )}
                       <DropdownMenuItem
                         data-testid={`arquivar-${funil.id}`}
                         onSelect={() => {
@@ -455,7 +477,7 @@ export function FunisClient({
                 <Link
                   href={`/app/pipelines/${funil.id}`}
                   data-testid={`abrir-${funil.id}`}
-                  className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-[#0b1f3a] px-3 text-sm font-semibold text-white"
+                  className={ACAO_PRIMARIA}
                 >
                   Abrir quadro
                 </Link>
@@ -463,7 +485,7 @@ export function FunisClient({
                   <Link
                     href={`/app/settings/tenant/pipelines#etapas-${funil.id}`}
                     data-testid={`colunas-${funil.id}`}
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[#0b1f3a]/20 bg-white px-3 text-sm font-semibold text-[#0b1f3a]"
+                    className={ACAO_SECUNDARIA}
                   >
                     Mudar colunas
                   </Link>
@@ -474,7 +496,7 @@ export function FunisClient({
                     data-testid={`renomear-${funil.id}`}
                     disabled={ocupado}
                     onClick={() => setRenomeando({ id: funil.id, nome: funil.name })}
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[#0b1f3a]/20 bg-white px-3 text-sm font-semibold text-[#0b1f3a] disabled:opacity-50"
+                    className={ACAO_SECUNDARIA}
                   >
                     Renomear
                   </button>

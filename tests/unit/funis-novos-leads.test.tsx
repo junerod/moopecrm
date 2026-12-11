@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { FunisClient, type FunilDaLista } from "@/app/app/kanban/_client";
 
+const { mutateEditar } = vi.hoisted(() => ({ mutateEditar: vi.fn() }));
+
 vi.mock("@/hooks/pipelines/usePipelines", () => ({
   useCriarFunil: () => ({ isPending: false, mutate: vi.fn() }),
-  useEditarFunil: () => ({ isPending: false, mutate: vi.fn() }),
+  useEditarFunil: () => ({ isPending: false, mutate: mutateEditar }),
   useArquivarFunil: () => ({ isPending: false, mutate: vi.fn() }),
   useGravarFunilDeNovosLeads: () => ({ isPending: false, mutate: vi.fn() }),
   useGarantirFunilSuporte: () => ({ isPending: false, mutate: vi.fn() }),
@@ -48,6 +50,20 @@ describe("Funis — novos leads entram em", () => {
       `/app/settings/tenant/pipelines#etapas-${COMERCIAL.id}`,
     );
     expect(screen.getByTestId(`renomear-${COMERCIAL.id}`)).toBeInTheDocument();
+    const estrela = screen.getByRole("button", { name: "Marcar Comercial como funil padrão" });
+    expect(estrela).toBeEnabled();
+    expect(estrela.querySelector("svg")?.getAttribute("class")).toContain("text-black");
+    const padrao = screen.getByRole("button", { name: "Locatários é o funil padrão" });
+    expect(padrao).toHaveAttribute("aria-pressed", "true");
+    expect(padrao.querySelector("svg")?.getAttribute("class")).toContain("text-[#eab308]");
+    expect(screen.getByText("Padrão").className).toContain("text-sm");
+    expect(screen.getAllByText("Novos contatos")[0]?.className).toContain("text-sm");
+    mutateEditar.mockClear();
+    fireEvent.click(estrela);
+    expect(mutateEditar).toHaveBeenCalledWith(
+      { id: COMERCIAL.id, patch: { is_default: true } },
+      expect.any(Object),
+    );
   });
 
   it("viewer não configura", () => {
@@ -57,5 +73,6 @@ describe("Funis — novos leads entram em", () => {
     expect(screen.queryByTestId("funil-de-novos-leads")).not.toBeInTheDocument();
     expect(screen.queryByTestId(`colunas-${COMERCIAL.id}`)).not.toBeInTheDocument();
     expect(screen.getByTestId(`abrir-${COMERCIAL.id}`)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Marcar Comercial como funil padrão" })).toBeDisabled();
   });
 });

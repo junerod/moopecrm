@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { Kanban } from "@/lib/ui/icons";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -51,24 +52,40 @@ export default async function KanbanPickerPage() {
 
   return (
     <div className="flex h-full flex-col gap-4 bg-[var(--color-bg)] p-4 sm:p-6">
-      <header className="flex flex-col gap-4 rounded-2xl bg-[#0b1f3a] px-4 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <header className="flex flex-col gap-4 rounded-2xl bg-[#0b1f3a] px-4 py-5 text-white ring-1 ring-white/15 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex min-w-0 items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10">
-            <Kanban size={26} weight="duotone" className="text-white" aria-hidden />
+            <Kanban size={26} weight="duotone" className="!text-white" aria-hidden />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">Funis</h1>
-            <p className="mt-1 text-sm text-white/80">
-              Cada processo tem o seu quadro. Abra o quadro ou mude as colunas dele.
+            <h1 className="text-2xl font-semibold tracking-tight !text-white">Funis</h1>
+            <p className="mt-1 text-sm !text-white/80">
+              Cada processo tem o seu quadro. A estrela amarela é o padrão. Toque na estrela vazia para marcar outro.
             </p>
           </div>
         </div>
-        <Link
-          href="/app/settings/tenant/pipelines"
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-[#0b1f3a]"
-        >
-          Mudar as colunas
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <AjudaDaTela
+            tom="faixa"
+            testid="ajuda-funis"
+            titulo="Como usar os funis"
+            texto="Cada funil é um quadro de etapas. A estrela amarela, preenchida, é o funil padrão: o sistema usa ele quando não há outro destino. A estrela vazia, com traço preto, ainda não é o padrão. Toque nela para marcar."
+            passos={[
+              "Abra o quadro para ver as pessoas e arrastar o card de uma coluna para outra.",
+              "Mudar colunas troca o nome e a ordem das etapas deste funil.",
+              "Renomear muda só o nome do quadro.",
+              "A faixa Novos contatos mostra onde uma conversa nova vira card, quando existe mais de um funil.",
+              "Arquivar tira o funil da lista. O histórico fica guardado. O funil padrão e o último funil não saem.",
+            ]}
+            capitulo="contatos-e-funis"
+          />
+          <Link
+            href="/app/settings/tenant/pipelines"
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold !text-[#0b1f3a]"
+          >
+            Mudar as colunas
+          </Link>
+        </div>
       </header>
 
       <FunisClient
