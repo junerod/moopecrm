@@ -5,7 +5,6 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ShieldCheck, PencilSimple, DotsThree } from "@/lib/ui/icons";
 import { StatusBadge } from "@/components/ds/StatusBadge";
-import { TagChip } from "@/components/ds/TagChip";
 import { formatarTelefone, iniciaisDoNome } from "@/lib/contacts/formatar-telefone";
 import { TOM_DO_PAPEL } from "@/lib/inbox/tom-da-tag";
 import { ImportarConversaButton } from "@/components/contacts/ImportarConversaButton";
@@ -38,6 +37,9 @@ import { Contato360Comercial } from "@/components/contacts/Contato360Comercial";
 import { FichaDoCliente } from "@/components/contacts/FichaDoCliente";
 import { ROTULO_DO_PAPEL, ehPapelDoContato } from "@/lib/crm/papel-e-temperatura";
 
+const abaContato =
+  "h-11 shrink-0 rounded-full border border-[#0b1f3a]/15 bg-white px-4 text-[#0b1f3a] data-[state=active]:border-[#0b1f3a] data-[state=active]:bg-[#0b1f3a] data-[state=active]:text-white data-[state=active]:shadow-none";
+
 interface Props {
   contactId: string;
 }
@@ -47,13 +49,13 @@ export function ContactDetailClient({ contactId }: Props) {
   const { user, activeOrg } = useAuth();
   const [editOpen, setEditOpen] = useState(false);
   const [anonOpen, setAnonOpen] = useState(false);
-  const [aba, setAba] = useState("overview");
+  const [aba, setAba] = useState("ficha");
 
   useEffect(() => {
     // Hash e query só existem no browser. Ler no render do servidor diverge da hidratação.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (window.location.hash === "#ficha") setAba("ficha");
-    if (new URLSearchParams(window.location.search).get("editar") === "1") setEditOpen(true);
+    if (new URLSearchParams(window.location.search).get("editar") === "1") setAba("ficha");
   }, []);
 
   if (q.isLoading) {
@@ -94,7 +96,7 @@ export function ContactDetailClient({ contactId }: Props) {
   const telefoneFormatado = formatarTelefone(telefone);
 
   return (
-    <div className="space-y-4 bg-[var(--color-bg)] p-6">
+    <div className="space-y-4 bg-[#f5f8fc] p-4 sm:p-6">
       <IndicadorDeCarga ativo={q.isFetching && !q.isLoading} rotulo="Atualizando contato…" />
       {contact.is_anonymized && (
         <div
@@ -111,24 +113,24 @@ export function ContactDetailClient({ contactId }: Props) {
         </div>
       )}
 
-      <header className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
+      <header className="rounded-2xl bg-[#0b1f3a] p-4 text-white shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <div
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--moope-primary-bg)] text-base font-semibold text-[var(--moope-primary)]"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-base font-semibold"
               aria-hidden
             >
               {iniciaisDoNome(displayName)}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight break-words text-[var(--moope-navy)]">
+                <h1 className="break-words text-2xl font-semibold tracking-tight text-white">
                   {displayName}
                 </h1>
                 {contact.qualificado ? (
-                  <StatusBadge tone="teal">Qualificado</StatusBadge>
+                  <span className="rounded-full bg-[#0f766e] px-2.5 py-0.5 text-xs font-semibold">Qualificado</span>
                 ) : (
-                  <StatusBadge tone="indigo">Ainda não</StatusBadge>
+                  <span className="rounded-full bg-[#b45309] px-2.5 py-0.5 text-xs font-semibold">Ainda não</span>
                 )}
                 {ehPapelDoContato(contact.papel) ? (
                   <StatusBadge tone={TOM_DO_PAPEL[contact.papel]}>
@@ -136,42 +138,59 @@ export function ContactDetailClient({ contactId }: Props) {
                   </StatusBadge>
                 ) : null}
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-muted)]">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-white/80">
                 {telefoneFormatado && <span className="tabular-nums">{telefoneFormatado}</span>}
                 {contact.email && telefoneFormatado && <span>·</span>}
                 {contact.email && <span>{contact.email}</span>}
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
                 {contact.tags.map((t) => (
-                  <TagChip key={t} label={t} />
+                  <span key={t} className="rounded-full bg-white/15 px-2 py-0.5 text-xs">
+                    {t}
+                  </span>
                 ))}
                 {contact.is_blocked && <StatusBadge tone="amber">Bloqueado</StatusBadge>}
                 {contact.is_anonymized && <StatusBadge tone="red">Anonimizado</StatusBadge>}
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {contact.conversa ? (
-              <Button asChild className="min-h-11">
+              <Button asChild className="h-11 bg-white text-[#0b1f3a] hover:bg-white/90">
                 <Link href={`/app/inbox?id=${contact.conversa.id}`}>Abrir conversa</Link>
               </Button>
             ) : null}
-            {!contact.is_anonymized ? (
-              <Button variant="outline" className="min-h-11" onClick={() => setEditOpen(true)}>
-                <PencilSimple size={16} weight="bold" aria-hidden />
-                Editar
-              </Button>
-            ) : null}
-            <Button variant="outline" className="min-h-11" onClick={() => setAba("timeline")}>
+            <Button
+              variant="outline"
+              className="h-11 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              onClick={() => setAba("ficha")}
+            >
+              Cadastro
+            </Button>
+            <Button
+              variant="outline"
+              className="h-11 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              onClick={() => setAba("timeline")}
+            >
               Histórico
             </Button>
+            {!contact.is_anonymized ? (
+              <Button
+                variant="outline"
+                className="h-11 border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                onClick={() => setEditOpen(true)}
+              >
+                <PencilSimple size={16} weight="bold" aria-hidden />
+                Tags
+              </Button>
+            ) : null}
             {!contact.is_anonymized && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="min-h-11 min-w-11 px-2"
+                    className="min-h-11 min-w-11 px-2 text-white hover:bg-white/10 hover:text-white"
                     aria-label="Mais ações do contato"
                   >
                     <DotsThree size={18} weight="bold" aria-hidden />
@@ -211,12 +230,12 @@ export function ContactDetailClient({ contactId }: Props) {
       )}
 
       <Tabs value={aba} onValueChange={setAba}>
-        <TabsList>
-          <TabsTrigger value="ficha">Ficha</TabsTrigger>
-          <TabsTrigger value="overview">Negócios</TabsTrigger>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
-          <TabsTrigger value="dados">Dados</TabsTrigger>
-          {isAdmin && <TabsTrigger value="lgpd">LGPD</TabsTrigger>}
+        <TabsList className="flex h-auto w-full justify-start gap-2 overflow-x-auto bg-transparent p-0">
+          <TabsTrigger value="ficha" className={abaContato}>Ficha</TabsTrigger>
+          <TabsTrigger value="overview" className={abaContato}>Negócios</TabsTrigger>
+          <TabsTrigger value="timeline" className={abaContato}>Timeline</TabsTrigger>
+          <TabsTrigger value="dados" className={abaContato}>Dados</TabsTrigger>
+          {isAdmin && <TabsTrigger value="lgpd" className={abaContato}>LGPD</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="ficha" className="mt-4 space-y-4">

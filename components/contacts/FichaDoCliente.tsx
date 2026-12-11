@@ -51,13 +51,7 @@ function vazio(): EnderecoDaFicha {
   return { papel: "residencial" };
 }
 
-export function FichaDoCliente({
-  contact,
-  podeEditar,
-  podeExcluir,
-  onExcluir,
-  onVerHistorico,
-}: Props) {
+export function FichaDoCliente({ contact, podeEditar }: Props) {
   const atualizar = useUpdateContact(contact.id);
   const [passo, setPasso] = useState(0);
   const [nome, setNome] = useState(contact.name ?? "");
@@ -273,21 +267,32 @@ export function FichaDoCliente({
           abre para a equipe ajustar e só sai quando alguém manda na conversa.
         </p>
         <ol className="mt-4 flex flex-wrap gap-2">
-          {PASSOS.map((rotulo, i) => (
+          {PASSOS.map((rotulo, i) => {
+            const cores = ["#0b1f3a", "#0f766e", "#1677ff"] as const;
+            const cor = cores[i] ?? "#0b1f3a";
+            return (
             <li key={rotulo}>
               <button
                 type="button"
-                className={
+                className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-xs font-semibold"
+                style={
                   i === passo
-                    ? "rounded-full bg-[var(--color-teal)] px-3 py-1 text-xs font-semibold text-white"
-                    : "rounded-full border border-[var(--color-border)] px-3 py-1 text-xs text-[var(--color-text-muted)]"
+                    ? { background: cor, color: "#fff" }
+                    : { background: "#fff", color: cor, border: `1px solid ${cor}` }
                 }
                 onClick={() => setPasso(i)}
               >
-                {i + 1}. {rotulo}
+                <span
+                  className="grid h-5 w-5 place-items-center rounded-full text-[11px]"
+                  style={i === passo ? { background: "#fff", color: cor } : { background: cor, color: "#fff" }}
+                >
+                  {i + 1}
+                </span>
+                {rotulo}
               </button>
             </li>
-          ))}
+            );
+          })}
         </ol>
       </div>
 
@@ -319,36 +324,21 @@ export function FichaDoCliente({
               aria-pressed={qualificado}
               className={
                 qualificado
-                  ? "rounded-full bg-[var(--color-teal)] px-4 py-2 text-sm font-medium text-white"
-                  : "rounded-full border border-[var(--color-border)] px-4 py-2 text-sm"
+                  ? "h-11 rounded-full bg-[#0f766e] px-4 text-sm font-semibold text-white"
+                  : "h-11 rounded-full bg-[#b45309] px-4 text-sm font-semibold text-white"
               }
               onClick={() => setQualificado((v) => !v)}
             >
               {qualificado ? "Qualificado" : "Ainda não qualificado"}
             </button>
           </div>
-          <div className="flex flex-wrap gap-2 md:col-span-2">
-            <Button type="button" disabled={!podeEditar || atualizar.isPending} onClick={() => void salvarPessoa()}>
-              Salvar e ver endereços
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => setPasso(1)}>
+          <div className="flex flex-col gap-2 border-t border-[var(--color-border)] pt-3 sm:flex-row sm:justify-end md:col-span-2">
+            <Button type="button" variant="ghost" className="h-11" onClick={() => setPasso(1)}>
               Pular
             </Button>
-            {contact.conversa ? (
-              <Button asChild type="button" variant="outline">
-                <Link href={`/app/inbox?id=${contact.conversa.id}`}>Abrir conversa</Link>
-              </Button>
-            ) : (
-              <p className="self-center text-xs text-[var(--color-text-muted)]">Ainda sem conversa neste contato.</p>
-            )}
-            <Button type="button" variant="ghost" onClick={onVerHistorico}>
-              Ver histórico
+            <Button type="button" className="h-11" disabled={!podeEditar || atualizar.isPending} onClick={() => void salvarPessoa()}>
+              Salvar e ver endereços
             </Button>
-            {podeExcluir && !contact.is_anonymized ? (
-              <Button type="button" variant="ghost" className="text-destructive" onClick={onExcluir}>
-                Excluir cadastro
-              </Button>
-            ) : null}
           </div>
         </div>
       ) : null}
@@ -466,12 +456,15 @@ export function FichaDoCliente({
               </div>
             );
           })}
-          <div className="flex gap-2">
-            <Button type="button" disabled={!podeEditar} onClick={() => void salvarEnderecos()}>
-              Salvar endereços
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="ghost" className="h-11" onClick={() => setPasso(0)}>
+              Voltar
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setPasso(2)}>
+            <Button type="button" variant="ghost" className="h-11" onClick={() => setPasso(2)}>
               Pular
+            </Button>
+            <Button type="button" className="h-11" disabled={!podeEditar} onClick={() => void salvarEnderecos()}>
+              Salvar endereços
             </Button>
           </div>
         </div>

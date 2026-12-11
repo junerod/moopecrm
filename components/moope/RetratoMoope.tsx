@@ -23,12 +23,12 @@ export function RetratoMoope({ contactId }: { contactId: string }) {
     if (data.motivo === "sem_vinculo_moope") return null;
     return (
       <section
-        className="rounded-lg border border-border p-3"
+        className="rounded-2xl border border-[#b45309]/30 bg-[#fff7ed] p-4"
         data-testid="retrato-moope"
         data-estado="falha"
       >
-        <h3 className="text-xs font-medium text-muted-foreground">MOOPE Gestão</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-[#b45309]">MOOPE Gestão</h3>
+        <p className="mt-1 text-sm text-[#0b1f3a]">
           {data.mensagem ?? NAO_CONSEGUI_CONSULTAR}
         </p>
       </section>
