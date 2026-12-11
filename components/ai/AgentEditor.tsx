@@ -45,7 +45,6 @@ interface Props {
   capacidades?: CapacidadeAmigavel[];
   aiMode?: string;
   gradeInicial?: BusinessHoursValue | null;
-  temVersaoPublicada?: boolean;
 }
 
 interface FormState {
@@ -112,7 +111,6 @@ export function AgentEditor({
   capacidades = [],
   aiMode = "off",
   gradeInicial = null,
-  temVersaoPublicada = false,
 }: Props) {
   const query = useAgent(agentId, { initialData });
   const update = useUpdateAgent(agentId);
@@ -200,7 +198,7 @@ export function AgentEditor({
           return;
         }
         setGradeBase(grade);
-        toast.success("Grade de horário no ar.");
+        toast.success("Grade de horário salva.");
       } finally {
         setGuardandoGrade(false);
       }
@@ -346,13 +344,7 @@ export function AgentEditor({
               />
               <Label htmlFor="is_active_autonomy">Este assistente está ligado</Label>
             </div>
-            {temVersaoPublicada ? (
-              <GradeDeHorario value={grade} onChange={setGrade} disabled={disabled} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                A grade de horário entra quando este assistente tem uma versão no ar.
-              </p>
-            )}
+            <GradeDeHorario value={grade} onChange={setGrade} disabled={disabled} />
           </Card>
         </TabsContent>
 

@@ -12,7 +12,6 @@ interface Props {
   capacidades?: CapacidadeAmigavel[];
   aiMode?: string;
   gradeInicial?: BusinessHoursValue | null;
-  temVersaoPublicada?: boolean;
 }
 
 export function AgentEditorClient({
@@ -23,7 +22,6 @@ export function AgentEditorClient({
   capacidades,
   aiMode,
   gradeInicial = null,
-  temVersaoPublicada = false,
 }: Props) {
   return (
     <AgentEditor
@@ -34,7 +32,6 @@ export function AgentEditorClient({
       capacidades={capacidades}
       aiMode={aiMode}
       gradeInicial={gradeInicial}
-      temVersaoPublicada={temVersaoPublicada}
     />
   );
 }

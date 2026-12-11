@@ -15,7 +15,7 @@
  */
 import type pg from 'pg';
 
-import { lerJanelaDeAtendimento, type JanelaDeAtendimento } from './janela-de-atendimento';
+import { janelaEfetiva, type JanelaDeAtendimento } from './janela-de-atendimento';
 import { lerExpedienteDoTrigger, type Expediente } from '@/lib/escritorio/secretaria';
 
 export interface PublishedAgentConfig {
@@ -196,7 +196,7 @@ function mapAgentConfigRow(r: Row): PublishedAgentConfig {
     pipelineIds: r.pipeline_ids ?? [],
     // Leitura DEFENSIVA e que falha ABERTA: jsonb livre com shape estranho vira
     // `null` (sem janela ⇒ atende sempre), nunca uma mordaça acidental.
-    janelaDeAtendimento: lerJanelaDeAtendimento(r.trigger_config),
+    janelaDeAtendimento: janelaEfetiva(r.trigger_config, r.config),
     secretariaForaDoExpediente: lerExpedienteDoTrigger(r.trigger_config),
     versionCreatedBy: r.version_created_by,
     agentCreatedBy: r.agent_created_by,

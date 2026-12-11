@@ -134,8 +134,15 @@ export default async function AgentEditorPage({
     }
     const capacidades = definition ? catalogoAmigavel(definition.capabilities, gestaoOk) : [];
     const aiMode = lerAiMode((org?.settings as { ai_mode?: unknown } | null)?.ai_mode ?? "off");
-    let gradeInicial: BusinessHoursValue | null = null;
-    let temVersaoPublicada = false;
+    const gradeNoAssistente = gradeDoTrigger({
+      filters: {
+        business_hours:
+          agent.config && typeof agent.config === "object"
+            ? (agent.config as { grade_horario?: unknown }).grade_horario ?? null
+            : null,
+      },
+    }) as BusinessHoursValue | null;
+    let gradeInicial = gradeNoAssistente;
     if (agent.published_version_id) {
       const { data: versaoNoAr } = await supabase
         .from("ai_agent_versions")
@@ -143,8 +150,9 @@ export default async function AgentEditorPage({
         .eq("id", agent.published_version_id)
         .eq("organization_id", activeOrg.orgId)
         .maybeSingle();
-      temVersaoPublicada = Boolean(versaoNoAr);
-      gradeInicial = gradeDoTrigger(versaoNoAr?.trigger_config) as BusinessHoursValue | null;
+      gradeInicial =
+        (gradeDoTrigger(versaoNoAr?.trigger_config) as BusinessHoursValue | null) ??
+        gradeNoAssistente;
     }
     return (
       <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
@@ -156,7 +164,6 @@ export default async function AgentEditorPage({
           capacidades={capacidades}
           aiMode={aiMode}
           gradeInicial={gradeInicial}
-          temVersaoPublicada={temVersaoPublicada}
         />
       </div>
     );

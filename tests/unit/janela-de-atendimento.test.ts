@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { versionCreateSchema } from "@/lib/ai/agents/validation";
 import {
+  janelaEfetiva,
   lerJanelaDeAtendimento,
   msAteAJanelaAbrir,
   type JanelaDeAtendimento,
@@ -27,6 +28,29 @@ const triggerCom = (bh: unknown) => ({ events: ["message"], filters: { business_
 
 /** Terça-feira 2026-08-18, no fuso de São Paulo (UTC-3). */
 const terca = (hhmm: string) => new Date(`2026-08-18T${hhmm}:00-03:00`);
+
+describe("janelaEfetiva", () => {
+  it("sem versão publicada, a grade do assistente vale", () => {
+    const janela = janelaEfetiva(null, {
+      grade_horario: { timezone: "America/Sao_Paulo", start: "18:00", end: "08:00", weekdays: [1, 2, 3, 4, 5] },
+    });
+    expect(janela?.start).toBe("18:00");
+    expect(janela?.end).toBe("08:00");
+  });
+
+  it("a versão publicada vence a grade guardada no assistente", () => {
+    const janela = janelaEfetiva(
+      { filters: { business_hours: COMERCIAL } },
+      { grade_horario: { timezone: "America/Sao_Paulo", start: "18:00", end: "08:00", weekdays: [1] } },
+    );
+    expect(janela).toEqual(COMERCIAL);
+  });
+
+  it("as duas ausentes = atende a qualquer hora", () => {
+    expect(janelaEfetiva(null, {})).toBeNull();
+    expect(janelaEfetiva(null, { grade_horario: null })).toBeNull();
+  });
+});
 
 describe("lerJanelaDeAtendimento", () => {
   it("lê a janela declarada na versão publicada", () => {

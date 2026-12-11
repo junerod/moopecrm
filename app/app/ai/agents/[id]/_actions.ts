@@ -605,18 +605,49 @@ export async function salvarGradeDoAgenteAction(
 
   const { data: agent } = await admin
     .from("ai_agents")
-    .select("id, archived_at, published_version_id")
+    .select("id, archived_at, published_version_id, config")
     .eq("id", agentId)
     .eq("organization_id", activeOrg.orgId)
     .maybeSingle();
   if (!agent) return { ok: false, error: "not_found" };
   if (agent.archived_at) return { ok: false, error: "agent_archived" };
+
+  const checagem = aplicarGradeNoTrigger(
+    {
+      events: ["message"],
+      filters: { ignore_groups: true, ignore_self: true, keyword_regex: null, business_hours: null },
+      concurrency: "one_per_conversation",
+    },
+    grade,
+  );
+  if (!checagem.ok) {
+    return { ok: false, error: "validation_failed", message: "A grade não foi aceita." };
+  }
+  const gradeLimpa = checagem.trigger.filters.business_hours ?? null;
+
+  const configAtual =
+    agent.config && typeof agent.config === "object" && !Array.isArray(agent.config)
+      ? (agent.config as Record<string, unknown>)
+      : {};
+  const { error: gravou } = await admin
+    .from("ai_agents")
+    .update({ config: { ...configAtual, grade_horario: gradeLimpa } })
+    .eq("id", agentId)
+    .eq("organization_id", activeOrg.orgId);
+  if (gravou) return { ok: false, error: "internal_error", message: gravou.message };
+
   if (!agent.published_version_id) {
-    return {
-      ok: false,
-      error: "version_not_found",
-      message: "Este assistente ainda não tem uma versão no ar.",
-    };
+    void audit({
+      action: "ai_agent.updated",
+      actorUserId: authUser.id,
+      organizationId: activeOrg.orgId,
+      resourceType: "ai_agent",
+      resourceId: agentId,
+      requestId,
+      metadata: { origem: "grade_de_horario" },
+    });
+    revalidatePath(`/app/ai/agents/${agentId}`);
+    return { ok: true, data: { version_id: agentId } };
   }
 
   const { data: source } = await admin
@@ -630,7 +661,7 @@ export async function salvarGradeDoAgenteAction(
     .maybeSingle();
   if (!source) return { ok: false, error: "version_not_found" };
 
-  const aplicado = aplicarGradeNoTrigger(source.trigger_config, grade);
+  const aplicado = aplicarGradeNoTrigger(source.trigger_config, gradeLimpa);
   if (!aplicado.ok) {
     return { ok: false, error: "validation_failed", message: "A grade não foi aceita." };
   }

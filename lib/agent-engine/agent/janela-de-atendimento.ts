@@ -86,6 +86,22 @@ function minutosDe(hhmm: string): number | null {
  * Extrai a janela de `trigger_config` (jsonb livre da versão publicada).
  * `null` = sem janela declarada OU declarada de forma que não dá para obedecer.
  */
+/**
+ * A grade da versão publicada vence. Se ela não tem horário, vale a grade
+ * gravada no assistente (`config.grade_horario`) — inclusive quando ainda
+ * não existe versão no ar. As duas ausentes = atende a qualquer hora.
+ */
+export function janelaEfetiva(triggerConfig: unknown, config: unknown): JanelaDeAtendimento | null {
+  const daVersao = lerJanelaDeAtendimento(triggerConfig);
+  if (daVersao) return daVersao;
+  const grade =
+    config && typeof config === "object"
+      ? (config as { grade_horario?: unknown }).grade_horario
+      : undefined;
+  if (grade == null) return null;
+  return lerJanelaDeAtendimento({ filters: { business_hours: grade } });
+}
+
 export function lerJanelaDeAtendimento(triggerConfig: unknown): JanelaDeAtendimento | null {
   if (typeof triggerConfig !== 'object' || triggerConfig === null) return null;
   const filters = (triggerConfig as { filters?: unknown }).filters;
