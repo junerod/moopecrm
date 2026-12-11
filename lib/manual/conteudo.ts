@@ -186,8 +186,23 @@ export const CAPITULOS: readonly Capitulo[] = [
     id: "mensagens",
     numero: 4,
     titulo: "Como mandar e receber mensagem",
-    resumo: "Inbox, assumir a conversa, respostas prontas e anexo.",
-    palavras: ["inbox", "enviar", "composer", "assumir", "anexo", "áudio", "template", "negrito", "emoji"],
+    resumo: "Inbox, assumir a conversa, respostas prontas, anexo e os cuidados do administrador.",
+    palavras: [
+      "inbox",
+      "enviar",
+      "composer",
+      "assumir",
+      "anexo",
+      "áudio",
+      "template",
+      "negrito",
+      "emoji",
+      "engrenagem",
+      "limpar",
+      "zerar",
+      "fila",
+      "cuidados",
+    ],
     blocos: [
       {
         tipo: "passos",
@@ -208,6 +223,54 @@ export const CAPITULOS: readonly Capitulo[] = [
       {
         tipo: "aviso",
         texto: "O agente só responde mensagem nova que chega agora. Texto puxado do histórico do aparelho entra no CRM e não aciona a inteligência.",
+      },
+      {
+        tipo: "p",
+        texto: "A engrenagem ao lado de Nova conversa chama-se Cuidados da caixa. Só o administrador da empresa vê. Atendente e gerente continuam fechando uma conversa por vez, pelo menu da conversa (os três pontinhos). Os mesmos dois comandos também estão em Configurações › Distribuição de atendimento e em Configurações › Organização.",
+      },
+      {
+        tipo: "cards",
+        itens: [
+          {
+            titulo: "Zerar a fila",
+            texto: "Fecha o que ainda está em trabalho: a fila sem dono, as suas, as que a IA está atendendo e as resolvidas que ainda não foram fechadas. Mensagem, anexo e nota ficam em Fechadas. A próxima mensagem do cliente devolve a conversa para a fila, sem dono. Contatos e cards do funil ficam. Acompanhamento já marcado para sair continua — zerar não cancela recado futuro.",
+          },
+          {
+            titulo: "Limpar a caixa",
+            texto: "Apaga todas as conversas desta empresa: fila, suas, da IA e fechadas, com as mensagens. Os alertas da IA saem juntos. Acompanhamentos que ainda iam mandar mensagem param. A mídia entra na fila de remoção. Contatos e cards do funil ficam. Não tem volta.",
+          },
+        ],
+      },
+      {
+        tipo: "passos",
+        itens: [
+          "Abra Atendimento › Caixa de entrada com um usuário administrador.",
+          "Ao lado de Nova conversa, clique na engrenagem. O nome é Cuidados da caixa.",
+          "Leia os dois blocos. Zerar vem primeiro, porque guarda o histórico. Limpar vem depois.",
+          "Zerar pede confirmação duas vezes. A primeira explica o alcance. A segunda executa. Não há palavra para digitar.",
+          "Limpar pede confirmação duas vezes. Na segunda, digite LIMPAR em maiúsculas. Outra palavra deixa o botão desligado e a caixa intacta.",
+          "Espere o aviso no canto. A lista atualiza. Se a conversa que estava aberta foi apagada, a tela volta para a lista.",
+        ],
+      },
+      {
+        tipo: "lista",
+        itens: [
+          "Use zerar quando a fila encheu de conversa parada e o dia precisa recomeçar sem perder o que foi dito.",
+          "Use limpar quando for trocar de número, ou quando a caixa encheu de teste. A pessoa some da lista. A ficha dela e o card do funil continuam.",
+          "Zerar o funil não está nesta engrenagem. Ele apaga cards, não conversas, e fica em Configurações › Organização. Lá se digita ZERAR.",
+          "No rodapé da engrenagem, Distribuição de atendimento diz quem recebe cada cliente novo. Esse atalho não apaga conversa.",
+          "Marcar todas como lidas, pausar o automático de todo mundo e exportar conversa não estão na engrenagem. A leitura zera ao abrir a conversa ou ao responder. O automático se pausa na conversa, uma a uma.",
+        ],
+      },
+      {
+        tipo: "aviso",
+        texto: "Limpar no meio de um atendimento real apaga o que o cliente já escreveu. A palavra LIMPAR existe para esse clique não ser acidente. A caixa sai em lotes: se o aviso disser que não terminou, parte das conversas pode já ter saído.",
+      },
+      {
+        tipo: "atalho",
+        titulo: "Abrir a caixa de entrada",
+        href: "/app/inbox",
+        cta: "Caixa de entrada",
       },
     ],
   },

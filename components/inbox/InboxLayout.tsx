@@ -41,7 +41,7 @@ import { precisaBuscarConversaAvulsa } from "@/lib/inbox/deep-link-conversa";
 import { contatoDoEmbed, rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { InboxEmptyState } from "./InboxEmptyState";
 import { NovaConversaDialog } from "@/components/inbox/NovaConversaDialog";
-import { LimparCaixaButton } from "@/components/inbox/LimparCaixaButton";
+import { EngrenagemDaCaixa } from "@/components/inbox/EngrenagemDaCaixa";
 import { cn } from "@/lib/utils";
 
 /**
@@ -344,17 +344,17 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
       >
         <InboxFilters value={filterValue} onChange={setFilterValue} />
         <div className="border-b border-[var(--color-border)] px-3 py-2">
-          <button
-            type="button"
-            data-testid="inbox-nova-conversa-btn"
-            className="w-full rounded-lg bg-[var(--color-surface)] px-3 py-1.5 text-left text-xs font-medium ring-1 ring-[var(--color-border)] hover:bg-[var(--color-bg)]"
-            onClick={() => setNovaConversaAberta(true)}
-          >
-            + Nova conversa
-          </button>
-          {podeLimparCaixa ? (
-            <LimparCaixaButton aparencia="lista" onLimpou={() => handleSelect(null)} />
-          ) : null}
+          <div className="flex items-stretch gap-1.5">
+            <button
+              type="button"
+              data-testid="inbox-nova-conversa-btn"
+              className="min-w-0 flex-1 rounded-lg bg-[var(--color-surface)] px-3 py-1.5 text-left text-xs font-medium ring-1 ring-[var(--color-border)] hover:bg-[var(--color-bg)]"
+              onClick={() => setNovaConversaAberta(true)}
+            >
+              + Nova conversa
+            </button>
+            {podeLimparCaixa ? <EngrenagemDaCaixa onLimpou={() => handleSelect(null)} /> : null}
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-hidden">
           <ConversationList

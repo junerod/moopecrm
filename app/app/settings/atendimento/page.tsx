@@ -74,8 +74,9 @@ export default async function AtendimentoSettingsPage() {
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Fila do WhatsApp</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Zerar a fila mantém o histórico em Fechadas. Limpar a caixa apaga as conversas. As
-              duas pedem confirmação de novo. Só o administrador.
+              Zerar a fila guarda o histórico em Fechadas. Limpar a caixa apaga as conversas. As
+              duas pedem confirmação de novo. O mesmo painel abre pela engrenagem da Caixa de
+              entrada. Só o administrador.
             </p>
           </div>
           <RecomecarFila />

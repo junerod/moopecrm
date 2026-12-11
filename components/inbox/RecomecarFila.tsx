@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { LimparCaixaButton } from "@/components/inbox/LimparCaixaButton";
@@ -17,11 +18,12 @@ import { ApiError } from "@/lib/api/types";
 import { apiClient } from "@/lib/api/client";
 
 /**
- * As duas saídas da fila do WhatsApp.
- * Zerar tira da fila e guarda o histórico. Limpar apaga as conversas.
- * As duas pedem confirmação de novo antes de agir.
+ * As duas saídas da caixa.
+ * Zerar fecha o que ainda está em trabalho e guarda o histórico.
+ * Limpar apaga as conversas. As duas pedem confirmação de novo antes de agir.
  */
-export function RecomecarFila() {
+export function RecomecarFila({ onLimpou }: { onLimpou?: () => void }) {
+  const qc = useQueryClient();
   const [encerrando, setEncerrando] = useState(false);
   const [passoFila, setPassoFila] = useState<0 | 1 | 2>(0);
 
@@ -39,7 +41,11 @@ export function RecomecarFila() {
         { timeoutMs: 120_000 },
       );
       setPassoFila(0);
-      toast.success(`${res.data.encerradas} conversas saíram da fila. O histórico ficou em Fechadas.`);
+      toast.success(
+        `${res.data.encerradas} conversas saíram do trabalho. O histórico ficou em Fechadas.`,
+      );
+      await qc.invalidateQueries({ queryKey: ["conversations"] });
+      await qc.invalidateQueries({ queryKey: ["conversation-counts"] });
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Não consegui zerar a fila.");
     } finally {
@@ -52,8 +58,10 @@ export function RecomecarFila() {
       <div className="space-y-2">
         <h3 className="text-sm font-medium">Zerar a fila — mantém o histórico</h3>
         <p className="text-sm text-muted-foreground">
-          Tira da fila as conversas em aberto. Nada é apagado: o histórico permanece em Fechadas.
-          A próxima mensagem do cliente devolve a conversa para a fila, sem dono.
+          Fecha a fila sem dono, as suas, as que a IA está atendendo e as resolvidas que ainda
+          não foram fechadas. Nada é apagado: o histórico fica em Fechadas. A próxima mensagem
+          do cliente devolve a conversa para a fila, sem dono. Acompanhamento já marcado para
+          sair continua.
         </p>
         <Button
           type="button"
@@ -73,7 +81,7 @@ export function RecomecarFila() {
           número novo, ou quando a caixa encheu de lixo. Contatos e cards do funil ficam. Não tem
           volta.
         </p>
-        <LimparCaixaButton />
+        <LimparCaixaButton onLimpou={onLimpou} />
       </div>
 
       <AlertDialog open={passoFila > 0} onOpenChange={(aberto) => { if (!aberto) fecharFila(); }}>
@@ -83,8 +91,9 @@ export function RecomecarFila() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Zerar a fila?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  As conversas em aberto saem da fila. O histórico fica em Fechadas. Quando o
-                  cliente escrever de novo, a conversa volta para a fila, sem dono.
+                  A fila, as suas, as que a IA está atendendo e as resolvidas ainda abertas saem
+                  do trabalho. O histórico fica em Fechadas. Quando o cliente escrever de novo, a
+                  conversa volta para a fila, sem dono.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -101,7 +110,8 @@ export function RecomecarFila() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Confirme de novo</AlertDialogTitle>
                 <AlertDialogDescription>
-                  As conversas em aberto saem da fila agora. O histórico permanece.
+                  A fila, as suas e as da IA saem do trabalho agora. O histórico permanece em
+                  Fechadas.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

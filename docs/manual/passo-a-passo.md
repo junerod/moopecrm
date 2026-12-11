@@ -79,6 +79,32 @@ A IA só responde mensagem **nova** que chega pelo WhatsApp ao vivo. Texto puxad
 
 Se a lista está vazia (“Sem conversas por aqui”): ou o número não está conectado, ou ainda ninguém falou depois da conexão, ou os fios recentes ainda estão na rodada de sincronização. **Contatos** enche antes do Inbox — isso é esperado.
 
+### Cuidados da caixa (só o administrador)
+
+A engrenagem ao lado de **Nova conversa** abre **Cuidados da caixa**. Atendente e gerente não veem. Os mesmos dois comandos também estão em **Configurações › Distribuição de atendimento** e em **Configurações › Organização**. O guia da tela (o botão de ajuda, capítulo de mensagens) repete este roteiro.
+
+**Zerar a fila** guarda o histórico.
+
+1. Clique na engrenagem.
+2. Leia o primeiro bloco. Ele fecha a fila sem dono, as suas, as que a IA está atendendo e as resolvidas que ainda não foram fechadas.
+3. **Zerar a fila**. A primeira tela explica. A segunda confirma. Não há palavra para digitar.
+4. As conversas passam para **Fechadas**, com mensagem, anexo e nota. Contatos e cards do funil ficam.
+5. Quando o cliente escrever de novo, a conversa volta para a fila, sem dono.
+6. Acompanhamento já marcado para sair **continua**. Zerar não cancela recado futuro.
+
+**Limpar a caixa** apaga as conversas. Não tem volta.
+
+1. Clique na engrenagem.
+2. No segundo bloco, **Limpar a caixa**. A primeira tela explica.
+3. Na segunda, digite `LIMPAR` em maiúsculas. Outra palavra deixa o botão desligado.
+4. Somem a fila, as suas, as da IA e as fechadas, com as mensagens. Os alertas da IA saem juntos. Acompanhamentos que ainda iam mandar mensagem param. A mídia entra na fila de remoção.
+5. Contatos e cards do funil **ficam**. A pessoa some da lista; a ficha dela continua.
+6. Se o aviso disser que não terminou, parte das conversas pode já ter saído: a caixa é apagada em lotes.
+
+Quando usar cada um: zerar quando a fila encheu de conversa parada e o texto ainda importa; limpar quando for trocar de número ou quando a caixa encheu de teste.
+
+O que a engrenagem não faz: **zerar o funil** (apaga cards, fica em Organização e pede a palavra `ZERAR`), marcar todas como lidas, pausar o automático de todo mundo, exportar conversa. No rodapé, **Distribuição de atendimento** só diz quem recebe o cliente novo.
+
 ---
 
 ## 4. Contatos e o quadro (funil)

@@ -48,7 +48,8 @@ export function ReinicioDaOperacao() {
         <h2 className="text-lg font-semibold tracking-tight">Fila do WhatsApp</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Só o administrador da empresa. As duas opções pedem confirmação de novo. Zerar a fila
-          mantém o histórico. Limpar a caixa apaga as conversas.
+          mantém o histórico. Limpar a caixa apaga as conversas. O mesmo painel abre pela
+          engrenagem da Caixa de entrada.
         </p>
       </div>
 

@@ -22,6 +22,8 @@ describe("manual do operador", () => {
     expect(buscarCapitulos(CAPITULOS, "agente").map((c) => c.id)).toContain("agente");
     expect(buscarCapitulos(CAPITULOS, "automação").map((c) => c.id)).toContain("follow-up");
     expect(buscarCapitulos(CAPITULOS, "ASSUMIR").map((c) => c.id)).toContain("mensagens");
+    expect(buscarCapitulos(CAPITULOS, "engrenagem").map((c) => c.id)).toContain("mensagens");
+    expect(buscarCapitulos(CAPITULOS, "LIMPAR").map((c) => c.id)).toContain("mensagens");
     expect(buscarCapitulos(CAPITULOS, "locadora").map((c) => c.id)).toEqual(
       expect.arrayContaining(["contatos-e-funis", "locadora"]),
     );
