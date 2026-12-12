@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -23,10 +25,12 @@ export default async function BillingPage() {
   const suporte = emailDeSuporte();
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
-        <p className="text-sm text-muted-foreground">Planos, faturas e cobrança.</p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="cobranca" />}
+        titulo="Billing"
+        descricao="O estado da conta desta instalação. Daqui não sai boleto nem PIX."
+      />
       <Card className="max-w-xl p-6">
         <h2 className="text-sm font-semibold">Em breve — Fase 2</h2>
         <p className="mt-2 text-sm text-muted-foreground">

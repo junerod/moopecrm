@@ -8,6 +8,7 @@ export function PageHeader({
   descricao,
   acoes,
   ajuda,
+  faixa = false,
   className,
 }: {
   icon?: ReactNode;
@@ -16,8 +17,32 @@ export function PageHeader({
   acoes?: ReactNode;
   /** ? e livro, colados no título. Não vão para a coluna de ações. */
   ajuda?: ReactNode;
+  /** Faixa marinho. O ícone grande sai: em fundo fixo ele não acompanha o tema. */
+  faixa?: boolean;
   className?: string;
 }) {
+  if (faixa) {
+    return (
+      <header
+        className={cn(
+          "flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[#0b1f3a] px-4 py-4 ring-1 ring-white/15 sm:px-5",
+          className,
+        )}
+      >
+        <div className="min-w-0">
+          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold leading-tight tracking-tight !text-white sm:text-2xl">
+            <span>{titulo}</span>
+            {ajuda}
+          </h1>
+          {descricao ? (
+            <p className="mt-1 max-w-2xl text-sm leading-snug !text-white/80">{descricao}</p>
+          ) : null}
+        </div>
+        {acoes ? <div className="flex shrink-0 flex-wrap items-center gap-2">{acoes}</div> : null}
+      </header>
+    );
+  }
+
   return (
     <header
       className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}

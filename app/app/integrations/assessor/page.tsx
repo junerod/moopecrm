@@ -1,5 +1,6 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { EXEMPLOS_DE_CONSULTA } from "@/lib/assessor/comando";
-import { PuzzlePiece } from "@/lib/ui/icons";
 
 import { AssessorAlertClient } from "./_client";
 
@@ -8,18 +9,12 @@ export const dynamic = "force-dynamic";
 export default function AssessorIntegrationPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <header className="flex items-start gap-4">
-        <div className="rounded-md border border-border bg-surface p-3">
-          <PuzzlePiece size={28} weight="duotone" className="text-muted-foreground" />
-        </div>
-        <div>
-          <h1 className="text-xl font-semibold">Meu Assessor</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Cadastre quem recebe aviso de cliente novo. No Zap, essa pessoa pede o painel:
-            “resumo”, “quantos leads novos”, “quantos iniciados”, “fila”.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="assessor" />}
+        titulo="Meu Assessor"
+        descricao="Cadastre quem recebe aviso de cliente novo. No Zap, a pessoa pede o painel: resumo, leads novos, fila."
+      />
       <AssessorAlertClient />
       <section className="rounded-md border border-border p-4">
         <h2 className="text-base font-semibold">O que pedir no WhatsApp</h2>

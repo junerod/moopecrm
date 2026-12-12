@@ -13,9 +13,15 @@ const VARIANT: Record<FollowupFlowStatus, "neutral" | "success" | "warning"> = {
   disabled: "warning",
 };
 
+const COR: Record<FollowupFlowStatus, string> = {
+  draft: "!bg-[#0b1f3a] !text-white",
+  active: "!bg-[#0f766e] !text-white",
+  disabled: "!bg-[#b45309] !text-white",
+};
+
 export function FlowStatusBadge({ status }: { status: FollowupFlowStatus }) {
   return (
-    <Badge variant={VARIANT[status]} aria-label={`status: ${LABEL[status]}`}>
+    <Badge variant={VARIANT[status]} aria-label={`status: ${LABEL[status]}`} className={COR[status]}>
       {LABEL[status]}
     </Badge>
   );

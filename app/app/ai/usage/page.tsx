@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -54,14 +56,12 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Uso de IA</h1>
-        <p className="text-sm text-muted-foreground">
-          O histórico do que já foi gasto, em qualquer modelo conectado. Sem um
-          período, são os últimos 30 dias. A projeção, o alerta e onde o dinheiro
-          se concentrou ficam nesta tela.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="uso" />}
+        titulo="Uso de IA"
+        descricao="O histórico do que já foi gasto, em qualquer modelo conectado. Sem um período, são os últimos 30 dias."
+      />
       <BudgetCard initialData={budget} isAdmin={isAdmin} />
       <UsageDashboardClient
         agents={agents}

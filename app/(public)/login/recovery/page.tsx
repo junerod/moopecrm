@@ -1,3 +1,4 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import Link from "next/link";
 
 import { RecoveryForm } from "@/components/auth/RecoveryForm";
@@ -13,7 +14,12 @@ export default async function RecoveryPage({
   return (
     <div className="space-y-6">
       <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Recuperar acesso</h1>
+        <div className="-mx-6 -mt-7 mb-2 bg-[#0b1f3a] px-6 py-4">
+          <h1 className="flex items-center justify-center gap-2 text-xl font-semibold !text-white">
+            <span>Recuperar acesso</span>
+            <AjudaPadrao id="senha" />
+          </h1>
+        </div>
         <p className="text-sm text-muted-foreground">
           Use um código de recuperação para reconfigurar sua autenticação em duas etapas.
         </p>

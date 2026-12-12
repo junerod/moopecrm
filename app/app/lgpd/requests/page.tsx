@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -24,6 +25,8 @@ export default async function LgpdRequestsPage() {
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-6">
       <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="lgpd" />}
         icon={<AppIcon icon={ScalesSimple} tone="indigo" size="lg" />}
         titulo="Solicitações LGPD"
         descricao="Anonimizações e solicitações de dados de titulares. Apenas admins."

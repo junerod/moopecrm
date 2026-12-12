@@ -14,11 +14,11 @@ import {
 import { cn } from "@/lib/utils";
 
 const TOM = {
-  amber: "border-amber-500/40 bg-amber-500/10",
-  sky: "border-sky-500/40 bg-sky-500/10",
-  rose: "border-rose-500/40 bg-rose-500/10",
-  emerald: "border-emerald-500/40 bg-emerald-500/10",
-  violet: "border-violet-500/40 bg-violet-500/10",
+  amber: "bg-[#b45309]",
+  sky: "bg-[#1677ff]",
+  rose: "bg-[#9f1239]",
+  emerald: "bg-[#0f766e]",
+  violet: "bg-[#5b21b6]",
 } as const;
 
 export function CartaoDeIndicador({
@@ -34,19 +34,19 @@ export function CartaoDeIndicador({
 }) {
   const [aberto, setAberto] = useState(false);
   return (
-    <div className={cn("rounded-xl border p-3 sm:p-4", TOM[tom])}>
+    <div className={cn("rounded-2xl p-4 !text-white shadow-md", TOM[tom])}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs leading-snug text-muted-foreground">{rotulo}</p>
+        <p className="text-sm font-medium leading-snug !text-white/90">{rotulo}</p>
         <button
           type="button"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-background text-sm font-semibold"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold !text-[#0b1f3a]"
           aria-label={`O que é ${rotulo}`}
           onClick={() => setAberto(true)}
         >
           ?
         </button>
       </div>
-      <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight sm:text-2xl">{valor}</p>
+      <p className="mt-2 text-3xl font-bold tabular-nums leading-none !text-white">{valor}</p>
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent semFechar className="w-[calc(100%-1.5rem)] max-w-md">
           <DialogHeader>

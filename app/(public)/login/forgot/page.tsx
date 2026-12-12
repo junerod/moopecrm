@@ -1,3 +1,4 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import Link from "next/link";
 
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
@@ -8,7 +9,12 @@ export default function ForgotPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Recuperar senha</h1>
+        <div className="-mx-6 -mt-7 mb-2 bg-[#0b1f3a] px-6 py-4">
+          <h1 className="flex items-center justify-center gap-2 text-xl font-semibold !text-white">
+            <span>Recuperar senha</span>
+            <AjudaPadrao id="senha" />
+          </h1>
+        </div>
         <p className="text-sm text-muted-foreground">
           Informe seu e-mail e enviaremos um link de redefinição
         </p>

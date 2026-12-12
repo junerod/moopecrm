@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -46,13 +48,12 @@ export default async function PerfilDoNegocioPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Perfil do negócio</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Escolhe o quadro padrão desta organização. Trocar não apaga
-          negócios, conversas nem contatos.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="perfilNegocio" />}
+        titulo="Perfil do negócio"
+        descricao="Escolhe o quadro padrão desta organização. Trocar não apaga negócios, conversas nem contatos."
+      />
       <PerfilDoNegocioForm
         atual={lerPerfilDoNegocio(data?.settings)?.id ?? atual}
         subtypeAtual={lerPerfilDoNegocio(data?.settings)?.subtype}

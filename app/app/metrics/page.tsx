@@ -1,3 +1,4 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -17,6 +18,8 @@ export default async function MetricsPage() {
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-4 sm:p-6">
       <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="desempenho" />}
         icon={<AppIcon icon={ChartBar} tone="blue" size="lg" />}
         titulo="Desempenho"
         descricao={

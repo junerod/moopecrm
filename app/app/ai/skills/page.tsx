@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -54,13 +56,12 @@ export default async function SkillsPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Skills da IA</h1>
-        <p className="text-sm text-muted-foreground">
-          Habilidades especializadas que seus agentes carregam só quando a conversa pede —
-          instale prontas do catálogo ou envie a sua.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="skills" />}
+        titulo="Skills da IA"
+        descricao="Habilidades especializadas que seus agentes carregam só quando a conversa pede — instale prontas do catálogo ou envie a sua."
+      />
       <SkillsClient initialState={initialState} />
     </div>
   );

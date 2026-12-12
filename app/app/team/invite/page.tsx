@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -15,14 +17,12 @@ export default async function TeamInvitePage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Convidar membros</h1>
-        <p className="text-sm text-muted-foreground">
-          O time não tem teto de pessoas. Neste envio cabem até 20 e-mails; mande de novo
-          se precisar de mais. Quem receber o link cria a senha nele — login vazio não
-          entra.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="convite" />}
+        titulo="Convidar membros"
+        descricao="O time não tem teto. Neste envio cabem até 20 e-mails. Quem recebe o link cria a senha nele."
+      />
       <InviteForm />
     </div>
   );

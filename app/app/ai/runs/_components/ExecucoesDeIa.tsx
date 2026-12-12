@@ -15,6 +15,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -313,13 +315,13 @@ export function ExecucoesDeIa() {
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-5 sm:max-w-5xl sm:px-6 sm:py-6" data-testid="execucoes-de-ia">
-      <header className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">Execuções de IA</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Agora diz se o assistente está sendo chamado. Execuções é só a inteligência.
-          Feito separa isso do copiloto, da automação e da base.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="execucoes" />}
+        titulo="Execuções de IA"
+        descricao="Agora diz se o assistente está sendo chamado. Execuções é só a inteligência."
+        className="mb-5"
+      />
 
       <Tabs defaultValue="agora">
         <TabsList className="grid h-11 w-full grid-cols-3">

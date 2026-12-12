@@ -8,6 +8,7 @@
  *  - Authenticated, email match    → form posts to Server Action which inserts
  *                                    membership and redirects to /app/inbox
  */
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import Link from "next/link";
 
 import { verifyInviteToken } from "@/lib/auth/invite-token";
@@ -148,8 +149,14 @@ export default async function AcceptInvitePage({ params }: PageProps) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-lg border bg-card p-8 shadow-sm">{children}</div>
+    <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] p-6">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
+        <div className="flex items-center justify-center gap-2 bg-[#0b1f3a] px-6 py-4">
+          <p className="text-lg font-semibold !text-white">Convite</p>
+          <AjudaPadrao id="convite" />
+        </div>
+        <div className="p-8">{children}</div>
+      </div>
     </div>
   );
 }

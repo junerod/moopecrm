@@ -82,8 +82,15 @@ export function RoutersClient({ initialState, channelSessions }: Props) {
                     <h3 className="truncate font-medium" title={r.name}>
                       {r.name}
                     </h3>
-                    <Badge variant={r.is_active ? "success" : "neutral"} className="shrink-0 text-xs">
-                      {r.is_active ? "ativo" : "inativo"}
+                    <Badge
+                      variant={r.is_active ? "success" : "neutral"}
+                      className={
+                        r.is_active
+                          ? "shrink-0 !bg-[#0f766e] text-xs !text-white"
+                          : "shrink-0 !bg-[#b45309] text-xs !text-white"
+                      }
+                    >
+                      {r.is_active ? "Ligado" : "Pausado"}
                     </Badge>
                   </div>
                   <p className="truncate text-xs text-muted-foreground">

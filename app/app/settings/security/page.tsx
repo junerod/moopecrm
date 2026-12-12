@@ -1,3 +1,4 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { empresaExigeMfa } from "@/lib/auth/politica-mfa";
@@ -45,6 +46,8 @@ export default async function SecurityPage() {
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-6">
       <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="seguranca" />}
         icon={<AppIcon icon={ShieldCheck} tone="blue" size="lg" />}
         titulo="Segurança"
         descricao="Senha de entrada, verificação em duas etapas e sessões abertas."

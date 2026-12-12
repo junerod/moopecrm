@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -26,13 +28,12 @@ export default async function ProposalsPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Propostas</h1>
-        <p className="text-sm text-muted-foreground">
-          Próximos passos que o assistente sugeriu e esperam sua decisão. Aprovar e
-          ignorar são registrados — ignorar é uma decisão, não a falta dela.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="propostas" />}
+        titulo="Propostas"
+        descricao="Próximos passos que o assistente sugeriu e esperam sua decisão. Aprovar e ignorar são registrados — ignorar é uma decisão, não a falta dela."
+      />
       <ProposalsList canDecide={canDecide} />
     </div>
   );

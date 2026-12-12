@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ import {
   telaAntesDoManual,
 } from "@/lib/manual/porta";
 import { capitulosPorGrupo, visualDoCapitulo } from "@/lib/manual/visual";
-import { ArrowRight, BookOpen, MagnifyingGlass } from "@/lib/ui/icons";
+import { ArrowRight, MagnifyingGlass } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 const TONS_CARD: TomDs[] = ["blue", "teal", "violet", "amber", "green", "indigo", "cyan"];
@@ -307,20 +308,15 @@ export function ManualDoOperador({
           <header className="overflow-hidden rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-sm)] ring-1 ring-[var(--color-border)]">
             <div className="grid gap-0 lg:grid-cols-[1.2fr_0.8fr]">
               <div className="space-y-4 p-6 sm:p-8">
-                <div className="flex items-start gap-3">
-                  <AppIcon icon={BookOpen} tone="amber" size="lg" />
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--color-warning-fg)]">
-                      Manual de usuário
-                    </p>
-                    <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-                      Como usar {marca.name}
-                    </h1>
-                    <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-muted)]">
-                      Escolha o modelo, termine a configuração e trabalhe no dia a dia.
-                      Sem jargão. Com ícone, cor e o botão da tela certa.
-                    </p>
-                  </div>
+                <div className="-mx-6 -mt-6 bg-[#0b1f3a] px-6 py-5 sm:-mx-8 sm:-mt-8 sm:px-8">
+                  <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight !text-white sm:text-3xl">
+                    <span>Como usar {marca.name}</span>
+                    <AjudaPadrao id="manual" />
+                  </h1>
+                  <p className="mt-2 max-w-xl text-sm leading-6 !text-white/80">
+                    Escolha o modelo, termine a configuração e trabalhe no dia a dia.
+                    Sem jargão. Com ícone, cor e o botão da tela certa.
+                  </p>
                 </div>
                 <label className="relative block">
                   <span className="sr-only">Procurar no manual de usuário</span>

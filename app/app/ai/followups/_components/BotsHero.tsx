@@ -3,43 +3,23 @@
  * Menu e Recados ficam separados porque misturar os dois vira "fluxo" que
  * ninguém acha.
  */
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { ChatCircle, Clock, Robot } from "@/lib/ui/icons";
 
 export function BotsHero() {
   return (
-    <header
-      className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]"
-      data-testid="bots-hero"
-    >
-      <div className="relative px-5 py-6 sm:px-7 sm:py-7">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-90"
-          style={{
-            background:
-              "radial-gradient(ellipse 70% 80% at 0% 0%, color-mix(in oklab, var(--color-accent) 18%, transparent), transparent 55%), radial-gradient(ellipse 50% 60% at 100% 20%, color-mix(in oklab, #22c55e 12%, transparent), transparent 50%)",
-          }}
-        />
-        <div className="relative flex flex-col gap-5">
-          <div className="flex items-start gap-3">
-            <AppIcon icon={Robot} tone="cyan" size="lg" />
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                WhatsApp
-              </p>
-              <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)] sm:text-[1.7rem]">
-                Bots / Fluxo WhatsApp
-              </h1>
-              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--color-text-muted)]">
-                Aqui você monta o que a pessoa vê no WhatsApp: o menu 1, 2, 3 e
-                os recados automáticos. Se ela responder ou pedir para parar, o
-                sistema para sozinho.
-              </p>
-            </div>
-          </div>
-
-          <ul className="grid gap-3 sm:grid-cols-3">
+    <header className="flex flex-col gap-4" data-testid="bots-hero">
+      <div className="rounded-2xl bg-[#0b1f3a] px-5 py-5 ring-1 ring-white/15">
+        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight !text-white">
+          <span>Bots / Fluxo WhatsApp</span>
+          <AjudaPadrao id="bots" />
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed !text-white/80">
+          O menu 1, 2, 3 e os recados automáticos. Ligado responde. Pausado existe e não fala.
+        </p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-3">
             <li className="flex gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/80 p-3.5 backdrop-blur-sm">
               <AppIcon icon={Robot} tone="cyan" size="md" />
               <div className="min-w-0">
@@ -68,9 +48,7 @@ export function BotsHero() {
                 </p>
               </div>
             </li>
-          </ul>
-        </div>
-      </div>
+      </ul>
     </header>
   );
 }

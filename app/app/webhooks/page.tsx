@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -13,12 +15,12 @@ export default async function WebhooksPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Webhooks</h1>
-        <p className="text-sm text-muted-foreground">
-          Receba contatos de fora (landing pages, formulários) e crie automações que agem sozinhas.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="webhooks" />}
+        titulo="Webhooks"
+        descricao="Receba contatos de fora e avise um endereço seu quando algo acontecer aqui."
+      />
       <WebhooksClient />
     </div>
   );

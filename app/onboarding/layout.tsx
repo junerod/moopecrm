@@ -6,6 +6,7 @@ import { Stepper } from "./_components/Stepper";
 import { SkipToEnd } from "./_components/SkipToEnd";
 import { ForcarTemaEscuro } from "./_components/ForcarTemaEscuro";
 import { MarcaNoCabecalho } from "./_components/MarcaNoCanto";
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { branding } from "@/lib/branding";
 import { passosVisiveis } from "@/lib/onboarding/passos";
 import { env } from "@/lib/env";
@@ -43,7 +44,10 @@ export default async function OnboardingLayout({ children }: { children: React.R
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-4">
           <div className="min-w-0 space-y-1">
             <MarcaNoCabecalho logoUrl={marca.logoUrl} nome={marca.name} />
-            <h1 className="text-lg font-semibold tracking-tight text-white">{activeOrg.name}</h1>
+            <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-white">
+              <span>{activeOrg.name}</span>
+              <AjudaPadrao id="primeiroAcesso" />
+            </h1>
           </div>
           {isDev ? <SkipToEnd /> : null}
         </div>

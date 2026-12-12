@@ -5,6 +5,8 @@ import { FichaDaEmpresaForm } from "@/app/app/settings/business/_ficha";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/app/settings/business",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 afterEach(cleanup);
@@ -22,7 +24,7 @@ describe("FichaDaEmpresaForm", () => {
         podeEditar
       />,
     );
-    expect(screen.getByRole("heading", { name: "Meu Negócio" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Meu Negócio/ })).toBeInTheDocument();
     expect(screen.getByTestId("negocio-empresa")).toHaveValue("Rodrigues Advogados");
     expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
     expect(screen.getByRole("link", { name: "Trocar senha" })).toHaveAttribute(

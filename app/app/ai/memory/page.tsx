@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -64,13 +66,12 @@ export default async function OrgMemoryPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Memória da IA</h1>
-        <p className="text-sm text-muted-foreground">
-          Regras e aprendizados que TODOS os agentes de IA desta organização seguem em qualquer
-          conversa — não é uma configuração de um agente específico.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="memoria" />}
+        titulo="Memória da IA"
+        descricao="Regras e aprendizados que todos os assistentes desta empresa seguem em qualquer conversa."
+      />
       <OrgMemoryClient initialState={initialState} />
     </div>
   );

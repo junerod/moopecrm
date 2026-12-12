@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { updateFichaDaEmpresa } from "@/app/actions/settings/updateFichaDaEmpresa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,19 +69,22 @@ export function FichaDaEmpresaForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <header className="flex items-start gap-4">
+      <header className="flex items-start gap-4 rounded-2xl bg-[#0b1f3a] p-4 ring-1 ring-white/15">
         <div
           aria-hidden
-          className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-base font-semibold tracking-tight text-primary"
+          className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-base font-semibold tracking-tight !text-[#0b1f3a]"
         >
           {iniciaisDoNome(nome || displayName)}
         </div>
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Meu Negócio</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight !text-white">
+            <span>Meu Negócio</span>
+            <AjudaPadrao id="negocio" />
+          </h1>
+          <p className="text-sm !text-white/80">
             Como o cliente e a equipe chamam esta empresa.
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs !text-white/70">
             <span data-testid="negocio-tipo">{modeloRotulo}</span>
             {subtipo ? (
               <>

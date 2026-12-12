@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -45,12 +47,12 @@ export default async function TenantSettingsPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Organização</h1>
-        <p className="text-sm text-muted-foreground">
-          Dados da empresa, retenção de mídia, DPO. Admin only.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="organizacao" />}
+        titulo="Organização"
+        descricao="Dados da empresa, retenção de mídia e o encarregado de dados. Só o administrador altera."
+      />
       {row && (
         <TenantForm
           initial={{

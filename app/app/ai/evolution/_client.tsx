@@ -162,10 +162,10 @@ function StatCard({
   significa: string;
 }) {
   return (
-    <Card className="flex flex-col p-4">
-      <p className="text-xs text-text-muted">{rotulo}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight">{valor}</p>
-      <p className="mt-2 text-xs leading-relaxed text-text-muted">{significa}</p>
+    <Card className="flex flex-col rounded-2xl border-0 bg-[#1677ff] p-4 !text-white shadow-md">
+      <p className="text-3xl font-bold tabular-nums leading-none !text-white">{valor}</p>
+      <p className="mt-2 text-sm font-medium !text-white/90">{rotulo}</p>
+      <p className="mt-2 text-xs leading-relaxed !text-white/80">{significa}</p>
     </Card>
   );
 }

@@ -94,9 +94,9 @@ export function AuditClient() {
         </div>
       </Card>
 
-      <Card>
+      <Card className="overflow-hidden">
         <Table>
-          <TableHeader>
+          <TableHeader className="hidden md:table-header-group">
             <TableRow>
               <TableHead>Quando</TableHead>
               <TableHead>Ator</TableHead>
@@ -125,8 +125,8 @@ export function AuditClient() {
               </TableRow>
             ) : (
               rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="whitespace-nowrap text-xs">
+                <TableRow key={r.id} className="block border-b border-[var(--color-border)] p-3 md:table-row md:p-0">
+                  <TableCell className="block whitespace-nowrap text-sm md:table-cell md:text-xs">
                     {fmtDate(r.created_at)}
                   </TableCell>
                   <TableCell className="text-xs font-mono">

@@ -1,3 +1,4 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { requireAuth } from "@/lib/auth/server";
@@ -16,6 +17,8 @@ export default async function ProfilePage() {
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-6">
       <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="perfil" />}
         icon={<AppIcon icon={UserCircle} tone="blue" size="lg" />}
         titulo="Perfil"
         descricao="Seu nome nesta conta e a senha de entrada."

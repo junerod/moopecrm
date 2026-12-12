@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { LinkDoManual } from "@/components/manual/LinkDoManual";
@@ -43,6 +44,8 @@ export default async function DetalheDoModeloPage({
   return (
     <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-6 overflow-y-auto p-6">
       <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="modelos" />}
         icon={<AppIcon icon={Storefront} />}
         titulo="Modelo pronto"
         descricao="Veja o que entra antes de ativar."

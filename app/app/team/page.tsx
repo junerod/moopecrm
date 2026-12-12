@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,8 @@ export default async function TeamPage() {
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-6">
       <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="equipe" />}
         icon={<AppIcon icon={UsersThree} tone="teal" size="lg" />}
         titulo="Equipe"
         descricao="Gestão de membros, roles e atendimento do tenant."

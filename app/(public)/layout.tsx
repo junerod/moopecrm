@@ -60,7 +60,7 @@ export default async function PublicLayout({ children }: { children: React.React
             />
           </div>
         )}
-        <div className="rounded-2xl bg-[var(--color-surface)] px-6 py-7 shadow-[var(--shadow-md)] ring-1 ring-[var(--color-border)]">
+        <div className="overflow-hidden rounded-2xl bg-[var(--color-surface)] px-6 py-7 shadow-[var(--shadow-md)] ring-1 ring-[var(--color-border)]">
           {children}
         </div>
       </div>

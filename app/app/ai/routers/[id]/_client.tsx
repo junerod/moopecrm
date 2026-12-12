@@ -244,7 +244,7 @@ export function RouterEditorClient({
             <CaretLeft size={14} aria-hidden /> Roteadores
           </Link>
           <Badge variant={router.is_active ? "success" : "neutral"} className="text-xs">
-            {router.is_active ? "ativo" : "inativo"}
+            {router.is_active ? "Ligado" : "Pausado"}
           </Badge>
         </div>
         {canManage && (
@@ -288,7 +288,7 @@ export function RouterEditorClient({
                 disabled={!canManage}
               />
               <Label htmlFor="router-active">
-                {isActive ? "Ativo — está roteando as conversas deste número" : "Inativo — não roteia nada"}
+                {isActive ? "Ligado — está encaminhando as conversas deste número" : "Pausado — não encaminha nada"}
               </Label>
             </div>
           </Card>

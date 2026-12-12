@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { ConexoesShell } from "@/components/connections/ConexoesShell";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
@@ -25,6 +26,8 @@ export default async function ConnectionsPage() {
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-6">
       <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="conexoes" />}
         icon={<AppIcon icon={PlugsConnected} tone="teal" size="lg" />}
         titulo="Conexões"
         descricao="O QR não é a API da Meta. O número oficial, o provedor parceiro e o Instagram são. O guia no topo das abas diz o que cada caminho atende."

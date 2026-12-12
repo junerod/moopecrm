@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,8 @@ export default async function KnowledgeSourcesPage({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 bg-[var(--color-bg)] p-6">
       <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="conhecimento" />}
         icon={<AppIcon icon={BookOpen} tone="amber" size="lg" />}
         titulo="Ensine a MOOPE"
         descricao="Adicione manuais, documentos, imagens e informações da sua empresa. A MOOPE usa esse conteúdo para ajudar sua equipe e seus assistentes."

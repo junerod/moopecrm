@@ -1,3 +1,4 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +25,12 @@ export default async function MfaChallengePage({
   return (
     <div className="space-y-6">
       <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Verificação em duas etapas</h1>
+        <div className="-mx-6 -mt-7 mb-2 bg-[#0b1f3a] px-6 py-4">
+          <h1 className="flex items-center justify-center gap-2 text-xl font-semibold !text-white">
+            <span>Verificação em duas etapas</span>
+            <AjudaPadrao id="verificacao" />
+          </h1>
+        </div>
         <p className="text-sm text-muted-foreground">
           Digite o código de 6 dígitos do seu autenticador.
         </p>

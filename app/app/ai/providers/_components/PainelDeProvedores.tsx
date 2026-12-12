@@ -28,6 +28,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -170,13 +172,13 @@ export function PainelDeProvedores() {
 
   return (
     <div className="mx-auto w-full max-w-5xl p-6" data-testid="painel-de-provedores">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Provedores de IA</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Seu sistema usa inteligência artificial em {dados.pontos.length} lugares diferentes.
-          Aqui você vê qual está atendendo cada um — e troca, se quiser.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="provedores" />}
+        titulo="Provedores de IA"
+        descricao={`A inteligência entra em ${dados.pontos.length} lugares. Aqui você vê qual está atendendo cada um — e troca, se quiser.`}
+        className="mb-6"
+      />
 
       {semChave && (
         <Card className="mb-6 border-amber-500/40 bg-amber-500/5 p-4" data-testid="aviso-sem-chave">

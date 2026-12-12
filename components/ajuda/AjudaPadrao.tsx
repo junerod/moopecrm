@@ -1,0 +1,388 @@
+"use client";
+
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
+
+const TELAS = {
+  bots: {
+    titulo: "Como usar os bots",
+    texto: "O bot é o menu 1, 2, 3 do WhatsApp e os recados automáticos. Ligado responde. Pausado existe, mas não fala. Erro pede uma olhada antes de publicar de novo.",
+    passos: [
+      "Crie o menu da primeira mensagem ou um recado para quem sumiu.",
+      "Publicar liga. Desativar pausa sem apagar o desenho.",
+      "Se a pessoa pedir para parar, o sistema para sozinho.",
+    ],
+    capitulo: "follow-up",
+  },
+  conhecimento: {
+    titulo: "Como ensinar o assistente",
+    texto: "O que você coloca aqui é o que o assistente pode consultar ao responder. Sem documento, ele só sabe o que está escrito na ficha dele.",
+    passos: [
+      "Envie um arquivo ou cole um texto da empresa.",
+      "Espere ficar pronto antes de testar a resposta.",
+      "Apagar tira esse conhecimento das próximas respostas.",
+    ],
+    capitulo: "conhecimento",
+  },
+  roteadores: {
+    titulo: "Como funciona um roteador",
+    texto: "O roteador lê o que a pessoa quer e entrega a conversa para o assistente certo, num número de WhatsApp.",
+    passos: [
+      "Ligado está no número. Pausado não entrega conversa.",
+      "Cada roteador aponta para um canal.",
+      "O assistente de reserva atende quando nenhum outro serve.",
+    ],
+    capitulo: "agente",
+  },
+  chaves: {
+    titulo: "Como colocar a chave da IA",
+    texto: "A conta de inteligência é sua. Você cola a chave aqui. Ela fica guardada e não aparece de novo na tela.",
+    passos: [
+      "Pegue a chave no site da Anthropic, da OpenAI ou do Google.",
+      "Cole aqui e salve. O nome fica; o segredo não.",
+      "Sem chave, o assistente não consegue responder.",
+    ],
+    capitulo: "agente",
+  },
+  provedores: {
+    titulo: "O que é um provedor",
+    texto: "Provedor é de onde vem a inteligência: Anthropic, OpenAI ou Google. Aqui você vê qual está em uso.",
+    passos: [
+      "Ligado é o que responde agora.",
+      "Pausado está cadastrado e não é o da vez.",
+      "Erro significa que a última chamada falhou.",
+    ],
+    capitulo: "agente",
+  },
+  memoria: {
+    titulo: "O que a memória guarda",
+    texto: "São regras que todos os assistentes desta empresa seguem, em qualquer conversa.",
+    passos: [
+      "Escreva uma regra curta, do jeito que você falaria com um colega novo.",
+      "Salvar passa a valer nas próximas respostas.",
+      "Apagar tira a regra. O que já foi dito continua no histórico.",
+    ],
+    capitulo: "agente",
+  },
+  skills: {
+    titulo: "O que é uma skill",
+    texto: "Skill é uma habilidade que o assistente só usa quando a conversa pede. Instalada está disponível. Fora da lista, não.",
+    passos: [
+      "Instale uma pronta ou envie a sua.",
+      "O assistente carrega a skill na hora, sem você escolher no meio da conversa.",
+      "Remover tira a habilidade das próximas respostas.",
+    ],
+    capitulo: "agente",
+  },
+  casos: {
+    titulo: "Quando nasce um caso",
+    texto: "A inteligência abre um caso quando trava em algo que só uma pessoa resolve. A conversa com o cliente continua.",
+    passos: [
+      "Aberto pede a sua resposta.",
+      "Respondido volta para a inteligência continuar.",
+      "Abra o caso, escreva o que falta e envie.",
+    ],
+    capitulo: "agente",
+  },
+  alertas: {
+    titulo: "O que chega nesta lista",
+    texto: "Alertas são os pontos em que a inteligência pediu uma pessoa. Não é a caixa de mensagens.",
+    passos: [
+      "Aberto ainda espera alguém.",
+      "Resolvido já teve resposta.",
+      "Abra o alerta, leia o que travou e responda.",
+    ],
+    capitulo: "agente",
+  },
+  propostas: {
+    titulo: "O que é uma proposta da IA",
+    texto: "A inteligência sugere uma mudança. Nada sai sozinho: você aceita ou descarta.",
+    passos: [
+      "Leia o que ela quer mudar.",
+      "Aceitar aplica. Descartar deixa como está.",
+      "Ela não gasta e não publica sem o seu ok.",
+    ],
+    capitulo: "agente",
+  },
+  execucoes: {
+    titulo: "Como ler as execuções",
+    texto: "Cada linha é uma vez em que a inteligência foi chamada. Dá para ver se respondeu, se pausou ou se deu erro.",
+    passos: [
+      "A mais recente fica no topo.",
+      "Erro mostra o motivo, sem a chave e sem o texto secreto.",
+      "Se várias falharem seguidas, olhe a chave e o WhatsApp.",
+    ],
+    capitulo: "agente",
+  },
+  uso: {
+    titulo: "Como ler o uso",
+    texto: "Aqui está o quanto a inteligência gastou no período, separado por modelo. Não é a fatura do WhatsApp.",
+    passos: [
+      "Escolha o período.",
+      "O número é o uso desta empresa.",
+      "Se estiver zerado, ninguém chamou a inteligência nesse intervalo.",
+    ],
+    capitulo: "agente",
+  },
+  conexoes: {
+    titulo: "Qual caminho usar",
+    texto: "O QR liga o celular e não é a API oficial. O número oficial, o provedor parceiro e o Instagram usam a API da Meta. A Meta cobra, pode baixar a qualidade e fecha a janela de 24 horas.",
+    passos: [
+      "Ligado está pronto para receber.",
+      "Precisa de atenção pede um passo: QR, modelo ou permissão.",
+      "Desligado não recebe mensagem.",
+    ],
+    capitulo: "whatsapp",
+  },
+  instagram: {
+    titulo: "Como ligar o Instagram",
+    texto: "O Direct entra na mesma caixa do WhatsApp. A permissão básica é a de mensagens. Ampliar só quando você pedir.",
+    passos: [
+      "Entre com a conta profissional.",
+      "Ligado mostra o Direct na caixa.",
+      "Desligado para de puxar mensagens novas.",
+    ],
+    capitulo: "whatsapp",
+  },
+  moope: {
+    titulo: "Como ligar a locadora",
+    texto: "Aqui o CRM lê a locadora: cliente, veículo e o que a operação já sabe. Não emite boleto daqui.",
+    passos: [
+      "Ligado consulta a locadora na conversa.",
+      "Precisa de atenção pede a chave ou o endereço.",
+      "Desligado o assistente não consulta a frota.",
+    ],
+    capitulo: "moope",
+  },
+  facejus: {
+    titulo: "Como ligar o escritório",
+    texto: "Aqui o CRM lê o escritório. O assistente consulta. Não inventa prazo nem peça.",
+    passos: [
+      "Ligado a consulta responde na conversa.",
+      "Precisa de atenção pede a conexão de novo.",
+      "Desligado não consulta o escritório.",
+    ],
+    capitulo: "advocacia",
+  },
+  assessor: {
+    titulo: "O que o Meu Assessor recebe",
+    texto: "O aviso sai quando chega mensagem nova, quando respondem ou quando o WhatsApp cai. Não anexa arquivo.",
+    passos: [
+      "Ligado manda o aviso para os números cadastrados.",
+      "Confira se o número de destino está certo antes de ligar.",
+      "Desligado o CRM continua; o aviso para.",
+    ],
+    capitulo: "primeiro-acesso",
+  },
+  webhooks: {
+    titulo: "O que é um webhook",
+    texto: "É um endereço seu que recebe um aviso quando algo acontece aqui. Se o endereço falha, o aviso fica em erro.",
+    passos: [
+      "Cadastre o endereço com https.",
+      "Ligado envia. Pausado guarda e não chama.",
+      "Erro é a última entrega que não chegou.",
+    ],
+    capitulo: "nao-funciona",
+  },
+  desempenho: {
+    titulo: "Como ler o desempenho",
+    texto: "Os números são desta empresa, no período que você escolher. Não comparam com outra empresa.",
+    passos: [
+      "Hoje, 7 dias ou 30 dias mudam a conta.",
+      "O cartão colorido é o resumo. O detalhe fica abaixo.",
+      "Se um número não carregar, o resto da tela continua.",
+    ],
+    capitulo: "primeiro-acesso",
+  },
+  evolucao: {
+    titulo: "O que a evolução mostra",
+    texto: "É o que a inteligência aprendeu e o que ainda falta. Não publica nada sozinha.",
+    passos: [
+      "Leia o que mudou no período.",
+      "O que pede ação tem um próximo passo escrito.",
+      "Aceitar uma sugestão é uma decisão sua.",
+    ],
+    capitulo: "agente",
+  },
+  auditoria: {
+    titulo: "Como ler a auditoria",
+    texto: "Cada linha é uma mudança que alguém fez: quando, quem e o quê. Não dá para apagar daqui.",
+    passos: [
+      "No computador é tabela. No celular cada linha vira cartão.",
+      "Filtre por ação ou por data.",
+      "Exportar baixa o que está filtrado.",
+    ],
+    capitulo: "plataforma",
+  },
+  perfil: {
+    titulo: "O que muda no perfil",
+    texto: "Nome e como o sistema te chama. A senha fica em Segurança.",
+    passos: ["Altere o que quiser.", "Salvar grava. Sair sem salvar descarta.", "O e-mail de acesso não muda nesta tela."],
+    capitulo: "primeiro-acesso",
+  },
+  seguranca: {
+    titulo: "Como proteger a conta",
+    texto: "Senha e verificação em duas etapas. Quem liga a verificação passa a provar na entrada.",
+    passos: [
+      "Troque a senha se desconfiar do acesso.",
+      "Ligar a verificação pede o aplicativo de códigos.",
+      "Desligar a sua própria verificação pede a sessão já verificada.",
+    ],
+    capitulo: "primeiro-acesso",
+  },
+  notificacoes: {
+    titulo: "O que esta tela avisa",
+    texto: "Escolha o que chega para você. Desligar aqui não apaga o aviso dentro do CRM.",
+    passos: ["Ligado envia. Desligado fica só na tela.", "Salve antes de sair.", "O aviso de WhatsApp caído tem regra própria."],
+    capitulo: "primeiro-acesso",
+  },
+  equipe: {
+    titulo: "Como chamar alguém",
+    texto: "Convite cria o acesso. O papel define o que a pessoa pode ver e mudar.",
+    passos: [
+      "Convide pelo e-mail.",
+      "Agente atende. Gerente configura a operação. Administrador manda na empresa.",
+      "Revogar tira o acesso. O histórico fica.",
+    ],
+    capitulo: "primeiro-acesso",
+  },
+  distribuicao: {
+    titulo: "Como a conversa é entregue",
+    texto: "Aqui se decide quem recebe a próxima conversa. Não muda o que já está na mão de alguém.",
+    passos: [
+      "Ligado distribui. Pausado deixa na fila.",
+      "A pessoa só recebe se estiver disponível.",
+      "Salvar vale para a próxima conversa.",
+    ],
+    capitulo: "primeiro-acesso",
+  },
+  organizacao: {
+    titulo: "O que é a organização",
+    texto: "É a empresa deste acesso: nome e o que vale para todo mundo aqui dentro.",
+    passos: ["O nome aparece para a equipe.", "Salvar vale na hora.", "Apagar a empresa não está nesta tela."],
+    capitulo: "primeiro-acesso",
+  },
+  negocio: {
+    titulo: "O perfil do negócio",
+    texto: "É o ramo e o jeito de atender. Os modelos prontos usam isto para sugerir o ponto de partida.",
+    passos: ["Escolha o ramo mais próximo.", "Salvar não apaga o que você já escreveu no assistente.", "Dá para trocar depois."],
+    capitulo: "modelos-prontos",
+  },
+  modelos: {
+    titulo: "Como usar um modelo pronto",
+    texto: "Um modelo traz o assistente, o funil e os textos de um ramo. Você revisa antes de publicar.",
+    passos: [
+      "Abra o modelo e leia o que ele faz.",
+      "Aplicar copia para a sua empresa. Não liga sozinho no WhatsApp.",
+      "Publique o assistente quando o texto estiver do seu jeito.",
+    ],
+    capitulo: "modelos-prontos",
+  },
+  meuModelo: {
+    titulo: "O que é o meu modelo",
+    texto: "É o recorte do que esta empresa já usa: funil, assistente e textos. Serve para ver o conjunto, não para apagar.",
+    passos: ["Veja o que está ativo.", "O que falta aparece com o próximo passo.", "Ajustar abre a tela daquela peça."],
+    capitulo: "modelos-prontos",
+  },
+  perfilNegocio: {
+    titulo: "Como o negócio se apresenta",
+    texto: "Nome, ramo e o que o cliente precisa saber. O assistente lê isto quando responde.",
+    passos: ["Preencha com a frase que você diria no balcão.", "Salvar passa a valer nas próximas respostas.", "Campo vazio não inventa dado."],
+    capitulo: "modelos-prontos",
+  },
+  marca: {
+    titulo: "O que a marca muda",
+    texto: "Nome, logo e cor desta instalação. O documento de dados pessoais não leva a marca de quem revende.",
+    passos: ["A cor vale nas telas.", "O logo aparece na entrada.", "Se a imagem falhar, a tela abre mesmo assim, no padrão."],
+    capitulo: "primeiro-acesso",
+  },
+  cobranca: {
+    titulo: "O que esta tela mostra",
+    texto: "O estado da conta desta instalação. Daqui não sai boleto nem PIX.",
+    passos: ["Leia o estado antes de qualquer ação.", "Quem cobra é o canal configurado, não esta tela.", "Dúvida de pagamento fica com quem instalou."],
+    capitulo: "plataforma",
+  },
+  lgpd: {
+    titulo: "O que é um pedido de dados",
+    texto: "A pessoa pede para ver ou anonimizar os dados dela. O texto legal desta tela não muda. O prazo continua o da lei.",
+    passos: [
+      "Recebido é o pedido que chegou.",
+      "Exportar entrega a cópia. Anonimizar troca o nome e tira a mídia.",
+      "Anonimizar não volta atrás.",
+    ],
+    capitulo: "plataforma",
+  },
+  tokens: {
+    titulo: "Para que serve um token",
+    texto: "É uma chave para outro sistema falar com este CRM. A chave inteira aparece uma vez. Depois fica só o rastro.",
+    passos: [
+      "Crie, copie e guarde fora daqui.",
+      "Revogar corta o acesso na hora.",
+      "Não cole a chave em endereço de site.",
+    ],
+    capitulo: "plataforma",
+  },
+  manual: {
+    titulo: "Como usar o manual",
+    texto: "Cada capítulo explica uma tela, na ordem de quem está começando. O livro no título de cada tela abre o capítulo dela.",
+    passos: ["Escolha o capítulo.", "Siga os passos na ordem.", "Volte para a tela e faça o mesmo clique."],
+    capitulo: "primeiro-acesso",
+  },
+  entrar: {
+    titulo: "Como entrar",
+    texto: "Use o e-mail e a senha desta instalação. Se a verificação estiver ligada, o próximo passo pede o código.",
+    passos: ["Digite o e-mail e a senha.", "Se esqueceu a senha, use Recuperar.", "O convite entra por outro caminho, o do e-mail que você recebeu."],
+    capitulo: "primeiro-acesso",
+  },
+  criarConta: {
+    titulo: "Como criar a conta",
+    texto: "Isto cria o seu acesso. A empresa nasce no primeiro acesso, não nesta tela.",
+    passos: ["Use um e-mail que você abre.", "A senha é a deste sistema.", "Depois entre e siga o primeiro acesso."],
+    capitulo: "primeiro-acesso",
+  },
+  convite: {
+    titulo: "Como aceitar o convite",
+    texto: "O convite já escolheu a empresa e o papel. Você só cria a senha.",
+    passos: ["Abra no mesmo e-mail que recebeu o convite.", "Crie a senha.", "Se o link expirou, peça outro. Não crie uma empresa nova."],
+    capitulo: "primeiro-acesso",
+  },
+  senha: {
+    titulo: "Como recuperar a senha",
+    texto: "O link chega no e-mail. Ele vale por um tempo e só funciona uma vez.",
+    passos: ["Peça o link.", "Abra o e-mail e escolha a senha nova.", "Volte e entre com ela."],
+    capitulo: "primeiro-acesso",
+  },
+  verificacao: {
+    titulo: "Como confirmar o código",
+    texto: "O código sai do aplicativo de verificação, não do e-mail. Sem ele, esta sessão não entra.",
+    passos: ["Abra o aplicativo.", "Digite os seis números.", "Se o celular trocou, quem administra a empresa gera outro."],
+    capitulo: "primeiro-acesso",
+  },
+  primeiroAcesso: {
+    titulo: "O que o primeiro acesso faz",
+    texto: "São os passos para a empresa começar: quem atende, o canal e o assistente. Dá para sair e voltar. O que já foi salvo fica.",
+    passos: ["Siga a ordem da tela.", "Pular deixa aquela parte para depois.", "No fim você cai na caixa ou no início."],
+    capitulo: "primeiro-acesso",
+  },
+} as const;
+
+export type IdDaAjuda = keyof typeof TELAS;
+
+export function AjudaPadrao({
+  id,
+  tom = "faixa",
+}: {
+  id: IdDaAjuda;
+  tom?: "superficie" | "faixa";
+}) {
+  const tela = TELAS[id];
+  return (
+    <AjudaDaTela
+      tom={tom}
+      testid={`ajuda-${id}`}
+      titulo={tela.titulo}
+      texto={tela.texto}
+      passos={tela.passos}
+      capitulo={tela.capitulo}
+    />
+  );
+}

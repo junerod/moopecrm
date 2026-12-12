@@ -1,3 +1,5 @@
+import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -30,13 +32,12 @@ export default async function EvolutionPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Evolução da IA</h1>
-        <p className="text-sm text-text-muted">
-          O que seu agente aprendeu no período, o que ele fez com isso, o que mudou no seu
-          resultado — e o que ainda está travando.
-        </p>
-      </header>
+      <PageHeader
+        faixa
+        ajuda={<AjudaPadrao id="evolucao" />}
+        titulo="Evolução da IA"
+        descricao="O que o assistente aprendeu no período, o que ele fez com isso, o que mudou no resultado — e o que ainda está travando."
+      />
       <EvolutionClient defaultRange={ultimosTrintaDiasUtc()} />
     </div>
   );
