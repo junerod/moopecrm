@@ -33,6 +33,35 @@ function numero(valor: number | null): string {
   return valor.toLocaleString("pt-BR");
 }
 
+function RetornoDoFacebook({ url }: { url: string }) {
+  return (
+    <div className="space-y-2 rounded-xl bg-[var(--color-bg)] p-3 text-xs" data-testid="negocio-retorno">
+      <p className="text-sm text-foreground">
+        O app do Facebook que já está neste servidor é o que abre anúncio. O produto do Instagram não abre esse login.
+        O Facebook recusou porque este endereço ainda não está na lista de redirecionamento desse app.
+      </p>
+      <p className="break-all font-mono text-[var(--color-text)]">{url}</p>
+      <ol className="list-decimal space-y-1 pl-4 text-muted-foreground">
+        <li>Abra o app do Facebook em developers.facebook.com. É o app já usado aqui, sem criar outro.</li>
+        <li>Em Login do Facebook, ative o login de OAuth do cliente e o da Web.</li>
+        <li>Cole o endereço acima em URIs de redirecionamento OAuth válidos e salve.</li>
+        <li>Volte aqui e clique em Conectar de novo.</li>
+      </ol>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-11"
+        onClick={() => {
+          void navigator.clipboard?.writeText(url);
+        }}
+      >
+        Copiar endereço
+      </Button>
+    </div>
+  );
+}
+
 function ContaCard({ conta }: { conta: ContaNoPainel }) {
   return (
     <Card className="space-y-1 p-4">
@@ -83,16 +112,12 @@ export function MesaAnuncios({ aviso, motivo }: { aviso: string | null; motivo: 
           <h2 className="text-sm font-semibold">Meta Business</h2>
           <p className="text-sm text-muted-foreground">
             Liga a conta de anúncios. Aqui entram campanha, verba dos últimos 7 dias, alcance, impressão e clique.
-            O Direct do Instagram não muda. Este botão abre o app do Facebook. O app do Instagram não serve para anúncio.
+            O Direct do Instagram não muda.
           </p>
+          {dados.retorno ? <RetornoDoFacebook url={dados.retorno} /> : null}
           <Button asChild size="sm">
             <a href="/api/v1/channels/meta-business/oauth">Conectar Meta Business</a>
           </Button>
-          {dados.retorno ? (
-            <p className="text-xs text-muted-foreground">
-              No app da Meta, ative o login do Facebook com leitura de anúncios e cadastre este retorno: {dados.retorno}
-            </p>
-          ) : null}
         </Card>
       ) : null}
 
