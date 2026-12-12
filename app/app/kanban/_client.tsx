@@ -7,7 +7,7 @@ import { EmptyPipeline } from "@/components/empty";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/types";
-import { Archive, CaretDown, CaretUp, DotsThree, Headset, Plus, Star } from "@/lib/ui/icons";
+import { Archive, CaretDown, CaretUp, Columns, DotsThree, Headset, Kanban, PencilSimple, Plus, Star } from "@/lib/ui/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,9 +66,9 @@ export function vizinhoAoMover(
  * uma instrução acionável em um beco sem saída.
  */
 const ACAO_PRIMARIA =
-  "inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-[#1677ff] px-3 text-sm font-semibold !text-white";
+  "flex min-h-[5.25rem] flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#1677ff] px-1 py-3 text-center text-[13px] font-semibold leading-tight !text-white";
 const ACAO_SECUNDARIA =
-  "inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm font-semibold text-[var(--color-text)] disabled:opacity-50";
+  "flex min-h-[5.25rem] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-1 py-3 text-center text-[13px] font-semibold leading-tight text-[var(--color-text)] disabled:opacity-50";
 
 function Selo({ children, fundo }: { children: string; fundo: string }) {
   return (
@@ -340,7 +340,7 @@ export function FunisClient({
               <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-[var(--color-surface)] text-[var(--color-text)] shadow-sm ring-1 ring-[var(--color-border)]">
               <div className="h-2" style={{ background: faixa }} aria-hidden />
               <div className="flex flex-1 flex-col gap-3 p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              <div className="flex items-start gap-2">
                 {podeGerenciar && (
                   <div className="flex shrink-0 flex-wrap gap-1">
                     <Button
@@ -450,7 +450,7 @@ export function FunisClient({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 shrink-0"
+                        className="h-11 w-11 shrink-0"
                         disabled={ocupado}
                         aria-label={`Mais ações de ${funil.name}`}
                         data-testid={`menu-${funil.id}`}
@@ -473,12 +473,13 @@ export function FunisClient({
                 )}
               </div>
 
-              <div className="mt-auto flex flex-col gap-2 sm:flex-row">
+              <div className="mt-auto grid grid-cols-3 gap-2">
                 <Link
                   href={`/app/pipelines/${funil.id}`}
                   data-testid={`abrir-${funil.id}`}
                   className={ACAO_PRIMARIA}
                 >
+                  <Kanban size={22} weight="duotone" className="!text-white" aria-hidden />
                   Abrir quadro
                 </Link>
                 {podeGerenciar ? (
@@ -487,9 +488,12 @@ export function FunisClient({
                     data-testid={`colunas-${funil.id}`}
                     className={ACAO_SECUNDARIA}
                   >
+                    <Columns size={22} weight="duotone" className="text-[#1677ff]" aria-hidden />
                     Mudar colunas
                   </Link>
-                ) : null}
+                ) : (
+                  <span aria-hidden />
+                )}
                 {podeGerenciar && !renomeandoAqui ? (
                   <button
                     type="button"
@@ -498,9 +502,12 @@ export function FunisClient({
                     onClick={() => setRenomeando({ id: funil.id, nome: funil.name })}
                     className={ACAO_SECUNDARIA}
                   >
+                    <PencilSimple size={22} weight="duotone" className="text-[#1677ff]" aria-hidden />
                     Renomear
                   </button>
-                ) : null}
+                ) : (
+                  <span aria-hidden />
+                )}
               </div>
 
               {erroDaLinha && (

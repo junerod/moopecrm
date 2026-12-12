@@ -108,6 +108,7 @@ export {
   DotsThree,
   CaretDown,
   CaretUp,
+  Columns,
   CaretDoubleLeft,
   CaretDoubleRight,
   CaretLeft,
