@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { AppIcon } from "@/components/ds/AppIcon";
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { ProximoPasso } from "@/components/ds/ProximoPasso";
 import { TestDriveDoPack } from "@/components/negocio/TestDriveDoPack";
 import { Button } from "@/components/ui/button";
 import { perguntaDeTeste } from "@/lib/business-packs/apresentacao";
 import { resolverPack } from "@/lib/business-packs/catalogo";
-import { Key, Robot, Warning } from "@/lib/ui/icons";
+import { Key, Warning } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 import { pauseAgentAction } from "../_actions";
@@ -115,32 +115,22 @@ export function LandingAssistentes({
 
   return (
     <div className="space-y-6" data-testid="landing-assistentes">
-      <div className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-        <div className="relative px-5 py-5 sm:px-6">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(ellipse 60% 90% at 0% 0%, color-mix(in oklab, var(--color-ai-fg) 14%, transparent), transparent 55%)",
-            }}
-          />
-          <div className="relative flex flex-wrap items-start justify-between gap-4">
-            <div className="flex min-w-0 items-start gap-3">
-              <AppIcon icon={Robot} tone="violet" size="lg" />
-              <div className="min-w-0">
-                <h1 className="text-2xl font-semibold tracking-tight">Assistentes</h1>
-                <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+      <div className="overflow-hidden rounded-2xl bg-[#0b1f3a] ring-1 ring-white/15">
+        <div className="px-5 py-5 sm:px-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+                <h1 className="text-xl font-semibold tracking-tight !text-white sm:text-2xl">Assistentes</h1>
+                <p className="mt-1 max-w-xl text-sm leading-relaxed !text-white/80">
                   Quem fala com o cliente: o jeito de responder, o que sabe e se
                   está ligado. O menu 1, 2, 3 do WhatsApp fica em{" "}
-                  <Link href="/app/ai/followups" className="font-medium text-foreground underline underline-offset-2">
+                  <Link href="/app/ai/followups" className="font-medium !text-white underline underline-offset-2">
                     Bots
                   </Link>
                   .
                 </p>
                 {packAtivo && packLabel ? (
                   <p
-                    className="mt-3 inline-flex rounded-full bg-[var(--color-ai-bg)] px-2.5 py-1 text-xs font-medium text-[var(--color-ai-fg)]"
+                    className="mt-3 inline-flex rounded-full bg-[#0f766e] px-2.5 py-1 text-sm font-medium !text-white"
                     data-testid="pack-locadora-banner"
                   >
                     Pack ativo: {packLabel}
@@ -149,17 +139,29 @@ export function LandingAssistentes({
                       : ""}
                   </p>
                 ) : null}
-              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <AjudaDaTela
+                tom="faixa"
+                testid="ajuda-assistentes"
+                titulo="O que é um assistente"
+                texto="Ativo responde o cliente. Inativo existe, mas não fala. Publicar liga. Desativar pausa sem apagar."
+                passos={[
+                  "Criar assistente pede o jeito de falar e o que ele sabe.",
+                  "O selo verde é quem está no ar. O âmbar está pausado.",
+                  "Configurar abre o texto, o conhecimento e a publicação.",
+                  "O menu 1, 2, 3 do WhatsApp não mora aqui: fica em Bots.",
+                ]}
+                capitulo="agente"
+              />
               {canWrite ? (
-                <Button asChild>
+                <Button asChild className="!bg-[#1677ff] !text-white">
                   <Link href="/app/ai/agents/simples" data-testid="criar-assistente">
                     + Criar assistente
                   </Link>
                 </Button>
               ) : null}
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="!bg-white !text-[#0b1f3a]">
                 <Link href="/app/modelos-prontos" data-testid="ir-modelos-prontos">
                   Modelos prontos
                 </Link>
@@ -220,7 +222,7 @@ export function LandingAssistentes({
         />
       ) : null}
 
-      <ul className="grid gap-3 md:grid-cols-2" data-testid="meus-assistentes">
+      <ul className="flex flex-col gap-3" data-testid="meus-assistentes">
         {ordenados.map((card) => {
           const papel = card.description;
           return (
@@ -241,10 +243,8 @@ export function LandingAssistentes({
                 </div>
                 <span
                   className={cn(
-                    "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
-                    card.ativo
-                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                      : "bg-muted text-muted-foreground",
+                    "inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold !text-white",
+                    card.ativo ? "!bg-[#0f766e]" : "!bg-[#b45309]",
                   )}
                   data-testid={`assistente-status-${card.id}`}
                 >

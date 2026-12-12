@@ -21,7 +21,8 @@ export default async function AiHubPage() {
       isPlatformAdmin={user.is_platform_admin}
       role={activeOrg?.role ?? null}
       title="Agente de IA"
-      subtitle="Tudo que define quem atende por você — e como acompanhar o que ele faz."
+      subtitle="Cada linha abre uma tela. O que está ligado, pausado ou parado fica na lista de assistentes e de bots."
+      apresentacao="lista"
     />
   );
 }
