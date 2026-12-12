@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { briefDeConcorrente, rascunhoAPartirDoMaterial } from "./brief";
-import { contarPorMidia, motivoDaFalha, ordenarPorResposta, postsDoCorpo } from "./leitura";
+import {
+  comentariosDoCorpo,
+  contarPorMidia,
+  cursorDaProximaPagina,
+  motivoDaFalha,
+  ordenarPorResposta,
+  postsDoCorpo,
+} from "./leitura";
 
 describe("leitura da conta", () => {
   it("ordena por comentário, e curtida desempata", () => {
@@ -12,6 +19,7 @@ describe("leitura da conta", () => {
         tipo: "IMAGE",
         quando: null,
         link: null,
+        imagem: null,
         curtidas: 100,
         comentarios: 1,
       },
@@ -21,11 +29,41 @@ describe("leitura da conta", () => {
         tipo: "IMAGE",
         quando: null,
         link: null,
+        imagem: null,
         curtidas: 2,
         comentarios: 9,
       },
     ]);
     expect(posts.map((p) => p.id)).toEqual(["b", "a"]);
+  });
+
+  it("a imagem vem do post, vídeo usa a miniatura, e a ordem da Meta fica", () => {
+    const posts = postsDoCorpo({
+      data: [
+        { id: "1", media_type: "IMAGE", media_url: "https://cdn.exemplo/a.jpg", caption: "a", like_count: 1, comments_count: 9 },
+        { id: "2", media_type: "VIDEO", thumbnail_url: "https://cdn.exemplo/b.jpg", media_url: "https://cdn.exemplo/b.mp4", caption: "b" },
+        { id: "3", media_url: "http://inseguro/x.jpg" },
+      ],
+    });
+    expect(posts.map((p) => p.id)).toEqual(["1", "2", "3"]);
+    expect(posts[0]?.imagem).toBe("https://cdn.exemplo/a.jpg");
+    expect(posts[1]?.imagem).toBe("https://cdn.exemplo/b.jpg");
+    expect(posts[2]?.imagem).toBeNull();
+  });
+
+  it("só há próxima página quando a Meta manda o cursor e o next", () => {
+    expect(cursorDaProximaPagina({})).toBeNull();
+    expect(cursorDaProximaPagina({ paging: { cursors: { after: "abc" } } })).toBeNull();
+    expect(cursorDaProximaPagina({ paging: { cursors: { after: "abc" }, next: "https://graph.instagram.com/mais" } })).toBe(
+      "abc",
+    );
+  });
+
+  it("comentário sem texto ainda entra, e sem id não", () => {
+    expect(comentariosDoCorpo({ data: [{ id: "c1", username: "ana", text: "quero" }] })).toEqual([
+      { id: "c1", autor: "ana", texto: "quero", quando: null, curtidas: 0 },
+    ]);
+    expect(comentariosDoCorpo({ data: [{ text: "sem id" }] })).toEqual([]);
   });
 
   it("corpo sem lista não inventa post", () => {

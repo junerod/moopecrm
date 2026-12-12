@@ -4,6 +4,7 @@ import {
   campanhasDoCorpo,
   contasDoCorpo,
   gastoDaConta,
+  idsTurbinadosDoCorpo,
   motivoDoNegocio,
   rotuloStatusCampanha,
   rotuloStatusConta,
@@ -49,6 +50,14 @@ describe("painel do Meta Business", () => {
       cliques: 2,
       alcance: null,
     });
+  });
+
+  it("marca o post do Instagram que o anúncio usa, e ignora anúncio sem mídia", () => {
+    expect(
+      idsTurbinadosDoCorpo({
+        data: [{ creative: { effective_instagram_media_id: "1789" } }, { creative: {} }, { name: "sem criativo" }],
+      }),
+    ).toEqual(["1789"]);
   });
 
   it("sessão vencida não vira falta de permissão", () => {

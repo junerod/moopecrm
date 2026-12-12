@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  buscarMaisPosts,
+  useComentariosDoPost,
   useCriarTrabalho,
   useDecidirTrabalho,
   usePresenca,
@@ -31,18 +33,87 @@ const ROTULO_STATUS: Record<TrabalhoGuardado["status"], string> = {
   falhou: "Não publicou",
 };
 
-function Barra({ valor, max }: { valor: number; max: number }) {
-  const pct = max > 0 ? Math.max(4, Math.round((valor / max) * 100)) : 0;
+function Respostas({ id }: { id: string }) {
+  const [aberto, setAberto] = useState(false);
+  const lista = useComentariosDoPost(id, aberto);
+  const dados = lista.data?.data;
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-border)]">
-      <div className="h-full rounded-full bg-[var(--color-ai-fg)]" style={{ width: `${pct}%` }} />
+    <div className="space-y-2">
+      <Button type="button" size="sm" variant="outline" className="h-11" onClick={() => setAberto((v) => !v)}>
+        {aberto ? "Fechar respostas" : "Ver respostas"}
+      </Button>
+      {aberto && lista.isPending ? <p className="text-xs text-muted-foreground">Lendo as respostas…</p> : null}
+      {aberto && dados?.situacao === "sem_permissao" ? (
+        <p className="text-xs text-muted-foreground">
+          Falta a autorização de comentários.{" "}
+          <a className="underline" href="/api/v1/channels/direct/oauth?ampliar=1">
+            Autorizar
+          </a>
+        </p>
+      ) : null}
+      {aberto && dados?.situacao === "pronto" && dados.comentarios.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Nenhuma resposta neste post.</p>
+      ) : null}
+      {aberto && dados?.situacao === "pronto" && dados.comentarios.length > 0 ? (
+        <ul className="space-y-2">
+          {dados.comentarios.map((c) => (
+            <li key={c.id} className="rounded-lg bg-[var(--color-bg)] px-3 py-2 text-sm">
+              <p className="text-xs font-medium">{c.autor ? `@${c.autor}` : "Alguém"}</p>
+              <p className="whitespace-pre-wrap">{c.texto || "(sem texto)"}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
 
-function Ranking({ posts }: { posts: PostDaPresenca[] }) {
-  const max = posts.reduce((m, p) => Math.max(m, p.comentarios), 0);
-  if (posts.length === 0) {
+function CartaoDePost({ post }: { post: PostDaPresenca }) {
+  const tipo = post.tipo === "VIDEO" ? "Vídeo" : post.tipo === "CAROUSEL_ALBUM" ? "Carrossel" : "Imagem";
+  return (
+    <li className="space-y-3 rounded-2xl border border-[var(--color-border)] p-3">
+      {post.imagem ? (
+        <img src={post.imagem} alt="" className="aspect-[4/5] max-h-96 w-full rounded-xl object-cover" />
+      ) : (
+        <div className="flex h-28 items-center justify-center rounded-xl bg-[var(--color-bg)] text-xs text-muted-foreground">
+          A Meta não mandou a imagem deste post.
+        </div>
+      )}
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-medium">{post.legenda.trim() || "(sem legenda)"}</p>
+        <Badge variant="outline">{tipo}</Badge>
+      </div>
+      {post.turbinado ? <Badge>Turbinado</Badge> : null}
+      <p className="text-xs text-muted-foreground">
+        {post.comentarios} comentários · {post.curtidas} curtidas · {post.conversas}{" "}
+        {post.conversas === 1 ? "conversa na caixa" : "conversas na caixa"}
+        {post.link ? (
+          <>
+            {" "}
+            ·{" "}
+            <a href={post.link} className="underline" target="_blank" rel="noreferrer">
+              abrir o post
+            </a>
+          </>
+        ) : null}
+      </p>
+      <p className="text-xs text-muted-foreground">A Meta não lista quem curtiu. Só a quantidade.</p>
+      <Respostas id={post.id} />
+    </li>
+  );
+}
+
+function Ranking({ posts, proximo }: { posts: PostDaPresenca[]; proximo: string | null }) {
+  const [extras, setExtras] = useState<PostDaPresenca[]>([]);
+  const [cursor, setCursor] = useState<string | null>(proximo);
+  const [carregando, setCarregando] = useState(false);
+  const chave = posts.map((p) => p.id).join(",");
+  useEffect(() => {
+    setExtras([]);
+    setCursor(proximo);
+  }, [chave, proximo]);
+  const visiveis = [...posts, ...extras.filter((p) => !posts.some((base) => base.id === p.id))];
+  if (visiveis.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-testid="presenca-vazia">
         A conta conectou e não há post recente para ler. Quando publicar, a lista aparece aqui.
@@ -50,32 +121,37 @@ function Ranking({ posts }: { posts: PostDaPresenca[] }) {
     );
   }
   return (
-    <ol className="space-y-3" data-testid="presenca-ranking">
-      {posts.map((p, i) => (
-        <li key={p.id} className="space-y-1.5 rounded-lg border border-[var(--color-border)] p-3">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm font-medium">
-              {i + 1}. {p.legenda.trim() || "(sem legenda)"}
-            </p>
-            <Badge variant="outline">{p.tipo === "VIDEO" ? "Vídeo" : p.tipo === "CAROUSEL_ALBUM" ? "Carrossel" : "Imagem"}</Badge>
-          </div>
-          <Barra valor={p.comentarios} max={max} />
-          <p className="text-xs text-muted-foreground">
-            {p.comentarios} comentários · {p.curtidas} curtidas · {p.conversas}{" "}
-            {p.conversas === 1 ? "conversa na caixa" : "conversas na caixa"}
-            {p.link ? (
-              <>
-                {" "}
-                ·{" "}
-                <a href={p.link} className="underline" target="_blank" rel="noreferrer">
-                  abrir o post
-                </a>
-              </>
-            ) : null}
-          </p>
-        </li>
-      ))}
-    </ol>
+    <div className="space-y-3">
+      <ol className="space-y-3" data-testid="presenca-ranking">
+        {visiveis.map((p) => (
+          <CartaoDePost key={p.id} post={p} />
+        ))}
+      </ol>
+      {cursor ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full"
+          disabled={carregando}
+          onClick={async () => {
+            setCarregando(true);
+            try {
+              const pagina = await buscarMaisPosts(cursor);
+              if (pagina.data.situacao !== "pronto") {
+                setCursor(null);
+                return;
+              }
+              setExtras((atual) => [...atual, ...pagina.data.posts]);
+              setCursor(pagina.data.proximo);
+            } finally {
+              setCarregando(false);
+            }
+          }}
+        >
+          {carregando ? "Carregando…" : "Carregar mais"}
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -175,7 +251,7 @@ export function PresencaClient() {
         </Card>
       ) : null}
 
-      <div className="flex gap-2" role="tablist">
+      <div className="grid grid-cols-3 gap-2" role="tablist">
         {abas.map((item) => (
           <button
             key={item.id}
@@ -184,7 +260,7 @@ export function PresencaClient() {
             aria-selected={aba === item.id}
             data-testid={`presenca-aba-${item.id}`}
             onClick={() => setAba(item.id)}
-            className={`rounded-full px-4 py-2 text-sm font-medium ${
+            className={`w-full rounded-full px-2 py-2 text-sm font-medium ${
               aba === item.id
                 ? "bg-[var(--color-text)] text-[var(--color-bg)]"
                 : "border border-[var(--color-border)] text-[var(--color-text-muted)]"
@@ -203,7 +279,7 @@ export function PresencaClient() {
             <h2 className="text-sm font-semibold">
               {dados?.nome ? `@${dados.nome.replace(/^@/, "")}` : "Posts da conta"}
             </h2>
-            <p className="text-xs text-muted-foreground">Ordenados por comentário. Curtida desempata.</p>
+            <p className="text-xs text-muted-foreground">Os mais recentes primeiro. Carregue mais para ver os anteriores.</p>
           </div>
         </div>
         {presenca.isPending ? <p className="text-sm text-muted-foreground">Lendo a conta…</p> : null}
@@ -245,7 +321,7 @@ export function PresencaClient() {
             Não deu para ler a conta agora. {dados.detalhe ?? "Tente de novo em alguns minutos."}
           </p>
         ) : null}
-        {dados?.situacao === "pronto" ? <Ranking posts={dados.posts} /> : null}
+        {dados?.situacao === "pronto" ? <Ranking posts={dados.posts} proximo={dados.proximo} /> : null}
         <Link href="/app/inbox" className="text-xs underline text-muted-foreground">
           Abrir a caixa
         </Link>

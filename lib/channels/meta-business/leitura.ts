@@ -123,6 +123,53 @@ export function motivoDoNegocio(status: number, message: string, code?: number):
   return "rede";
 }
 
+export function idsTurbinadosDoCorpo(body: unknown): string[] {
+  const data = obj(body)?.data;
+  if (!Array.isArray(data)) return [];
+  const ids: string[] = [];
+  for (const item of data) {
+    const id = str(obj(obj(item)?.creative)?.effective_instagram_media_id);
+    if (id) ids.push(id);
+  }
+  return ids;
+}
+
+export async function listarMidiasTurbinadas(input: {
+  token: string;
+  graphVersion: string;
+  fetchImpl?: typeof fetch;
+}): Promise<string[]> {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const base = `https://graph.facebook.com/${input.graphVersion}`;
+  let contas: Response;
+  try {
+    contas = await fetchImpl(`${base}/me/adaccounts?fields=id&limit=2`, {
+      headers: { Authorization: `Bearer ${input.token}` },
+      signal: AbortSignal.timeout(4000),
+    });
+  } catch {
+    return [];
+  }
+  const corpo: unknown = await contas.json().catch(() => ({}));
+  if (!contas.ok) return [];
+  const ids: string[] = [];
+  for (const conta of contasDoCorpo(corpo).slice(0, 2)) {
+    let anuncios: Response;
+    try {
+      anuncios = await fetchImpl(
+        `${base}/${encodeURIComponent(conta.id)}/ads?fields=${encodeURIComponent("creative{effective_instagram_media_id}")}&limit=40`,
+        { headers: { Authorization: `Bearer ${input.token}` }, signal: AbortSignal.timeout(4000) },
+      );
+    } catch {
+      continue;
+    }
+    const lista: unknown = await anuncios.json().catch(() => ({}));
+    if (!anuncios.ok) continue;
+    ids.push(...idsTurbinadosDoCorpo(lista));
+  }
+  return ids;
+}
+
 export async function lerPainelDeAnuncios(input: {
   token: string;
   graphVersion: string;

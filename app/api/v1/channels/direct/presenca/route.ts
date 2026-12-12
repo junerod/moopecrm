@@ -9,7 +9,10 @@ import type { NextRequest, NextResponse } from "next/server";
 
 import { ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
-import { contarPorMidia, lerPostsDaConta } from "@/lib/channels/direct";
+import { contarPorMidia, cursorSeguro, lerPostsDaConta } from "@/lib/channels/direct";
+import { configuracaoDoAppMeta } from "@/lib/channels/instagram/oauth";
+import { lerConexaoNegocio } from "@/lib/channels/meta-business/conexao";
+import { listarMidiasTurbinadas } from "@/lib/channels/meta-business/leitura";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -21,10 +24,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!authz.ok) return authz.response;
 
   const admin = createAdminClient();
-  const lidos = await lerPostsDaConta(admin, authz.org.orgId);
+  const lidos = await lerPostsDaConta(admin, authz.org.orgId, fetch, {
+    cursor: cursorSeguro(req.nextUrl.searchParams.get("depois")),
+  });
   if (!lidos.ok) {
     return ok(
-      { situacao: lidos.motivo, detalhe: lidos.detalhe ?? null, nome: null, posts: [] },
+      { situacao: lidos.motivo, detalhe: lidos.detalhe ?? null, nome: null, posts: [], proximo: null },
       { requestId },
     );
   }
@@ -37,13 +42,31 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     .order("sent_at", { ascending: false })
     .limit(500);
   const porPost = contarPorMidia(data ?? []);
+  let turbinados: string[] = [];
+  try {
+    const conexao = await lerConexaoNegocio(admin, authz.org.orgId);
+    if (conexao) {
+      turbinados = await listarMidiasTurbinadas({
+        token: conexao.token,
+        graphVersion: configuracaoDoAppMeta()?.graphVersion ?? "v22.0",
+      });
+    }
+  } catch {
+    turbinados = [];
+  }
+  const marcados = new Set(turbinados);
 
   return ok(
     {
       situacao: "pronto",
       detalhe: null,
       nome: lidos.nome,
-      posts: lidos.posts.map((p) => ({ ...p, conversas: porPost[p.id] ?? 0 })),
+      proximo: lidos.proximo,
+      posts: lidos.posts.map((p) => ({
+        ...p,
+        conversas: porPost[p.id] ?? 0,
+        turbinado: marcados.has(p.id),
+      })),
     },
     { requestId },
   );

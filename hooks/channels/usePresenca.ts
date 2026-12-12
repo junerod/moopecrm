@@ -10,9 +10,19 @@ export interface PostDaPresenca {
   tipo: string;
   quando: string | null;
   link: string | null;
+  imagem: string | null;
   curtidas: number;
   comentarios: number;
   conversas: number;
+  turbinado: boolean;
+}
+
+export interface ComentarioDaPresenca {
+  id: string;
+  autor: string | null;
+  texto: string;
+  quando: string | null;
+  curtidas: number;
 }
 
 export interface PresencaLida {
@@ -20,6 +30,7 @@ export interface PresencaLida {
     situacao: "pronto" | "sem_conta" | "sem_permissao" | "token_expirado" | "rede";
     detalhe: string | null;
     nome: string | null;
+    proximo: string | null;
     posts: PostDaPresenca[];
   };
 }
@@ -33,10 +44,34 @@ export interface TrabalhoGuardado {
   created_at: string;
 }
 
+export function buscarMaisPosts(cursor: string) {
+  return apiClient.get<PresencaLida>(
+    `/api/v1/channels/direct/presenca?depois=${encodeURIComponent(cursor)}`,
+    { timeoutMs: 20_000 },
+  );
+}
+
 export function usePresenca() {
   return useQuery({
     queryKey: ["presenca-instagram"],
     queryFn: () => apiClient.get<PresencaLida>("/api/v1/channels/direct/presenca", { timeoutMs: 20_000 }),
+  });
+}
+
+export function useComentariosDoPost(midia: string, aberto: boolean) {
+  return useQuery({
+    queryKey: ["ig-comentarios", midia],
+    enabled: aberto,
+    queryFn: () =>
+      apiClient.get<{
+        data: {
+          situacao: string;
+          detalhe: string | null;
+          comentarios: ComentarioDaPresenca[];
+        };
+      }>(`/api/v1/channels/direct/presenca/comentarios?midia=${encodeURIComponent(midia)}`, {
+        timeoutMs: 20_000,
+      }),
   });
 }
 

@@ -16,9 +16,20 @@ export interface PostLido {
   tipo: string;
   quando: string | null;
   link: string | null;
+  imagem: string | null;
   curtidas: number;
   comentarios: number;
 }
+
+export interface ComentarioLido {
+  id: string;
+  autor: string | null;
+  texto: string;
+  quando: string | null;
+  curtidas: number;
+}
+
+const POR_PAGINA = 6;
 
 function obj(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
@@ -38,6 +49,20 @@ export function ordenarPorResposta(posts: PostLido[]): PostLido[] {
   );
 }
 
+function urlHttps(v: unknown): string | null {
+  const s = str(v);
+  if (!s?.startsWith("https://")) return null;
+  return s;
+}
+
+function imagemDoPost(row: Record<string, unknown>): string | null {
+  const tipo = str(row.media_type);
+  const thumb = urlHttps(row.thumbnail_url);
+  const media = urlHttps(row.media_url);
+  if (tipo === "VIDEO") return thumb ?? media;
+  return media ?? thumb;
+}
+
 export function postsDoCorpo(body: unknown): PostLido[] {
   const data = obj(body)?.data;
   if (!Array.isArray(data)) return [];
@@ -51,12 +76,45 @@ export function postsDoCorpo(body: unknown): PostLido[] {
       legenda: str(row.caption) ?? "",
       tipo: str(row.media_type) ?? "IMAGE",
       quando: str(row.timestamp),
-      link: str(row.permalink),
+      link: urlHttps(row.permalink),
+      imagem: imagemDoPost(row),
       curtidas: num(row.like_count),
       comentarios: num(row.comments_count),
     });
   }
-  return ordenarPorResposta(posts);
+  return posts;
+}
+
+export function cursorDaProximaPagina(body: unknown): string | null {
+  const paging = obj(obj(body)?.paging);
+  const after = str(obj(paging?.cursors)?.after);
+  if (!after || !str(paging?.next)) return null;
+  return after;
+}
+
+export function cursorSeguro(valor: string | null | undefined): string | undefined {
+  if (!valor) return undefined;
+  if (valor.length > 400 || !/^[A-Za-z0-9_\-=]+$/.test(valor)) return undefined;
+  return valor;
+}
+
+export function comentariosDoCorpo(body: unknown): ComentarioLido[] {
+  const data = obj(body)?.data;
+  if (!Array.isArray(data)) return [];
+  const lista: ComentarioLido[] = [];
+  for (const item of data) {
+    const row = obj(item);
+    const id = str(row?.id);
+    if (!row || !id) continue;
+    lista.push({
+      id,
+      autor: str(row.username),
+      texto: str(row.text) ?? "",
+      quando: str(row.timestamp),
+      curtidas: num(row.like_count),
+    });
+  }
+  return lista;
 }
 
 export function contarPorMidia(linhas: unknown[]): Record<string, number> {
@@ -91,8 +149,9 @@ export async function lerPostsDaConta(
   admin: SupabaseClient,
   organizationId: string,
   fetchImpl: typeof fetch = fetch,
+  opcoes: { cursor?: string } = {},
 ): Promise<
-  | { ok: true; nome: string | null; posts: PostLido[] }
+  | { ok: true; nome: string | null; posts: PostLido[]; proximo: string | null }
   | { ok: false; motivo: "sem_conta" | MotivoDaLeitura; detalhe?: string }
 > {
   const estado = await estadoDoDirect(admin, organizationId, "http://local");
@@ -106,7 +165,7 @@ export async function lerPostsDaConta(
   let token = creds.token;
   let lido: { res: Response; body: unknown };
   try {
-    lido = await pedirMidia(fetchImpl, creds.graphVersion, token);
+    lido = await pedirMidia(fetchImpl, creds.graphVersion, token, opcoes.cursor);
   } catch {
     return { ok: false, motivo: "rede" };
   }
@@ -123,7 +182,7 @@ export async function lerPostsDaConta(
         if (gravou) {
           token = renovado.token;
           try {
-            lido = await pedirMidia(fetchImpl, creds.graphVersion, token);
+            lido = await pedirMidia(fetchImpl, creds.graphVersion, token, opcoes.cursor);
           } catch {
             return { ok: false, motivo: "rede" };
           }
@@ -136,7 +195,46 @@ export async function lerPostsDaConta(
     if (falha.motivo === "token_expirado") return { ok: false, motivo: "token_expirado" };
     return { ok: false, motivo: falha.motivo, detalhe: falha.message };
   }
-  return { ok: true, nome: estado.displayName, posts: postsDoCorpo(lido.body) };
+  return {
+    ok: true,
+    nome: estado.displayName,
+    posts: postsDoCorpo(lido.body),
+    proximo: cursorDaProximaPagina(lido.body),
+  };
+}
+
+export async function lerComentariosDaMidia(
+  admin: SupabaseClient,
+  organizationId: string,
+  mediaId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<
+  | { ok: true; comentarios: ComentarioLido[] }
+  | { ok: false; motivo: "sem_conta" | "midia_invalida" | MotivoDaLeitura; detalhe?: string }
+> {
+  if (!/^[0-9]{5,40}$/.test(mediaId)) return { ok: false, motivo: "midia_invalida" };
+  const estado = await estadoDoDirect(admin, organizationId, "http://local");
+  if (!estado.connected || !estado.accountId) return { ok: false, motivo: "sem_conta" };
+  const creds = await resolveDirectCreds(admin, {
+    organizationId,
+    accountId: estado.accountId,
+  });
+  if (!creds) return { ok: false, motivo: "sem_conta" };
+  const fields = "id,text,username,timestamp,like_count";
+  const url = `https://graph.instagram.com/${creds.graphVersion}/${mediaId}/comments?fields=${fields}&limit=20`;
+  let res: Response;
+  try {
+    res = await fetchImpl(url, { headers: { Authorization: `Bearer ${creds.token}` } });
+  } catch {
+    return { ok: false, motivo: "rede" };
+  }
+  const body: unknown = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const falha = falhaDoCorpo(res.status, body);
+    if (falha.motivo === "token_expirado") return { ok: false, motivo: "token_expirado" };
+    return { ok: false, motivo: falha.motivo, detalhe: falha.message };
+  }
+  return { ok: true, comentarios: comentariosDoCorpo(body) };
 }
 
 function falhaDoCorpo(status: number, body: unknown): { motivo: MotivoDaLeitura; message: string } {
@@ -150,9 +248,11 @@ async function pedirMidia(
   fetchImpl: typeof fetch,
   graphVersion: string,
   token: string,
+  cursor?: string,
 ): Promise<{ res: Response; body: unknown }> {
-  const fields = "id,caption,media_type,timestamp,permalink,like_count,comments_count";
-  const url = `https://graph.instagram.com/${graphVersion}/me/media?fields=${fields}&limit=25`;
+  const fields = "id,caption,media_type,media_url,thumbnail_url,timestamp,permalink,like_count,comments_count";
+  const depois = cursor ? `&after=${encodeURIComponent(cursor)}` : "";
+  const url = `https://graph.instagram.com/${graphVersion}/me/media?fields=${fields}&limit=${POR_PAGINA}${depois}`;
   const res = await fetchImpl(url, { headers: { Authorization: `Bearer ${token}` } });
   const body: unknown = await res.json().catch(() => ({}));
   return { res, body };

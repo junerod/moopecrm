@@ -19,7 +19,7 @@ export default async function InstagramPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto bg-[var(--color-bg)] p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto bg-[var(--color-bg)] p-4 md:gap-6 md:p-6">
       <PageHeader
         icon={<AppIcon icon={InstagramLogo} tone="violet" size="lg" />}
         titulo="Instagram"
