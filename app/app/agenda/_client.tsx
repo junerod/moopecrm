@@ -237,21 +237,24 @@ export function AgendaClient({
         icon={<AppIcon icon={CalendarBlank} tone="amber" size="lg" />}
         titulo="Agenda"
         descricao="O que está marcado, com quem, e quem atende — seu e da equipe."
-        acoes={
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        ajuda={
           <AjudaDaTela
             testid="ajuda-agenda"
             titulo="Como usar a agenda"
-            texto="O mês, a semana e o dia continuam no calendário. A lista acima diz quando, com quem, o que foi marcado e o estado. No celular cada compromisso vira um cartão."
+            texto="O mês, a semana e o dia continuam no calendário. A lista diz quando, com quem, o que foi marcado e o estado."
             passos={[
               "Hoje volta para a data de agora.",
-              "Novo agendamento pede um tipo cadastrado. Sem tipo, o botão explica o que falta.",
-              "Remarcar e cancelar ficam na linha do compromisso. Cancelar pede o motivo.",
+              "Novo agendamento pede um tipo cadastrado.",
+              "Remarcar e cancelar ficam na linha do compromisso.",
               "Marcados pelo CRM mostra só o que a secretaria marcou.",
             ]}
             capitulo="primeiro-acesso"
           />
-          <Button variant="outline" size="sm" onClick={() => setAncora(new Date())}>
+        }
+        acoes={
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className="h-11 rounded-xl" onClick={() => setAncora(new Date())}>
+            <CalendarBlank size={16} aria-hidden />
             Hoje
           </Button>
           {/*
@@ -296,7 +299,10 @@ export function AgendaClient({
         <Button
           type="button"
           variant={soSecretaria ? "default" : "outline"}
-          className="min-h-11"
+            className={cn(
+              "h-11 rounded-xl",
+              soSecretaria ? "" : "!bg-[var(--color-surface)] !text-[var(--color-text)]",
+            )}
           data-testid="filtro-marcados-pelo-crm"
           onClick={() => setSoSecretaria((v) => !v)}
         >
@@ -366,8 +372,8 @@ export function AgendaClient({
                   "rounded-sm px-2.5 py-1 text-xs transition-colors duration-fast ease-out",
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                   visao === v.id
-                    ? "bg-accent font-semibold text-accent-fg"
-                    : "text-text-muted hover:bg-surface-elevated hover:text-text",
+                    ? "!bg-[#1677ff] font-semibold !text-white"
+                    : "text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]",
                 )}
               >
                 {v.rotulo}
@@ -409,8 +415,8 @@ export function AgendaClient({
                     className={cn(
                       "rounded-full border px-3 py-1 text-xs transition-colors duration-fast",
                       t.id === tipo?.id
-                        ? "border-transparent bg-accent text-accent-foreground"
-                        : "border-border text-text-muted hover:border-border-strong hover:text-text",
+                        ? "border-transparent !bg-[#1677ff] !text-white"
+                        : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]",
                     )}
                   >
                     {t.nome}

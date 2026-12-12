@@ -129,8 +129,8 @@ export function HistoricoDaAgenda({
                 "flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs transition-colors duration-fast ease-out",
                 "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                 aba === a.id
-                  ? "bg-accent font-semibold text-accent-fg"
-                  : "text-text-muted hover:bg-surface-elevated hover:text-text",
+                  ? "!bg-[#1677ff] font-semibold !text-white"
+                  : "text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]",
               )}
             >
               <span>{a.rotulo}</span>
@@ -141,7 +141,7 @@ export function HistoricoDaAgenda({
                 data-testid={`contador-${a.id}`}
                 className={cn(
                   "rounded-full px-1.5 text-[10px] tabular-nums",
-                  aba === a.id ? "bg-accent-fg/20" : "bg-surface-elevated text-text-subtle",
+                  aba === a.id ? "bg-white/25 !text-white" : "bg-[var(--color-surface-elevated)] text-[var(--color-text-muted)]",
                 )}
               >
                 {n}

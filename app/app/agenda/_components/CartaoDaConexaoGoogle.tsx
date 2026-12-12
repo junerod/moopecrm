@@ -45,42 +45,38 @@ export function CartaoDaConexaoGoogle({
         data-testid="google-nao-configurado"
         className="rounded-lg border border-border bg-surface-elevated/50 p-3"
       >
-        <p className="text-sm font-medium text-text">Sincronizar com o Google ainda não está disponível</p>
-        <p className="mt-1 text-xs leading-4 text-text-muted">
-          Esta instalação não tem as credenciais do Google cadastradas — não é nada que você
-          tenha feito. Quem instalou o sistema precisa configurar
-          {falta.length > 0 ? (
-            <>
-              {" "}
-              <span data-testid="o-que-falta" className="font-mono text-[11px]">
-                {falta.join(" e ")}
-              </span>
-            </>
-          ) : (
-            " as credenciais"
-          )}
+        <p className="text-sm font-semibold text-[var(--color-text)]">A agenda do Google ainda não está ligada nesta instalação</p>
+        <p className="mt-1 text-sm leading-5 text-[var(--color-text-muted)]">
+          A agenda daqui funciona. O que falta é a chave do Google, e isso é de quem instalou o sistema — não seu.
         </p>
-        {enderecoDeRetorno ? (
-          <p className="mt-2 text-xs leading-4 text-text-muted">
-            {/* ⚠️ ESTE BLOCO EXISTE PORQUE A AUSÊNCIA DELE JÁ CUSTOU UMA SESSÃO.
-                O Google compara o endereço de retorno BYTE A BYTE, e recusa com
-                `redirect_uri_mismatch` — um erro que aponta para o Google e não
-                para a divergência. Quem cria a credencial no console registra o
-                endereço do app (`http://.../`) e não o da ROTA, porque nada no
-                produto dizia qual é. Agora diz, e dá para copiar. */}
-            E, no console do Google, registrar este endereço de retorno —{" "}
-            <span className="font-medium">exatamente assim</span>:{" "}
-            <code
-              data-testid="endereco-de-retorno"
-              className="select-all break-all font-mono text-[11px] text-text"
-            >
-              {enderecoDeRetorno}
-            </code>
+        <details className="mt-2 text-sm text-[var(--color-text-muted)]">
+          <summary className="cursor-pointer font-medium text-[var(--color-text)]">O que quem instalou precisa cadastrar</summary>
+          <p className="mt-2 leading-5">
+            As credenciais
+            {falta.length > 0 ? (
+              <>
+                {" "}
+                <span data-testid="o-que-falta" className="font-mono text-xs text-[var(--color-text)]">
+                  {falta.join(" e ")}
+                </span>
+              </>
+            ) : (
+              " do Google"
+            )}
+            .
           </p>
-        ) : null}
-        <p className="mt-2 text-xs leading-4 text-text-muted">
-          Até lá a agenda funciona normalmente, só não troca compromissos com o Google.
-        </p>
+          {enderecoDeRetorno ? (
+            <p className="mt-2 leading-5">
+              No console do Google, o endereço de retorno tem de ser exatamente este:
+              <code
+                data-testid="endereco-de-retorno"
+                className="mt-1 block select-all break-all font-mono text-xs text-[var(--color-text)]"
+              >
+                {enderecoDeRetorno}
+              </code>
+            </p>
+          ) : null}
+        </details>
       </div>
     );
   }

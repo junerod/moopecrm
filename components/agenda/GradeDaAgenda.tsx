@@ -273,7 +273,7 @@ function ColunaDeDia({
         <span
           className={cn(
             "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
-            ehHoje ? "bg-accent text-accent-fg font-semibold" : "text-text",
+            ehHoje ? "!bg-[#1677ff] font-semibold !text-white" : "text-[var(--color-text)]",
           )}
         >
           {format(dia, "d")}
@@ -356,7 +356,7 @@ function VisaoDeMes({
                   className={cn(
                     "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
                     isSameDay(d, agora)
-                      ? "bg-accent font-semibold text-accent-fg"
+                      ? "!bg-[#1677ff] font-semibold !text-white"
                       : doMes
                         ? "text-text"
                         : "text-text-subtle",

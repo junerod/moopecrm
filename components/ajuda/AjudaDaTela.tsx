@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { LinkDoManual } from "@/components/manual/LinkDoManual";
 import {
@@ -10,12 +11,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Question } from "@/lib/ui/icons";
+import { BookOpen, Question } from "@/lib/ui/icons";
 
 /**
- * O (?) da tela. O texto fica no diálogo, com Fechar, para quem nunca viu um CRM.
- * `faixa` senta numa faixa de cor fixa (marinho + letra branca): o botão é branco
- * com letra marinho, nos dois temas. `superficie` segue o fundo da página.
+ * Os dois ícones ao lado do título, no tamanho do "Condutores":
+ * ? abre a ajuda rápida (passos curtos, popup colorido).
+ * O livro abre o manual completo daquela tela.
+ * `faixa` senta em fundo marinho: disco branco, ícone marinho.
  */
 export function AjudaDaTela({
   titulo,
@@ -34,31 +36,46 @@ export function AjudaDaTela({
 }) {
   const [aberto, setAberto] = useState(false);
   const noFaixa = tom === "faixa";
+  const disco = noFaixa
+    ? "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white !text-[#0b1f3a] shadow-sm"
+    : "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)]";
 
   return (
-    <>
+    <span className="inline-flex items-center gap-1 align-middle">
       <button
         type="button"
         onClick={() => setAberto(true)}
         aria-label={`Ajuda: ${titulo}`}
         data-testid={testid}
-        className={
-          noFaixa
-            ? "inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold !text-[#0b1f3a]"
-            : "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-text)]"
-        }
+        className={disco}
       >
-        <Question size={18} weight="bold" aria-hidden />
-        Ajuda
+        <Question size={16} weight="bold" aria-hidden />
       </button>
+      {capitulo ? (
+        <LinkDoManual
+          capitulo={capitulo}
+          className={disco}
+          testid={`${testid}-manual`}
+        >
+          <BookOpen size={16} weight="bold" aria-hidden />
+          <span className="sr-only">Manual completo: {titulo}</span>
+        </LinkDoManual>
+      ) : (
+        <Link href="/app/manual" className={disco} data-testid={`${testid}-manual`}>
+          <BookOpen size={16} weight="bold" aria-hidden />
+          <span className="sr-only">Manual completo: {titulo}</span>
+        </Link>
+      )}
       <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto bg-[var(--color-surface)] text-[var(--color-text)]">
-          <DialogHeader>
-            <DialogTitle className="text-lg text-[var(--color-text)]">{titulo}</DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed text-[var(--color-text-muted)]">
-              {texto}
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <div className="-mx-6 -mt-6 rounded-t-lg bg-[#1677ff] px-6 py-4">
+            <DialogHeader>
+              <DialogTitle className="text-lg !text-white">{titulo}</DialogTitle>
+              <DialogDescription className="text-sm leading-relaxed !text-white/90">
+                {texto}
+              </DialogDescription>
+            </DialogHeader>
+          </div>
           <ol className="space-y-3">
             {passos.map((passo, i) => (
               <li key={passo} className="flex gap-3 text-sm leading-6 text-[var(--color-text)]">
@@ -84,6 +101,6 @@ export function AjudaDaTela({
           ) : null}
         </DialogContent>
       </Dialog>
-    </>
+    </span>
   );
 }

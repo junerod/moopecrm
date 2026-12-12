@@ -66,16 +66,19 @@ export function vizinhoAoMover(
  * uma instrução acionável em um beco sem saída.
  */
 const ACAO_PRIMARIA =
-  "flex min-h-[5.25rem] flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#1677ff] px-1 py-3 text-center text-[13px] font-semibold leading-tight !text-white";
-const ACAO_SECUNDARIA =
-  "flex min-h-[5.25rem] flex-col items-center justify-center gap-1.5 rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-1 py-3 text-center text-[13px] font-semibold leading-tight text-[var(--color-text)] disabled:opacity-50";
+  "flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#1677ff] px-1 py-2 text-center text-[13px] font-semibold leading-tight !text-white";
+const ACAO_COLUNAS =
+  "flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#0f766e] px-1 py-2 text-center text-[13px] font-semibold leading-tight !text-white";
+const ACAO_RENOMEAR =
+  "flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl bg-[#5b21b6] px-1 py-2 text-center text-[13px] font-semibold leading-tight !text-white disabled:opacity-50";
 
-function Selo({ children, fundo }: { children: string; fundo: string }) {
+function Selo({ children, tom }: { children: string; tom: "ambar" | "teal" }) {
+  const classe =
+    tom === "ambar"
+      ? "bg-[#fef3c7] !text-[#92400e]"
+      : "bg-[#ccfbf1] !text-[#115e59]";
   return (
-    <span
-      className="inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold !text-white"
-      style={{ background: fundo }}
-    >
+    <span className={`inline-flex min-h-6 items-center rounded-full px-2 text-xs font-semibold ${classe}`}>
       {children}
     </span>
   );
@@ -284,8 +287,8 @@ export function FunisClient({
                   <Headset size={16} className="mr-2" aria-hidden /> Criar funil de Suporte
                 </Button>
               ) : null}
-              <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil" className="w-full sm:w-auto">
-                <Plus size={16} className="mr-2" aria-hidden /> Novo funil
+              <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil" className="h-11 w-auto self-start rounded-xl px-4">
+                <Plus size={16} aria-hidden /> Novo funil
               </Button>
             </>
           ) : null}
@@ -426,20 +429,14 @@ export function FunisClient({
                           </span>
                         </span>
                         <span className="flex flex-wrap items-center gap-2">
-                          {funil.is_default && (
-                            <Selo fundo="#b45309">Padrão</Selo>
-                          )}
+                          {funil.is_default && <Selo tom="ambar">Padrão</Selo>}
                           {funis.length > 1 && efetivoDeNovos === funil.id && (
-                            <Selo fundo="#0f766e">Novos contatos</Selo>
+                            <Selo tom="teal">Novos contatos</Selo>
                           )}
                         </span>
                         {funil.description ? (
                           <span className="text-sm text-[var(--color-text-muted)]">{funil.description}</span>
-                        ) : (
-                          <span className="text-sm text-[var(--color-text-muted)]">
-                            Quadro deste processo.
-                          </span>
-                        )}
+                        ) : null}
                     </div>
                   )}
                 </div>
@@ -486,9 +483,9 @@ export function FunisClient({
                   <Link
                     href={`/app/settings/tenant/pipelines#etapas-${funil.id}`}
                     data-testid={`colunas-${funil.id}`}
-                    className={ACAO_SECUNDARIA}
+                    className={ACAO_COLUNAS}
                   >
-                    <Columns size={22} weight="duotone" className="text-[#1677ff]" aria-hidden />
+                    <Columns size={22} weight="duotone" className="!text-white" aria-hidden />
                     Mudar colunas
                   </Link>
                 ) : (
@@ -500,9 +497,9 @@ export function FunisClient({
                     data-testid={`renomear-${funil.id}`}
                     disabled={ocupado}
                     onClick={() => setRenomeando({ id: funil.id, nome: funil.name })}
-                    className={ACAO_SECUNDARIA}
+                    className={ACAO_RENOMEAR}
                   >
-                    <PencilSimple size={22} weight="duotone" className="text-[#1677ff]" aria-hidden />
+                    <PencilSimple size={22} weight="duotone" className="!text-white" aria-hidden />
                     Renomear
                   </button>
                 ) : (

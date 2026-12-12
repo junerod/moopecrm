@@ -56,8 +56,8 @@ describe("Funis — novos leads entram em", () => {
     const padrao = screen.getByRole("button", { name: "Locatários é o funil padrão" });
     expect(padrao).toHaveAttribute("aria-pressed", "true");
     expect(padrao.querySelector("svg")?.getAttribute("class")).toContain("text-[#eab308]");
-    expect(screen.getByText("Padrão").className).toContain("text-sm");
-    expect(screen.getAllByText("Novos contatos")[0]?.className).toContain("text-sm");
+    expect(screen.getByText("Padrão").className).toContain("text-xs");
+    expect(screen.getAllByText("Novos contatos")[0]?.className).toContain("text-xs");
     mutateEditar.mockClear();
     fireEvent.click(estrela);
     expect(mutateEditar).toHaveBeenCalledWith(

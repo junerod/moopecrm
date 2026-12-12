@@ -278,8 +278,8 @@ export function PainelDeMarcacao({
                   "flex h-9 items-center justify-center rounded-sm text-sm tabular-nums transition-colors duration-fast ease-out",
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                   !isSameMonth(d, mes) && "text-text-subtle/50",
-                  disponivel && !escolhido && "bg-accent-soft text-text hover:bg-accent hover:text-accent-fg",
-                  escolhido && "bg-accent font-semibold text-accent-fg",
+                  disponivel && !escolhido && "bg-[#dbeafe] !text-[#0b1f3a] hover:!bg-[#1677ff] hover:!text-white",
+                  escolhido && "!bg-[#1677ff] font-semibold !text-white",
                   !disponivel && "cursor-default text-text-subtle/60",
                   isSameDay(d, agora) && !escolhido && "ring-1 ring-inset ring-border-strong",
                 )}
@@ -378,7 +378,7 @@ export function PainelDeMarcacao({
                   "h-11 shrink-0 rounded-sm border text-sm tabular-nums transition-colors duration-fast ease-out",
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                   horario?.instante === h.instante
-                    ? "border-accent bg-accent font-semibold text-accent-fg"
+                    ? "border-[#1677ff] !bg-[#1677ff] font-semibold !text-white"
                     : "border-border bg-surface text-text hover:border-accent hover:bg-accent-soft",
                 )}
               >

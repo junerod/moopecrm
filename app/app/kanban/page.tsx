@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
@@ -58,33 +57,26 @@ export default async function KanbanPickerPage() {
             <Kanban size={26} weight="duotone" className="!text-white" aria-hidden />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight !text-white">Funis</h1>
+            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight !text-white">
+              <span>Funis</span>
+              <AjudaDaTela
+                tom="faixa"
+                testid="ajuda-funis"
+                titulo="Como usar os funis"
+                texto="Cada funil é um quadro de etapas. A estrela amarela é o padrão. A estrela vazia ainda não é. Toque nela para marcar."
+                passos={[
+                  "Abra o quadro para ver as pessoas e arrastar o card.",
+                  "Mudar colunas troca o nome e a ordem das etapas.",
+                  "Renomear muda só o nome do quadro.",
+                  "Novos contatos mostra onde uma conversa nova vira card.",
+                ]}
+                capitulo="contatos-e-funis"
+              />
+            </h1>
             <p className="mt-1 text-sm !text-white/80">
-              Cada processo tem o seu quadro. A estrela amarela é o padrão. Toque na estrela vazia para marcar outro.
+              A estrela amarela é o padrão. Toque na estrela vazia para marcar outro.
             </p>
           </div>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <AjudaDaTela
-            tom="faixa"
-            testid="ajuda-funis"
-            titulo="Como usar os funis"
-            texto="Cada funil é um quadro de etapas. A estrela amarela, preenchida, é o funil padrão: o sistema usa ele quando não há outro destino. A estrela vazia, com traço preto, ainda não é o padrão. Toque nela para marcar."
-            passos={[
-              "Abra o quadro para ver as pessoas e arrastar o card de uma coluna para outra.",
-              "Mudar colunas troca o nome e a ordem das etapas deste funil.",
-              "Renomear muda só o nome do quadro.",
-              "A faixa Novos contatos mostra onde uma conversa nova vira card, quando existe mais de um funil.",
-              "Arquivar tira o funil da lista. O histórico fica guardado. O funil padrão e o último funil não saem.",
-            ]}
-            capitulo="contatos-e-funis"
-          />
-          <Link
-            href="/app/settings/tenant/pipelines"
-            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold !text-[#0b1f3a]"
-          >
-            Mudar as colunas
-          </Link>
         </div>
       </header>
 

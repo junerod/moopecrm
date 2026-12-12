@@ -54,7 +54,11 @@ export function ObrigacoesComerciais() {
             type="button"
             size="sm"
             variant={visao === a.id ? "default" : "outline"}
-            className={cn("h-7 text-xs", visao === "atrasados" && a.id === "atrasados" && "bg-destructive")}
+            className={cn(
+              "h-9 rounded-xl px-3 text-sm",
+              visao !== a.id && "!bg-[var(--color-surface)] !text-[var(--color-text)]",
+              visao === "atrasados" && a.id === "atrasados" && "!bg-[#9f1239] !text-white",
+            )}
             data-testid={`agenda-visao-${a.id}`}
             onClick={() => setVisao(a.id)}
           >
