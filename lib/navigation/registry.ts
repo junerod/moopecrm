@@ -485,8 +485,8 @@ export const NAV_DESTINATIONS: NavDestination[] = [
     href: "/app/instagram",
     label: "Instagram",
     description:
-      "Posts da conta conectada, rascunho com aprovação e leitura do que o concorrente deixou público.",
-    aliases: ["direct", "comentário", "comentario", "post", "concorrente", "rascunho"],
+      "Posts, publicação e anúncios do Meta Business.",
+    aliases: ["direct", "comentário", "comentario", "post", "concorrente", "rascunho", "meta", "anúncio", "anuncio", "marketing"],
     icon: InstagramLogo,
     group: "canais",
     minRole: "admin",

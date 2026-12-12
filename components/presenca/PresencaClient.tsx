@@ -19,7 +19,9 @@ import {
   type PostDaPresenca,
   type TrabalhoGuardado,
 } from "@/hooks/channels/usePresenca";
-import { InstagramLogo, PaperPlaneTilt, WhatsappLogo } from "@/lib/ui/icons";
+import { InstagramLogo } from "@/lib/ui/icons";
+
+import { MesaAnuncios } from "./MesaAnuncios";
 
 const ROTULO_STATUS: Record<TrabalhoGuardado["status"], string> = {
   aberto: "Aberto",
@@ -28,44 +30,6 @@ const ROTULO_STATUS: Record<TrabalhoGuardado["status"], string> = {
   recusado: "Recusado",
   falhou: "Não publicou",
 };
-
-function Ajuda() {
-  return (
-    <Card className="space-y-3 p-4" data-testid="presenca-ajuda">
-      <h2 className="text-sm font-semibold">Como fazer uma campanha aqui</h2>
-      <ol className="list-decimal space-y-1 pl-4 text-sm text-muted-foreground">
-        <li>Conecte a conta em Conexões. Se a Meta pedir autorização extra, o Direct que já atende continua.</li>
-        <li>Escreva a legenda e guarde o rascunho. Nada publica sozinho.</li>
-        <li>Aprove e informe uma imagem em https. Sem imagem, a legenda fica guardada.</li>
-        <li>Comentário e Direct entram na caixa. A resposta privada sai uma vez, quando alguém pede.</li>
-      </ol>
-      <h2 className="text-sm font-semibold">O que esta tela faz — e o que ela não faz</h2>
-      <ul className="space-y-2 text-sm text-muted-foreground">
-        <li>
-          <strong className="text-foreground">Caixa de entrada.</strong> WhatsApp, Direct e
-          comentário no post entram no mesmo lugar, cada um com o ícone dele.
-        </li>
-        <li>
-          <strong className="text-foreground">Posts.</strong> Curtidas e comentários são da
-          sua conta. O número de conversas é o que nasceu de um comentário e caiu na caixa.
-          Post turbinado e verba de anúncio ficam no Meta Business, não neste login.
-        </li>
-        <li>
-          <strong className="text-foreground">Concorrente.</strong> Cole o texto público.
-          A leitura compara com o seu post que mais gerou resposta. Não lê a conta dele.
-        </li>
-        <li>
-          <strong className="text-foreground">Publicar.</strong> Só depois de aprovar, e só
-          com uma imagem em https. Legenda sozinha fica guardada.
-        </li>
-      </ul>
-      <p className="text-sm text-muted-foreground">
-        O botão de conectar em Conexões não muda. A autorização extra é esta, e se a Meta
-        recusar, o Direct que já atende continua.
-      </p>
-    </Card>
-  );
-}
 
 function Barra({ valor, max }: { valor: number; max: number }) {
   const pct = max > 0 ? Math.max(4, Math.round((valor / max) * 100)) : 0;
@@ -189,9 +153,21 @@ export function PresencaClient() {
   const [colado, setColado] = useState("");
   const dados = presenca.data?.data;
   const avisoComentarios = params.get("comentarios") === "pendente";
+  const abaInicial =
+    params.get("aba") === "anuncios" || params.get("negocio")
+      ? "anuncios"
+      : params.get("aba") === "publicar"
+        ? "publicar"
+        : "posts";
+  const [aba, setAba] = useState<"posts" | "publicar" | "anuncios">(abaInicial);
+  const abas = [
+    { id: "posts" as const, rotulo: "Posts" },
+    { id: "publicar" as const, rotulo: "Publicar" },
+    { id: "anuncios" as const, rotulo: "Anúncios" },
+  ];
 
   return (
-    <div className="space-y-6" data-testid="presenca">
+    <div className="space-y-4" data-testid="presenca">
       {avisoComentarios ? (
         <Card className="border-[var(--color-warning-fg)] p-4 text-sm">
           A conta ligou, mas o comentário ainda não entrou no webhook. O Direct continua
@@ -199,8 +175,27 @@ export function PresencaClient() {
         </Card>
       ) : null}
 
-      <Ajuda />
+      <div className="flex gap-2" role="tablist">
+        {abas.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={aba === item.id}
+            data-testid={`presenca-aba-${item.id}`}
+            onClick={() => setAba(item.id)}
+            className={`rounded-full px-4 py-2 text-sm font-medium ${
+              aba === item.id
+                ? "bg-[var(--color-text)] text-[var(--color-bg)]"
+                : "border border-[var(--color-border)] text-[var(--color-text-muted)]"
+            }`}
+          >
+            {item.rotulo}
+          </button>
+        ))}
+      </div>
 
+      {aba === "posts" ? (
       <Card className="space-y-3 p-4">
         <div className="flex items-center gap-2">
           <AppIcon icon={InstagramLogo} tone="violet" />
@@ -251,24 +246,18 @@ export function PresencaClient() {
           </p>
         ) : null}
         {dados?.situacao === "pronto" ? <Ranking posts={dados.posts} /> : null}
+        <Link href="/app/inbox" className="text-xs underline text-muted-foreground">
+          Abrir a caixa
+        </Link>
       </Card>
+      ) : null}
 
-      <Card className="space-y-2 p-4" data-testid="presenca-anuncios">
-        <h2 className="text-sm font-semibold">Post turbinado e campanha paga</h2>
-        <p className="text-sm text-muted-foreground">
-          Esta conexão lê os posts da conta: comentário, curtida e o que caiu na caixa.
-          Não lê verba, alcance de anúncio nem campanha do Gerenciador.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Isso existe na API de anúncios do Meta Business, com a conta de anúncios ligada
-          ao Instagram e a permissão de leitura de anúncios. É outro login, o do Business,
-          não o do Direct. Sem essa autorização, uma lista de campanha aqui seria inventada.
-        </p>
-        <Button asChild size="sm" variant="outline">
-          <Link href="/app/campanhas">Campanhas de WhatsApp</Link>
-        </Button>
-      </Card>
+      {aba === "anuncios" ? (
+        <MesaAnuncios aviso={params.get("negocio")} motivo={params.get("motivo")} />
+      ) : null}
 
+      {aba === "publicar" ? (
+      <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3 p-4">
           <h2 className="text-sm font-semibold">Rascunho a partir do material</h2>
@@ -341,21 +330,8 @@ export function PresencaClient() {
           ))}
         </div>
       </section>
-
-      <Card className="flex flex-wrap items-center gap-4 p-4 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <WhatsappLogo size={14} weight="fill" className="text-[var(--color-success-fg)]" /> WhatsApp
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <PaperPlaneTilt size={14} weight="fill" className="text-[var(--moope-primary)]" /> Direct
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <InstagramLogo size={14} weight="fill" className="text-[var(--color-ai-fg)]" /> comentário no post
-        </span>
-        <Link href="/app/inbox" className="underline">
-          Abrir a caixa
-        </Link>
-      </Card>
+      </div>
+      ) : null}
     </div>
   );
 }

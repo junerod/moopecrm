@@ -65,6 +65,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   // não o manda; sem esta linha o proxy devolve JSON `unauthenticated`.
   // A rota ainda exige o `state` HMAC + o cookie Lax `dc_ig_oauth`.
   /^\/api\/v1\/channels\/direct\/oauth\/callback$/,
+  // Volta do login do Facebook para o Meta Business. Mesmo motivo do Direct:
+  // o cookie de sessão é Strict e a Meta não o manda.
+  /^\/api\/v1\/channels\/meta-business\/oauth\/callback$/,
 ];
 
 export function isPublicPath(pathname: string): boolean {

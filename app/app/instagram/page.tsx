@@ -23,7 +23,7 @@ export default async function InstagramPage() {
       <PageHeader
         icon={<AppIcon icon={InstagramLogo} tone="violet" size="lg" />}
         titulo="Instagram"
-        descricao="O que a conta conectada respondeu, o rascunho do próximo post e a leitura do que o concorrente deixou público. Nada sai sem a sua aprovação."
+        descricao="Posts da conta, o que vai publicar e os anúncios do Meta Business."
       />
       <Suspense fallback={<p className="text-sm text-muted-foreground">Carregando…</p>}>
         <PresencaClient />

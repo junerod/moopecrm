@@ -71,6 +71,8 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/api/v1/channels/direct/oauth/callback")).toBe(true);
     expect(isPublicPath("/api/v1/channels/direct/oauth")).toBe(false);
     expect(isPublicPath("/api/v1/channels/direct/oauth/callback/x")).toBe(false);
+    expect(isPublicPath("/api/v1/channels/meta-business/oauth/callback")).toBe(true);
+    expect(isPublicPath("/api/v1/channels/meta-business/oauth")).toBe(false);
   });
 
   it("o PDF da comparação é público e o diretório não", () => {
