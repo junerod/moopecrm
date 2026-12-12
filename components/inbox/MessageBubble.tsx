@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { Message } from "@/lib/types/messaging";
 import { CitationButton } from "@/components/ai/CitationButton";
 import { MediaRenderer } from "@/components/inbox/media/MediaRenderer";
+import { TranscricaoDoAudio } from "@/components/inbox/TranscricaoDoAudio";
 import { TextoWhatsapp } from "@/components/inbox/TextoWhatsapp";
 import { ContactCard } from "@/components/inbox/media/ContactCard";
 import {
@@ -176,6 +177,7 @@ export function MessageBubble({ message, debugCitations, onResponder, citada }: 
             {hasMedia && (
               <div className={cn(message.body && "mb-1")}>
                 <MediaRenderer message={message} />
+                <TranscricaoDoAudio message={message} />
               </div>
             )}
 

@@ -54,6 +54,9 @@ export interface Message {
   media_mime: string | null;
   media_size_bytes: number | null;
   media_storage_path: string | null;
+  /** Texto da transcrição, só na tela do atendente. Não é enviado ao cliente. */
+  media_derived_text?: string | null;
+  media_derived_status?: string | null;
   sent_via: "user" | "ai" | "system";
   sent_by_user_id: string | null;
   sent_at: string;

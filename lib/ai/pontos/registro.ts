@@ -383,7 +383,8 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
   {
     id: "transcricao_de_audio",
     rotulo: "Ouvir o áudio do cliente",
-    oQueFaz: "Transforma o áudio que o cliente mandou em texto que o agente lê.",
+    oQueFaz:
+      "Transforma o áudio que o cliente mandou em texto. O atendente vê esse texto embaixo do áudio. Ele não volta como resposta para quem enviou.",
     papel: "perceber",
     exige: { audio: true },
     emissor: "lib/messaging/media/transcription.ts",
@@ -392,8 +393,8 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
         "Usa o padrão de transcrição da OpenAI, que é o formato que os serviços do mercado implementam. Aceita apontar para outro serviço compatível — inclusive um rodando na sua própria máquina — mas exige uma chave desse serviço, separada da chave do modelo de conversa.",
     },
     sintomaDeFalha:
-      "O cliente manda áudio e o agente responde como se não tivesse recebido nada.",
-    registraEm: "nenhum",
+      "O cliente manda áudio e o atendente fica sem o texto embaixo. O agente também responde como se não tivesse ouvido.",
+    registraEm: "llm_calls",
   },
   {
     id: "visao_de_imagem",
