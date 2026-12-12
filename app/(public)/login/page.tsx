@@ -1,4 +1,3 @@
-import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import Link from "next/link";
 
 import { LoginForm } from "@/components/auth/LoginForm";
@@ -22,10 +21,7 @@ export default async function LoginPage({
   return (
     <div className="space-y-6">
       <div className="-mx-6 -mt-7 mb-2 bg-[#0b1f3a] px-6 py-4 text-center">
-        <h1 className="flex items-center justify-center gap-2 text-xl font-semibold !text-white">
-          <span>Entrar</span>
-          <AjudaPadrao id="entrar" />
-        </h1>
+        <h1 className="text-xl font-semibold !text-white">Entrar</h1>
         <p className="mt-1 text-sm !text-white/80">{branding().name}</p>
       </div>
       {reset === "success" && (
