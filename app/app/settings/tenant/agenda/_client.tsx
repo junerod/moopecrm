@@ -212,13 +212,13 @@ export function TiposDeAgendamentoClient({
                 <Button type="button" variant="ghost" size="sm" onClick={() => setCriando(false)}>
                   Cancelar
                 </Button>
-                <Button type="submit" size="sm" data-testid="salvar-novo-tipo" disabled={salvando}>
+                <Button type="submit" size="sm" data-testid="salvar-novo-tipo" className="!bg-[#1677ff] !text-white" disabled={salvando}>
                   {salvando ? "Criando…" : "Criar tipo"}
                 </Button>
               </div>
             </form>
           ) : (
-            <Button size="sm" data-testid="abrir-novo-tipo" onClick={() => setCriando(true)}>
+            <Button size="sm" data-testid="abrir-novo-tipo" className="h-11 !bg-[#1677ff] !text-white" onClick={() => setCriando(true)}>
               Novo tipo de agendamento
             </Button>
           )}
@@ -226,8 +226,17 @@ export function TiposDeAgendamentoClient({
       ) : null}
 
       <ul className="flex flex-col gap-2" data-testid="lista-de-tipos">
+        {tiposIniciais.length > 0 ? (
+          <li className="hidden px-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)] md:grid md:grid-cols-[1.4fr_8rem_6rem_8rem_auto] md:gap-3">
+            <span>Nome</span>
+            <span>Tipo</span>
+            <span>Duração</span>
+            <span>Onde</span>
+            <span className="sr-only">Ações</span>
+          </li>
+        ) : null}
         {tiposIniciais.length === 0 ? (
-          <li data-testid="sem-tipos" className="rounded-lg border border-border bg-surface p-4 text-sm text-text-muted">
+          <li data-testid="sem-tipos" className="rounded-xl bg-[var(--color-surface)] p-4 text-sm text-[var(--color-text-muted)] ring-1 ring-[var(--color-border)]">
             Nenhum tipo de agendamento ainda. Crie o primeiro para que a Agenda tenha o que oferecer.
           </li>
         ) : null}
@@ -235,28 +244,41 @@ export function TiposDeAgendamentoClient({
           <li
             key={t.id}
             data-testid={`tipo-${t.id}`}
-            className={`rounded-lg border border-border bg-surface p-3 ${t.is_active ? "" : "opacity-60"}`}
+            className={`rounded-xl bg-[var(--color-surface)] p-3 ring-1 ring-[var(--color-border)] ${t.is_active ? "" : "opacity-60"}`}
           >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium text-text">{t.name}</span>
-              <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-text-muted">
-                {rotuloDe(CATEGORIAS, t.category)}
-              </span>
-              <span className="text-xs tabular-nums text-text-muted">{t.duration_minutes} min</span>
-              <span className="text-xs text-text-muted">{rotuloDe(LOCAIS, t.location_kind)}</span>
-              {!t.default_owner_user_id ? (
-                // O aviso existe porque o sintoma é MUDO: sem dono, a tela de
-                // marcar simplesmente não mostra horário, sem dizer por quê.
-                <span data-testid={`sem-dono-${t.id}`} className="text-xs text-warning">
-                  sem responsável — não aparece para marcar
+            <div className="flex flex-col gap-3 md:grid md:grid-cols-[1.4fr_8rem_6rem_8rem_auto] md:items-center md:gap-3">
+              <div className="min-w-0">
+                <span className="text-xs font-semibold uppercase text-[var(--color-text-muted)] md:hidden">Nome</span>
+                <span className="block text-base font-semibold text-[var(--color-text)]">{t.name}</span>
+                {!t.default_owner_user_id ? (
+                  // O aviso existe porque o sintoma é MUDO: sem dono, a tela de
+                  // marcar simplesmente não mostra horário, sem dizer por quê.
+                  <span data-testid={`sem-dono-${t.id}`} className="mt-1 block text-sm font-medium text-[#b45309]">
+                    sem responsável — não aparece para marcar
+                  </span>
+                ) : null}
+                {!t.is_active ? <span className="mt-1 block text-sm text-[var(--color-text-muted)]">desativado</span> : null}
+              </div>
+              <div>
+                <span className="text-xs font-semibold uppercase text-[var(--color-text-muted)] md:hidden">Tipo</span>
+                <span className="inline-flex min-h-8 items-center rounded-full bg-[#0f766e] px-2.5 text-sm font-medium !text-white">
+                  {rotuloDe(CATEGORIAS, t.category)}
                 </span>
-              ) : null}
-              {!t.is_active ? <span className="text-xs text-text-subtle">desativado</span> : null}
+              </div>
+              <div>
+                <span className="text-xs font-semibold uppercase text-[var(--color-text-muted)] md:hidden">Duração</span>
+                <span className="block text-sm tabular-nums text-[var(--color-text)]">{t.duration_minutes} min</span>
+              </div>
+              <div>
+                <span className="text-xs font-semibold uppercase text-[var(--color-text-muted)] md:hidden">Onde</span>
+                <span className="block text-sm text-[var(--color-text)]">{rotuloDe(LOCAIS, t.location_kind)}</span>
+              </div>
               {podeEditar ? (
-                <span className="ml-auto flex gap-1">
+                <span className="flex gap-1 md:justify-end">
                   <Button
                     variant="ghost"
                     size="sm"
+                    className="!text-[var(--color-text)]"
                     data-testid={`editar-${t.id}`}
                     onClick={() => setEditandoId(editandoId === t.id ? null : t.id)}
                   >
@@ -266,6 +288,7 @@ export function TiposDeAgendamentoClient({
                     <Button
                       variant="ghost"
                       size="sm"
+                      className="!text-[var(--color-text)]"
                       data-testid={`desativar-${t.id}`}
                       disabled={salvando}
                       onClick={() =>
@@ -281,6 +304,7 @@ export function TiposDeAgendamentoClient({
                     <Button
                       variant="ghost"
                       size="sm"
+                      className="!text-[var(--color-text)]"
                       data-testid={`reativar-${t.id}`}
                       disabled={salvando}
                       onClick={() =>

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
@@ -41,13 +42,28 @@ export default async function PipelinesSettingsPage() {
   const pipelines = (data ?? []) as PipelineRow[];
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Etapas do funil</h1>
-        <p className="text-sm text-muted-foreground">
-          As colunas do quadro: criar, renomear, reordenar e apagar.
-          {podeEditarConfig ? " Também vocabulário, campos extras e motivos de perda." : ""}
-        </p>
+    <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-4 sm:p-6">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[#0b1f3a] px-4 py-4 ring-1 ring-white/15 sm:px-5">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight !text-white sm:text-2xl">Etapas do funil</h1>
+          <p className="mt-1 max-w-2xl text-sm !text-white/80">
+            As colunas do quadro: criar, renomear, reordenar e apagar.
+            {podeEditarConfig ? " Também vocabulário, campos extras e motivos de perda." : ""}
+          </p>
+        </div>
+        <AjudaDaTela
+          tom="faixa"
+          testid="ajuda-etapas"
+          titulo="Como mudar as colunas"
+          texto="Cada funil tem as suas colunas. O nome é o que aparece no quadro. A ordem é a seta para cima e para baixo. O papel diz se a coluna é entrada, meio ou fechamento."
+          passos={[
+            "Escolha o funil, se houver mais de um.",
+            "Renomeie a coluna no campo Nome. A mudança vale no quadro na hora.",
+            "Subir e descer mudam a ordem. Arquivar tira a coluna sem apagar o histórico.",
+            "O vocabulário (lead, ganho, perdido) fica mais abaixo e só o administrador altera.",
+          ]}
+          capitulo="contatos-e-funis"
+        />
       </header>
       <PipelinesClient pipelines={pipelines} podeEditarConfig={podeEditarConfig} />
     </div>

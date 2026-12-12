@@ -103,7 +103,7 @@ export function TemplateFormDialog({ open, onOpenChange, canShare, template }: P
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Editar template" : "Novo template"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Editar resposta" : "Nova resposta"}</DialogTitle>
           <DialogDescription>
             Scripts salvos para responder mais rápido no atendimento.
           </DialogDescription>
@@ -163,7 +163,7 @@ export function TemplateFormDialog({ open, onOpenChange, canShare, template }: P
               Cancelar
             </Button>
             <Button type="submit" disabled={pending}>
-              {isEdit ? "Salvar" : "Criar template"}
+              {isEdit ? "Salvar" : "Salvar resposta"}
             </Button>
           </DialogFooter>
         </form>

@@ -62,14 +62,19 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex sm:justify-end">
-        <Button type="button" onClick={openNew} className="w-full sm:w-auto">
-          <Plus /> Novo template
+        <Button type="button" onClick={openNew} className="h-11 w-full !bg-[#1677ff] !text-white sm:w-auto">
+          <Plus /> Nova resposta
         </Button>
       </div>
       {!templates?.length ? (
-        <p className="text-sm text-muted-foreground">Nenhum template ainda.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">Nenhuma resposta salva ainda.</p>
       ) : (
         <ul className="space-y-2">
+          <li className="hidden px-4 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)] md:grid md:grid-cols-[1fr_9rem_auto] md:gap-4">
+            <span>Nome</span>
+            <span>Quem usa</span>
+            <span className="sr-only">Ações</span>
+          </li>
           {templates.map((template) => {
             // Só quem pode editar/apagar pela RLS vê as ações: o dono do
             // pessoal, ou manager+ no compartilhado (owner null). Sem isto, um
@@ -80,16 +85,25 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
             return (
               <li
                 key={template.id}
-                className="flex items-start justify-between gap-4 rounded-md border bg-card p-4"
+                className="flex flex-col gap-3 rounded-xl bg-[var(--color-surface)] p-4 ring-1 ring-[var(--color-border)] md:grid md:grid-cols-[1fr_9rem_auto] md:items-center md:gap-4"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{template.title}</span>
-                    <Badge variant={template.owner_user_id ? "neutral" : "default"}>
-                      {template.owner_user_id ? "Pessoal" : "Compartilhado"}
-                    </Badge>
-                  </div>
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{template.body}</p>
+                  <span className="text-xs font-semibold uppercase text-[var(--color-text-muted)] md:hidden">Nome</span>
+                  <span className="block text-base font-semibold text-[var(--color-text)]">{template.title}</span>
+                  <p className="line-clamp-2 text-sm text-[var(--color-text-muted)]">{template.body}</p>
+                </div>
+                <div>
+                  <span className="text-xs font-semibold uppercase text-[var(--color-text-muted)] md:hidden">Quem usa</span>
+                  <Badge
+                    variant={template.owner_user_id ? "neutral" : "default"}
+                    className={
+                      template.owner_user_id
+                        ? "!bg-[#0b1f3a] !text-white"
+                        : "!bg-[#0f766e] !text-white"
+                    }
+                  >
+                    {template.owner_user_id ? "Pessoal" : "Compartilhado"}
+                  </Badge>
                 </div>
                 {canModify && (
                   <div className="flex shrink-0 gap-1">
@@ -97,7 +111,8 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label="Editar template"
+                      aria-label="Editar resposta"
+                      className="!text-[var(--color-text)]"
                       onClick={() => openEdit(template)}
                     >
                       <PencilSimple />
@@ -108,7 +123,8 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          aria-label="Excluir template"
+                          aria-label="Excluir resposta"
+                          className="!text-[var(--color-text)]"
                         >
                           <Trash />
                         </Button>
