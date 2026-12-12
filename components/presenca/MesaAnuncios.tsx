@@ -7,6 +7,8 @@ import { useDesligarMetaNegocio, useMetaNegocio, type CampanhaNoPainel, type Con
 const MOTIVO: Record<string, string> = {
   cancelado: "Você cancelou na Meta. Nada foi ligado.",
   app_nao_configurado: "O app da Meta não está configurado neste servidor.",
+  app_facebook_ausente:
+    "Falta o app do Facebook neste servidor. O app do Instagram não abre o Meta Business.",
   troca_falhou:
     "A Meta não entregou o acesso. No app, ative o login do Facebook e a leitura de anúncios, e cadastre o endereço de retorno.",
   gravar: "A autorização passou, mas não consegui guardar a conexão.",
@@ -81,7 +83,7 @@ export function MesaAnuncios({ aviso, motivo }: { aviso: string | null; motivo: 
           <h2 className="text-sm font-semibold">Meta Business</h2>
           <p className="text-sm text-muted-foreground">
             Liga a conta de anúncios. Aqui entram campanha, verba dos últimos 7 dias, alcance, impressão e clique.
-            O Direct do Instagram não muda.
+            O Direct do Instagram não muda. Este botão abre o app do Facebook. O app do Instagram não serve para anúncio.
           </p>
           <Button asChild size="sm">
             <a href="/api/v1/channels/meta-business/oauth">Conectar Meta Business</a>

@@ -5,7 +5,9 @@ import {
   comentariosDoCorpo,
   contarPorMidia,
   cursorDaProximaPagina,
+  indicadoresDoCorpo,
   motivoDaFalha,
+  perfilDoCorpo,
   ordenarPorResposta,
   postsDoCorpo,
 } from "./leitura";
@@ -57,6 +59,22 @@ describe("leitura da conta", () => {
     expect(cursorDaProximaPagina({ paging: { cursors: { after: "abc" }, next: "https://graph.instagram.com/mais" } })).toBe(
       "abc",
     );
+  });
+
+  it("alcance e salvos saem do nome da métrica, e o que falta fica vazio", () => {
+    expect(
+      indicadoresDoCorpo({
+        data: [
+          { name: "reach", total_value: { value: 40 } },
+          { name: "saved", values: [{ value: 3 }] },
+        ],
+      }),
+    ).toEqual({ alcance: 40, salvos: 3 });
+    expect(perfilDoCorpo({ username: "moope", followers_count: 12, media_count: 4 })).toEqual({
+      nome: "moope",
+      seguidores: 12,
+      totalPosts: 4,
+    });
   });
 
   it("comentário sem texto ainda entra, e sem id não", () => {

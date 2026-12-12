@@ -151,7 +151,7 @@ export async function lerPostsDaConta(
   fetchImpl: typeof fetch = fetch,
   opcoes: { cursor?: string } = {},
 ): Promise<
-  | { ok: true; nome: string | null; posts: PostLido[]; proximo: string | null }
+  | { ok: true; nome: string | null; posts: PostLido[]; proximo: string | null; seguidores: number | null; totalPosts: number | null }
   | { ok: false; motivo: "sem_conta" | MotivoDaLeitura; detalhe?: string }
 > {
   const estado = await estadoDoDirect(admin, organizationId, "http://local");
@@ -195,11 +195,14 @@ export async function lerPostsDaConta(
     if (falha.motivo === "token_expirado") return { ok: false, motivo: "token_expirado" };
     return { ok: false, motivo: falha.motivo, detalhe: falha.message };
   }
+  const perfil = await lerPerfil(fetchImpl, creds.graphVersion, token);
   return {
     ok: true,
-    nome: estado.displayName,
+    nome: perfil.nome ?? estado.displayName,
     posts: postsDoCorpo(lido.body),
     proximo: cursorDaProximaPagina(lido.body),
+    seguidores: perfil.seguidores,
+    totalPosts: perfil.totalPosts,
   };
 }
 
@@ -237,11 +240,133 @@ export async function lerComentariosDaMidia(
   return { ok: true, comentarios: comentariosDoCorpo(body) };
 }
 
+export function indicadoresDoCorpo(body: unknown): { alcance: number | null; salvos: number | null } {
+  const data = obj(body)?.data;
+  const achou: { alcance: number | null; salvos: number | null } = { alcance: null, salvos: null };
+  if (!Array.isArray(data)) return achou;
+  for (const item of data) {
+    const row = obj(item);
+    const nome = str(row?.name);
+    const valor = valorDaMetrica(row);
+    if (nome === "reach") achou.alcance = valor;
+    if (nome === "saved") achou.salvos = valor;
+  }
+  return achou;
+}
+
+function valorDaMetrica(row: Record<string, unknown> | null): number | null {
+  if (!row) return null;
+  const total = obj(row.total_value);
+  if (total && typeof total.value === "number") return total.value;
+  const values = row.values;
+  if (Array.isArray(values)) {
+    const primeiro = obj(values[0]);
+    if (primeiro && typeof primeiro.value === "number") return primeiro.value;
+  }
+  return null;
+}
+
+export function perfilDoCorpo(body: unknown): { nome: string | null; seguidores: number | null; totalPosts: number | null } {
+  const row = obj(body);
+  return {
+    nome: str(row?.username),
+    seguidores: typeof row?.followers_count === "number" ? row.followers_count : null,
+    totalPosts: typeof row?.media_count === "number" ? row.media_count : null,
+  };
+}
+
 function falhaDoCorpo(status: number, body: unknown): { motivo: MotivoDaLeitura; message: string } {
   const error = obj(obj(body)?.error);
   const message = str(error?.message) ?? `http_${status}`;
   const code = typeof error?.code === "number" ? error.code : undefined;
   return { motivo: motivoDaFalha(status, message, code), message };
+}
+
+async function lerPerfil(
+  fetchImpl: typeof fetch,
+  graphVersion: string,
+  token: string,
+): Promise<{ nome: string | null; seguidores: number | null; totalPosts: number | null }> {
+  try {
+    const res = await fetchImpl(
+      `https://graph.instagram.com/${graphVersion}/me?fields=username,followers_count,media_count`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    const body: unknown = await res.json().catch(() => ({}));
+    if (!res.ok) return { nome: null, seguidores: null, totalPosts: null };
+    return perfilDoCorpo(body);
+  } catch {
+    return { nome: null, seguidores: null, totalPosts: null };
+  }
+}
+
+export async function lerIndicadoresDaMidia(
+  admin: SupabaseClient,
+  organizationId: string,
+  mediaId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<
+  | { ok: true; alcance: number | null; salvos: number | null }
+  | { ok: false; motivo: "sem_conta" | "midia_invalida" | MotivoDaLeitura; detalhe?: string }
+> {
+  if (!/^[0-9]{5,40}$/.test(mediaId)) return { ok: false, motivo: "midia_invalida" };
+  const creds = await credenciaisDaOrg(admin, organizationId);
+  if (!creds) return { ok: false, motivo: "sem_conta" };
+  const url = `https://graph.instagram.com/${creds.graphVersion}/${mediaId}/insights?metric=reach,saved`;
+  let res: Response;
+  try {
+    res = await fetchImpl(url, { headers: { Authorization: `Bearer ${creds.token}` } });
+  } catch {
+    return { ok: false, motivo: "rede" };
+  }
+  const body: unknown = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const falha = falhaDoCorpo(res.status, body);
+    if (falha.motivo === "token_expirado") return { ok: false, motivo: "token_expirado" };
+    return { ok: false, motivo: falha.motivo, detalhe: falha.message };
+  }
+  return { ok: true, ...indicadoresDoCorpo(body) };
+}
+
+export async function responderComentario(
+  admin: SupabaseClient,
+  organizationId: string,
+  commentId: string,
+  texto: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; motivo: "sem_conta" | "comentario_invalido" | "texto_invalido" | MotivoDaLeitura; detalhe?: string }> {
+  const mensagem = texto.trim();
+  if (!/^[0-9]{5,40}$/.test(commentId)) return { ok: false, motivo: "comentario_invalido" };
+  if (mensagem.length < 1 || mensagem.length > 500) return { ok: false, motivo: "texto_invalido" };
+  const creds = await credenciaisDaOrg(admin, organizationId);
+  if (!creds) return { ok: false, motivo: "sem_conta" };
+  const url = `https://graph.instagram.com/${creds.graphVersion}/${commentId}/replies`;
+  let res: Response;
+  try {
+    res = await fetchImpl(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${creds.token}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ message: mensagem }),
+    });
+  } catch {
+    return { ok: false, motivo: "rede" };
+  }
+  const body: unknown = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const falha = falhaDoCorpo(res.status, body);
+    if (falha.motivo === "token_expirado") return { ok: false, motivo: "token_expirado" };
+    return { ok: false, motivo: falha.motivo, detalhe: falha.message };
+  }
+  return { ok: true };
+}
+
+async function credenciaisDaOrg(admin: SupabaseClient, organizationId: string) {
+  const estado = await estadoDoDirect(admin, organizationId, "http://local");
+  if (!estado.connected || !estado.accountId) return null;
+  return resolveDirectCreds(admin, { organizationId, accountId: estado.accountId });
 }
 
 async function pedirMidia(

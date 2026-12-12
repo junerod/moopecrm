@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   buscarMaisPosts,
   useComentariosDoPost,
+  useIndicadoresDoPost,
+  useResponderComentario,
   useCriarTrabalho,
   useDecidirTrabalho,
   usePresenca,
@@ -33,9 +35,39 @@ const ROTULO_STATUS: Record<TrabalhoGuardado["status"], string> = {
   falhou: "Não publicou",
 };
 
+function Indicadores({ id }: { id: string }) {
+  const [aberto, setAberto] = useState(false);
+  const lista = useIndicadoresDoPost(id, aberto);
+  const dados = lista.data?.data;
+  return (
+    <div className="space-y-1">
+      <Button type="button" size="sm" variant="outline" className="h-11" onClick={() => setAberto((v) => !v)}>
+        {aberto ? "Fechar indicadores" : "Indicadores"}
+      </Button>
+      {aberto && lista.isPending ? <p className="text-xs text-muted-foreground">Lendo alcance e salvos…</p> : null}
+      {aberto && dados?.situacao === "sem_permissao" ? (
+        <p className="text-xs text-muted-foreground">
+          Falta a autorização de indicadores.{" "}
+          <a className="underline" href="/api/v1/channels/direct/oauth?ampliar=1">
+            Autorizar
+          </a>
+        </p>
+      ) : null}
+      {aberto && dados?.situacao === "pronto" ? (
+        <p className="text-sm">
+          Alcance {dados.alcance ?? "—"} · Salvos {dados.salvos ?? "—"}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Respostas({ id }: { id: string }) {
   const [aberto, setAberto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [para, setPara] = useState<string | null>(null);
   const lista = useComentariosDoPost(id, aberto);
+  const responder = useResponderComentario();
   const dados = lista.data?.data;
   return (
     <div className="space-y-2">
@@ -57,9 +89,33 @@ function Respostas({ id }: { id: string }) {
       {aberto && dados?.situacao === "pronto" && dados.comentarios.length > 0 ? (
         <ul className="space-y-2">
           {dados.comentarios.map((c) => (
-            <li key={c.id} className="rounded-lg bg-[var(--color-bg)] px-3 py-2 text-sm">
+            <li key={c.id} className="space-y-2 rounded-lg bg-[var(--color-bg)] px-3 py-2 text-sm">
               <p className="text-xs font-medium">{c.autor ? `@${c.autor}` : "Alguém"}</p>
               <p className="whitespace-pre-wrap">{c.texto || "(sem texto)"}</p>
+              <Button type="button" size="sm" variant="ghost" className="h-9 px-2" onClick={() => setPara(c.id)}>
+                Responder
+              </Button>
+              {para === c.id ? (
+                <form
+                  className="grid gap-2"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const r = await responder.mutateAsync({ comentario: c.id, texto });
+                    if (r.data.situacao === "pronto") {
+                      toast.success("Resposta publicada no post.");
+                      setTexto("");
+                      setPara(null);
+                    } else {
+                      toast.error("A Meta não publicou a resposta.");
+                    }
+                  }}
+                >
+                  <Input value={texto} onChange={(ev) => setTexto(ev.target.value)} placeholder="Resposta pública" required />
+                  <Button type="submit" size="sm" className="h-11" disabled={responder.isPending}>
+                    Publicar resposta
+                  </Button>
+                </form>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -98,7 +154,10 @@ function CartaoDePost({ post }: { post: PostDaPresenca }) {
         ) : null}
       </p>
       <p className="text-xs text-muted-foreground">A Meta não lista quem curtiu. Só a quantidade.</p>
-      <Respostas id={post.id} />
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Indicadores id={post.id} />
+        <Respostas id={post.id} />
+      </div>
     </li>
   );
 }
@@ -321,7 +380,21 @@ export function PresencaClient() {
             Não deu para ler a conta agora. {dados.detalhe ?? "Tente de novo em alguns minutos."}
           </p>
         ) : null}
-        {dados?.situacao === "pronto" ? <Ranking posts={dados.posts} proximo={dados.proximo} /> : null}
+        {dados?.situacao === "pronto" ? (
+          <>
+            <div className="grid grid-cols-2 gap-2" data-testid="presenca-faixa">
+              <div className="rounded-xl bg-[var(--color-bg)] px-3 py-3">
+                <p className="text-2xl font-semibold tabular-nums">{dados.seguidores ?? "—"}</p>
+                <p className="text-xs text-muted-foreground">Seguidores</p>
+              </div>
+              <div className="rounded-xl bg-[var(--color-bg)] px-3 py-3">
+                <p className="text-2xl font-semibold tabular-nums">{dados.totalPosts ?? "—"}</p>
+                <p className="text-xs text-muted-foreground">Posts na conta</p>
+              </div>
+            </div>
+            <Ranking posts={dados.posts} proximo={dados.proximo} />
+          </>
+        ) : null}
         <Link href="/app/inbox" className="text-xs underline text-muted-foreground">
           Abrir a caixa
         </Link>

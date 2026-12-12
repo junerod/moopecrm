@@ -6,6 +6,7 @@ import {
   verificarEstadoInstagram,
 } from "./oauth-estado";
 import {
+  configuracaoDoAppFacebook,
   configuracaoDoAppMeta,
   montarUrlDeConsentimento,
   renovarTokenInstagram,
@@ -24,6 +25,18 @@ describe("configuracaoDoAppMeta", () => {
     expect(configuracaoDoAppMeta({ META_APP_ID: "123", META_APP_SECRET: "s" })).toEqual(
       expect.objectContaining({ appId: "123", appSecret: "s" }),
     );
+  });
+
+  it("o Business usa o app do Facebook, nunca o id do produto Instagram", () => {
+    expect(
+      configuracaoDoAppFacebook({
+        META_APP_ID: "1234567890123456",
+        META_APP_SECRET: "segredo-do-facebook-32chars!!",
+        META_INSTAGRAM_APP_ID: "9999999999999999",
+        META_INSTAGRAM_APP_SECRET: "segredo-do-instagram-32chars!",
+      })?.appId,
+    ).toBe("1234567890123456");
+    expect(configuracaoDoAppFacebook({ META_APP_ID: "ig-nao-numero", META_APP_SECRET: "segredo-longo-ok" })).toBeNull();
   });
 
   it("o id do produto Instagram ganha do id pai do Facebook", () => {

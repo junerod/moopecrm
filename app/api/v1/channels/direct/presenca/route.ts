@@ -29,7 +29,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   });
   if (!lidos.ok) {
     return ok(
-      { situacao: lidos.motivo, detalhe: lidos.detalhe ?? null, nome: null, posts: [], proximo: null },
+      {
+        situacao: lidos.motivo,
+        detalhe: lidos.detalhe ?? null,
+        nome: null,
+        posts: [],
+        proximo: null,
+        seguidores: null,
+        totalPosts: null,
+      },
       { requestId },
     );
   }
@@ -62,6 +70,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       detalhe: null,
       nome: lidos.nome,
       proximo: lidos.proximo,
+      seguidores: lidos.seguidores,
+      totalPosts: lidos.totalPosts,
       posts: lidos.posts.map((p) => ({
         ...p,
         conversas: porPost[p.id] ?? 0,

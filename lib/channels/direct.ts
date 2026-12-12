@@ -28,7 +28,14 @@ export {
   normalizarArrobaInstagram,
   verificarEstadoInstagram,
 } from "./instagram/oauth-estado";
-export { contarPorMidia, cursorSeguro, lerComentariosDaMidia, lerPostsDaConta } from "./instagram/leitura";
+export {
+  contarPorMidia,
+  cursorSeguro,
+  lerComentariosDaMidia,
+  lerIndicadoresDaMidia,
+  lerPostsDaConta,
+  responderComentario,
+} from "./instagram/leitura";
 export type { PostLido } from "./instagram/leitura";
 export {
   buscarTrabalho,

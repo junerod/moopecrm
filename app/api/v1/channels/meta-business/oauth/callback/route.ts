@@ -9,7 +9,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { audit } from "@/lib/audit";
 import { loadAuthUser } from "@/lib/auth/server";
 import { verificarEstadoInstagram } from "@/lib/channels/instagram/oauth-estado";
-import { configuracaoDoAppMeta } from "@/lib/channels/instagram/oauth";
+import { configuracaoDoAppFacebook } from "@/lib/channels/instagram/oauth";
 import { gravarConexaoNegocio } from "@/lib/channels/meta-business/conexao";
 import { COOKIE_DO_RETORNO_NEGOCIO, trocarCodigoPorNegocio } from "@/lib/channels/meta-business/oauth";
 import { env } from "@/lib/env";
@@ -32,8 +32,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return voltar("negocio=erro&motivo=cancelado");
   }
 
-  const app = configuracaoDoAppMeta();
-  if (!app) return voltar("negocio=erro&motivo=app_nao_configurado");
+  const app = configuracaoDoAppFacebook();
+  if (!app) return voltar("negocio=erro&motivo=app_facebook_ausente");
 
   let estado;
   try {

@@ -34,6 +34,23 @@ export function configuracaoDoAppMeta(
 }
 
 /**
+ * Login do Facebook (anúncios). O ID do produto Instagram não abre esse
+ * diálogo: a Meta responde que o app não é um número válido.
+ */
+export function configuracaoDoAppFacebook(
+  source: Record<string, string | undefined> = process.env,
+): AppMeta | null {
+  const appId = (source.META_APP_ID ?? "").trim();
+  const appSecret = (source.META_APP_SECRET ?? "").trim();
+  if (!/^\d{8,20}$/.test(appId) || appSecret.length < 8) return null;
+  return {
+    appId,
+    appSecret,
+    graphVersion: (source.META_GRAPH_VERSION ?? "v22.0").trim() || "v22.0",
+  };
+}
+
+/**
  * Leitura de post, comentário e publicação. NÃO entra no consentimento
  * padrão: a Meta recusa o login inteiro se o app ainda não tem o escopo,
  * e o Direct que já funciona cairia junto.

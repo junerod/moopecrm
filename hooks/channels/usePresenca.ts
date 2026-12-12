@@ -31,6 +31,8 @@ export interface PresencaLida {
     detalhe: string | null;
     nome: string | null;
     proximo: string | null;
+    seguidores: number | null;
+    totalPosts: number | null;
     posts: PostDaPresenca[];
   };
 }
@@ -55,6 +57,31 @@ export function usePresenca() {
   return useQuery({
     queryKey: ["presenca-instagram"],
     queryFn: () => apiClient.get<PresencaLida>("/api/v1/channels/direct/presenca", { timeoutMs: 20_000 }),
+  });
+}
+
+export function useIndicadoresDoPost(midia: string, aberto: boolean) {
+  return useQuery({
+    queryKey: ["ig-indicadores", midia],
+    enabled: aberto,
+    queryFn: () =>
+      apiClient.get<{
+        data: { situacao: string; alcance: number | null; salvos: number | null };
+      }>(`/api/v1/channels/direct/presenca/indicadores?midia=${encodeURIComponent(midia)}`, {
+        timeoutMs: 20_000,
+      }),
+  });
+}
+
+export function useResponderComentario() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { comentario: string; texto: string }) =>
+      apiClient.post<{ data: { situacao: string } }>("/api/v1/channels/direct/presenca/comentarios", input),
+    onError: showApiError,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ig-comentarios"] });
+    },
   });
 }
 

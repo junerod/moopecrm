@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { requireRole } from "@/lib/auth/require-role";
 import { emitirEstadoInstagram } from "@/lib/channels/instagram/oauth-estado";
-import { configuracaoDoAppMeta } from "@/lib/channels/instagram/oauth";
+import { configuracaoDoAppFacebook } from "@/lib/channels/instagram/oauth";
 import { COOKIE_DO_RETORNO_NEGOCIO, montarUrlDoNegocio } from "@/lib/channels/meta-business/oauth";
 import { env } from "@/lib/env";
 import { cookieSecure } from "@/lib/supabase/cookie-secure";
@@ -23,8 +23,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const autorizado = await requireRole("admin", { requestId, resource: "channel_sessions" });
   if (!autorizado.ok) return autorizado.response;
 
-  const app = configuracaoDoAppMeta();
-  if (!app) return voltar("app_nao_configurado");
+  const app = configuracaoDoAppFacebook();
+  if (!app) return voltar("app_facebook_ausente");
 
   const base = env.NEXT_PUBLIC_APP_URL || `${req.nextUrl.protocol}//${req.nextUrl.host}`;
   const redirectUri = `${base.replace(/\/$/, "")}/api/v1/channels/meta-business/oauth/callback`;
