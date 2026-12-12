@@ -21,6 +21,7 @@ import { useHorariosLivres } from "@/hooks/agenda/useHorariosLivres";
 import { useMarcarAgendamento } from "@/hooks/agenda/useMarcarAgendamento";
 import { useCancelarAgendamento, useRemarcarAgendamento } from "@/hooks/agenda/useRemarcarAgendamento";
 import { usePessoasDaAgenda } from "@/hooks/agenda/usePessoasDaAgenda";
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { CalendarPlus, CalendarBlank, CaretLeft, CaretRight } from "@/lib/ui/icons";
@@ -237,7 +238,19 @@ export function AgendaClient({
         titulo="Agenda"
         descricao="O que está marcado, com quem, e quem atende — seu e da equipe."
         acoes={
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <AjudaDaTela
+            testid="ajuda-agenda"
+            titulo="Como usar a agenda"
+            texto="O mês, a semana e o dia continuam no calendário. A lista acima diz quando, com quem, o que foi marcado e o estado. No celular cada compromisso vira um cartão."
+            passos={[
+              "Hoje volta para a data de agora.",
+              "Novo agendamento pede um tipo cadastrado. Sem tipo, o botão explica o que falta.",
+              "Remarcar e cancelar ficam na linha do compromisso. Cancelar pede o motivo.",
+              "Marcados pelo CRM mostra só o que a secretaria marcou.",
+            ]}
+            capitulo="primeiro-acesso"
+          />
           <Button variant="outline" size="sm" onClick={() => setAncora(new Date())}>
             Hoje
           </Button>

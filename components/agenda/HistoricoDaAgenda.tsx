@@ -169,7 +169,7 @@ export function HistoricoDaAgenda({
                 <li
                   key={a.id}
                   data-testid={`linha-${a.id}`}
-                  className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0"
+                  className="flex flex-col gap-2 border-b border-border p-3 last:border-b-0 md:flex-row md:items-center md:gap-3 md:px-3 md:py-2.5"
                 >
                   <span
                     aria-hidden
@@ -180,7 +180,7 @@ export function HistoricoDaAgenda({
                     <div className="text-sm font-medium tabular-nums first-letter:uppercase">
                       {format(comeca, "d 'de' MMM", { locale: ptBR })}
                     </div>
-                    <div className="text-[11px] tabular-nums text-text-muted">
+                    <div className="text-sm tabular-nums text-text-muted">
                       {format(comeca, "HH:mm")}
                       {" – "}
                       {format(new Date(a.termina), "HH:mm")}
@@ -188,7 +188,7 @@ export function HistoricoDaAgenda({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm">{a.quemSeraAtendido ?? a.titulo}</div>
-                    <div className="truncate text-[11px] text-text-muted">
+                    <div className="truncate text-sm text-text-muted">
                       {a.tipo ?? "Agendamento"}
                       {pessoa ? ` · com ${pessoa.nome}` : ""}
                     </div>

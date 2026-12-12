@@ -21,6 +21,7 @@ import type { Role, VisibilityMode } from "@/lib/auth/types";
 import { type FiltroDePapel } from "@/lib/crm/papel-e-temperatura";
 import { ESTILO_DO_TOM } from "@/lib/design-system/tones";
 import { TOM_DA_ABA, type AbaDoInbox } from "@/lib/inbox/tom-da-tag";
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { QueueWaitSummary } from "./QueueWaitSummary";
 
 export type InboxTab = AbaDoInbox;
@@ -180,6 +181,21 @@ export function InboxFilters({ value, onChange }: Props) {
 
   return (
     <div className="space-y-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-[var(--color-text)]">Conversas</p>
+        <AjudaDaTela
+          testid="ajuda-caixa"
+          titulo="Como usar a caixa"
+          texto="A lista à esquerda é quem escreveu. O fio à direita é a conversa, no mesmo jeito de uma caixa de WhatsApp: a última frase, a hora e, quando há mensagem nova, o número azul."
+          passos={[
+            "Fila é quem ainda não tem dono. Minhas é o que está com você. IA é o automático. Fechadas guarda o que já encerrou.",
+            "Toque na pessoa para abrir a conversa. No celular, a lista some e volta com a seta.",
+            "Nada sai sozinho. Sugerir escreve um rascunho neste campo. Você revisa e só então envia.",
+            "A engrenagem, quando aparece, é cuidado da caixa: zerar a fila ou limpar. As duas pedem confirmação.",
+          ]}
+          capitulo="mensagens"
+        />
+      </div>
       <div className="relative">
         <MagnifyingGlass
           size={14}
@@ -219,7 +235,7 @@ export function InboxFilters({ value, onChange }: Props) {
                 key={tab}
                 value={tab}
                 data-testid={`inbox-tab-${tab}`}
-                className="h-7 shrink-0 gap-1 rounded-full border px-2.5 text-[11px] font-medium shadow-none data-[state=active]:shadow-none"
+                className="h-9 shrink-0 gap-1 rounded-full border px-3 text-[13px] font-medium shadow-none data-[state=active]:shadow-none"
                 style={
                   ativo
                     ? { background: cor.bg, color: cor.fg, borderColor: "transparent" }

@@ -165,7 +165,8 @@ export function ConversationListItem({
       data-papel={c?.papel ?? ""}
       onClick={() => onSelect(conversation.id)}
       className={cn(
-        "group flex w-full items-start gap-2.5 border-b border-border/60 px-3 py-2.5 text-left transition-colors duration-150 hover:bg-[var(--color-surface-elevated)]",
+        "group flex w-full items-start gap-3 border-b border-[var(--color-border)] px-3 py-3 text-left transition-colors duration-150 hover:bg-[var(--color-surface-elevated)]",
+        isSelected && "ring-2 ring-inset ring-[#1677ff]",
         classeFundoDaLinha({
           papel: c?.papel,
           selecionada: isSelected,
@@ -176,7 +177,7 @@ export function ConversationListItem({
       aria-current={isSelected ? "true" : undefined}
     >
       <div className="relative shrink-0">
-        <Avatar className="h-8 w-8">
+        <Avatar className="h-12 w-12">
           {/* Só monta a <img> quando existe arquivo: sem isso o browser pediria
               a rota para TODO contato da lista e levaria 404 em cada um sem
               foto — que é a maioria. O AvatarFallback do Radix já cobre o caso
@@ -211,7 +212,7 @@ export function ConversationListItem({
             >
               {queuePosition}º
             </span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-[var(--color-text-muted)]">
               {waitingLabel(conversation)}
             </span>
           </div>
@@ -219,19 +220,24 @@ export function ConversationListItem({
         <div className="flex items-baseline justify-between gap-2">
           <span
             className={cn(
-              "truncate text-[15px] font-semibold leading-tight",
+              "truncate text-base font-semibold leading-tight text-[var(--color-text)]",
               unread > 0 && "text-foreground",
               c?.is_anonymized && "italic text-muted-foreground",
             )}
           >
             {displayName}
           </span>
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {time}
+          <span className="flex shrink-0 items-center gap-1.5">
+            <span className="text-xs tabular-nums text-[var(--color-text-muted)]">{time}</span>
+            {unread > 0 ? (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1677ff] px-1 text-[11px] font-semibold !text-white">
+                {unread}
+              </span>
+            ) : null}
           </span>
         </div>
 
-        <p className="mt-0.5 truncate text-[13px] leading-snug text-muted-foreground">
+        <p className="mt-0.5 truncate text-sm leading-snug text-[var(--color-text-muted)]">
           {isAi ? <Robot size={12} weight="duotone" className="mr-1 inline" aria-hidden /> : null}
           {truncated ? <TextoWhatsapp texto={truncated} inline /> : "Sem mensagens"}
         </p>
@@ -264,10 +270,10 @@ export function ConversationListItem({
             <TagChip key={t} label={t} />
           ))}
           {overflow > 0 && (
-            <span className="text-[10px] text-muted-foreground">+{overflow}</span>
+            <span className="text-xs text-[var(--color-text-muted)]">+{overflow}</span>
           )}
           {mostrarAtendente && (
-            <span className="text-[10px] text-muted-foreground" data-testid="lista-rotulo-dono">
+            <span className="text-xs text-[var(--color-text-muted)]" data-testid="lista-rotulo-dono">
               {rotuloDoDono({ viewerUserId: viewerUserId ?? "", comando }).texto}
             </span>
           )}
@@ -278,11 +284,6 @@ export function ConversationListItem({
           ) : null}
           {c?.is_blocked && <StatusBadge tone="red">Bloqueado</StatusBadge>}
           {c?.is_anonymized && <StatusBadge tone="indigo">Anonimizado</StatusBadge>}
-          {unread > 0 && (
-            <StatusBadge tone="blue" className="ml-auto min-w-4 justify-center">
-              {unread}
-            </StatusBadge>
-          )}
         </div>
       </div>
     </button>

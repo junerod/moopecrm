@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -73,6 +74,19 @@ export function RiskRadarList() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex justify-end">
+        <AjudaDaTela
+          testid="ajuda-radar"
+          titulo="O que o radar mostra"
+          texto="É quem esfriou. O sinal diz a urgência. A pessoa é o contato. Desde quando conta o tempo parado. O que fazer é assumir a conversa ou abrir o quadro."
+          passos={[
+            "Crítico pede ação agora. Em risco ainda dá tempo. Em voo já tem um retorno marcado.",
+            "Assumir traz a conversa para você.",
+            "Toque na linha para abrir a conversa ou o quadro.",
+          ]}
+          capitulo="primeiro-acesso"
+        />
+      </div>
       {/* INVARIANTE 4 em forma acionável: o índice de atrito publica a CONTAGEM
           ("N demandas abertas sem próximo passo"); contagem sem lugar para agir
           viola o invariante 5. Esta é a lista que responde "e daí?". */}
@@ -104,13 +118,28 @@ export function RiskRadarList() {
         </section>
       ) : null}
 
-      <div className="flex flex-wrap gap-2" data-testid="radar-counts">
-        <Badge variant="error">{data.counts.critico} crítico</Badge>
-        <Badge variant="warning">{data.counts.em_risco} em risco</Badge>
-        <Badge variant="info">{data.counts.em_voo} em voo</Badge>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" data-testid="radar-counts">
+        <article className="rounded-2xl bg-[#9f1239] px-4 py-4 !text-white">
+          <p className="text-3xl font-bold tabular-nums leading-none">{data.counts.critico}</p>
+          <p className="mt-2 text-sm font-semibold">crítico</p>
+        </article>
+        <article className="rounded-2xl bg-[#b45309] px-4 py-4 !text-white">
+          <p className="text-3xl font-bold tabular-nums leading-none">{data.counts.em_risco}</p>
+          <p className="mt-2 text-sm font-semibold">em risco</p>
+        </article>
+        <article className="rounded-2xl bg-[#1677ff] px-4 py-4 !text-white">
+          <p className="text-3xl font-bold tabular-nums leading-none">{data.counts.em_voo}</p>
+          <p className="mt-2 text-sm font-semibold">em voo</p>
+        </article>
       </div>
 
-      <ul className="divide-y divide-border rounded-lg border border-border">
+      <div className="hidden px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)] md:grid md:grid-cols-[7rem_1fr_11rem_auto] md:gap-3">
+        <span>Sinal</span>
+        <span>Pessoa</span>
+        <span>Desde quando</span>
+        <span>O que fazer</span>
+      </div>
+      <ul className="flex flex-col gap-2 md:gap-0">
         {data.items.map((lead) => (
           <RadarRow key={lead.id} lead={lead} />
         ))}
@@ -164,7 +193,7 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
     <li
       data-testid="radar-item"
       data-risk={lead.risk}
-      className="flex items-start gap-2 pr-3 transition-colors hover:bg-accent/50"
+      className="grid grid-cols-1 gap-2 rounded-2xl bg-[var(--color-surface)] p-3 text-[var(--color-text)] ring-1 ring-[var(--color-border)] md:grid-cols-[7rem_1fr_11rem_auto] md:items-center md:gap-3 md:rounded-none md:bg-transparent md:px-1 md:ring-0 md:border-b md:border-[var(--color-border)]"
     >
       <Link href={href} className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3">
         <Badge variant={meta.variant} className="mt-0.5 shrink-0">

@@ -6,14 +6,13 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useCampanhas, useCancelarCampanha } from "@/hooks/campanhas/useCampanhas";
 import { lerSettings, statusVisual } from "@/lib/campanhas/settings";
-import { rotuloStatusCampanha, tomStatusCampanha } from "@/lib/campanhas/rotulos";
+import { rotuloStatusCampanha } from "@/lib/campanhas/rotulos";
 import { faixaDaCampanha, type FaixaDaCampanha } from "@/lib/campanhas/faixa";
-import { rotuloDoObjetivo } from "@/lib/campanhas/objetivo";
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { PainelDeAjuda } from "@/components/ajuda/PainelDeAjuda";
 import { AppCard } from "@/components/ds/AppCard";
 import { EmptyState } from "@/components/ds/EmptyState";
-import { StatusBadge } from "@/components/ds/StatusBadge";
-import { CaretRight, Megaphone } from "@/lib/ui/icons";
+import { Megaphone } from "@/lib/ui/icons";
 import { CompararCampanhas } from "./comparar";
 
 const FAIXAS: Array<{ id: FaixaDaCampanha; titulo: string; ajuda: string }> = [
@@ -55,8 +54,28 @@ export function CampanhasClient({
     return faixaDaCampanha(statusVisual(c.status, lerSettings(c.settings))) === faixa;
   });
 
+  const COR_FAIXA: Record<FaixaDaCampanha, string> = {
+    no_ar: "#0f766e",
+    preparando: "#b45309",
+    encerradas: "#0b1f3a",
+  };
+
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex justify-end">
+        <AjudaDaTela
+          testid="ajuda-campanhas"
+          titulo="Como funciona uma campanha"
+          texto="É um recado para várias pessoas. O cartão colorido filtra o que está no ar, o que ainda prepara e o que já encerrou. A lista mostra o canal, o ritmo, quantas saíram e se pausou."
+          passos={[
+            "Criar campanha — escolha o motivo.",
+            "Marque o público e escreva o texto. O nome da pessoa entra no rascunho.",
+            "Celular só fala com quem já conversou. Número com modelo aprovado avisa a base.",
+            "Abra a campanha para ver quem ficou de fora e por quê.",
+          ]}
+          capitulo="campanhas"
+        />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[var(--color-text-muted)]">
           {podeEnviar
@@ -108,18 +127,14 @@ export function CampanhasClient({
             key={c.id}
             type="button"
             data-testid={`campanha-faixa-${c.id}`}
+            aria-pressed={faixa === c.id}
             onClick={() => setFaixa((atual) => (atual === c.id ? null : c.id))}
-            className="text-left"
+            className={`rounded-2xl px-4 py-4 text-left text-white shadow-md ${faixa === c.id ? "ring-2 ring-white ring-offset-2 ring-offset-[var(--color-bg)]" : ""}`}
+            style={{ background: COR_FAIXA[c.id] }}
           >
-            <AppCard
-              className={`text-center ${faixa === c.id ? "ring-2 ring-[var(--color-accent)]" : ""}`}
-            >
-              <p className="text-xs text-[var(--color-text-muted)]">{c.titulo}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--color-text)]">
-                {contagem(c.id)}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">{c.ajuda}</p>
-            </AppCard>
+            <p className="text-3xl font-bold tabular-nums leading-none">{contagem(c.id)}</p>
+            <p className="mt-2 text-sm font-semibold !text-white">{c.titulo}</p>
+            <p className="mt-1 text-xs !text-white/85">{c.ajuda}</p>
           </button>
         ))}
       </div>
@@ -140,7 +155,15 @@ export function CampanhasClient({
         />
       ) : null}
 
-      <ul className="space-y-2" data-testid="campanhas-lista">
+      <div className="hidden px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)] md:grid md:grid-cols-[1.4fr_0.8fr_0.8fr_0.6fr_1fr_auto] md:gap-3">
+        <span>Nome</span>
+        <span>Canal</span>
+        <span>Ritmo</span>
+        <span>Enviadas</span>
+        <span>Pausa</span>
+        <span className="sr-only">Ações</span>
+      </div>
+      <ul className="space-y-2 md:space-y-0" data-testid="campanhas-lista">
         {visiveis.length === 0 ? (
           <li>
             <EmptyState
@@ -180,46 +203,26 @@ export function CampanhasClient({
                     data-testid={`campanha-abrir-${c.id}`}
                     className="min-w-0 flex-1 cursor-pointer"
                   >
-                    <AppCard hover className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[var(--color-text)]">
-                          {c.name}
-                        </p>
-                        <p className="mt-0.5 line-clamp-1 text-xs text-[var(--color-text-muted)]">
-                          {rotuloDoObjetivo(settings.objective)} · {canal}
-                          {c.body_text ? ` · ${c.body_text}` : ""}
-                        </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <StatusBadge tone={tomStatusCampanha(vis)}>
-                            {rotuloStatusCampanha(vis)}
-                          </StatusBadge>
-                          {settings.pausa_motivo ? (
-                            <span className="text-xs text-[var(--color-text-muted)]">
-                              Pausada: {settings.pausa_motivo}
-                            </span>
-                          ) : null}
-                          {m && m.destinatarios > 0 ? (
-                            <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
-                              {m.enviadas} enviadas
-                              {m.respondidas > 0 ? ` · ${m.respondidas} respostas` : ""}
-                              {m.ganhos > 0 ? ` · ${m.ganhos} ganhos` : ""}
-                              {m.falharam > 0 ? ` · ${m.falharam} falhas` : ""}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-[var(--color-text-muted)]">
-                              {c.finished_at
-                                ? `Encerrada ${quando(c.finished_at)}`
-                                : c.started_at
-                                  ? `Iniciada ${quando(c.started_at)}`
-                                  : `Criada ${quando(c.created_at)}`}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--color-text-muted)]">
-                        Ver resultado
-                        <CaretRight size={14} />
-                      </span>
+                    <AppCard hover className="grid grid-cols-1 gap-2 md:grid-cols-[1.4fr_0.8fr_0.8fr_0.6fr_1fr] md:items-center md:gap-3">
+                      <p className="truncate text-sm font-semibold text-[var(--color-text)]">
+                        {c.name}
+                      </p>
+                      <p className="text-sm text-[var(--color-text)]">
+                        <span className="font-semibold md:hidden">Canal · </span>
+                        {canal}
+                      </p>
+                      <p className="text-sm text-[var(--color-text)]">
+                        <span className="font-semibold md:hidden">Ritmo · </span>
+                        {rotuloStatusCampanha(vis)}
+                      </p>
+                      <p className="text-sm tabular-nums text-[var(--color-text)]">
+                        <span className="font-semibold md:hidden">Enviadas · </span>
+                        {m?.enviadas ?? 0}
+                      </p>
+                      <p className="truncate text-sm text-[var(--color-text)]">
+                        <span className="font-semibold md:hidden">Pausa · </span>
+                        {settings.pausa_motivo ?? "—"}
+                      </p>
                     </AppCard>
                   </Link>
                   {items.length >= 2 ? (
@@ -255,11 +258,3 @@ export function CampanhasClient({
   );
 }
 
-function quando(iso: string): string {
-  return new Date(iso).toLocaleString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
