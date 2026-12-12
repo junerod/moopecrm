@@ -108,6 +108,7 @@ export function CampanhasClient({
           <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-muted)]">
             Direct em massa não existe. O caminho é: rascunho, aprovação, imagem em https, publicar.
             Comentário e Direct caem na caixa. A resposta privada sai uma vez, quando alguém pede.
+            Post turbinado fica no Meta Business: esta lista não mostra verba de anúncio.
           </p>
           <ol className="mt-3 space-y-1 text-sm text-[var(--color-text)]">
             <li>1. Conecte a conta em Conexões, se ainda não conectou.</li>

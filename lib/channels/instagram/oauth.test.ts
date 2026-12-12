@@ -8,6 +8,7 @@ import {
 import {
   configuracaoDoAppMeta,
   montarUrlDeConsentimento,
+  renovarTokenInstagram,
   trocarCodigoPorConta,
 } from "./oauth";
 
@@ -176,5 +177,22 @@ describe("trocarCodigoPorConta", () => {
       fetchImpl: fetchImpl as typeof fetch,
     });
     expect(r).toEqual({ erro: "conta_diferente" });
+  });
+});
+
+describe("renovarTokenInstagram", () => {
+  it("pede a renovação do token longo e não inventa um se a Meta recusar", async () => {
+    const ok = await renovarTokenInstagram(async (input) => {
+      const href = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      expect(href).toContain("grant_type=ig_refresh_token");
+      expect(href).not.toContain("ig_exchange_token");
+      return Response.json({ access_token: "longo-novo" });
+    }, "longo-velho");
+    expect(ok).toEqual({ token: "longo-novo" });
+
+    const ruim = await renovarTokenInstagram(async () => {
+      return Response.json({ error: { message: "Session has expired" } }, { status: 400 });
+    }, "morto");
+    expect(ruim).toEqual({ erro: "Session has expired" });
   });
 });

@@ -229,6 +229,21 @@ export async function gravarSessaoDirect(
   return { error: null };
 }
 
+export async function substituirTokenDirect(
+  admin: SupabaseClient,
+  input: { organizationId: string; accountId: string; token: string },
+): Promise<boolean> {
+  const cifrado = await encryptWebhookSecret(admin, input.token);
+  if (!cifrado) return false;
+  const { error } = await admin
+    .from("channel_sessions")
+    .update({ meta_token_encrypted: cifrado } as never)
+    .eq("organization_id", input.organizationId)
+    .eq("provider", CHANNEL_PROVIDER_INSTAGRAM)
+    .eq("instagram_account_id", input.accountId);
+  return !error;
+}
+
 export async function sincronizarDirectDaOrg(
   admin: SupabaseClient,
   organizationId: string,

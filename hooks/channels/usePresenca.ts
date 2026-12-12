@@ -17,7 +17,7 @@ export interface PostDaPresenca {
 
 export interface PresencaLida {
   data: {
-    situacao: "pronto" | "sem_conta" | "sem_permissao" | "rede";
+    situacao: "pronto" | "sem_conta" | "sem_permissao" | "token_expirado" | "rede";
     detalhe: string | null;
     nome: string | null;
     posts: PostDaPresenca[];

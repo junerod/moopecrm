@@ -37,6 +37,17 @@ describe("leitura da conta", () => {
     expect(motivoDaFalha(403, "(#10) permission denied")).toBe("sem_permissao");
     expect(motivoDaFalha(500, "timeout")).toBe("rede");
   });
+
+  it("sessão vencida da Meta pede autorização de novo, não uma falha genérica", () => {
+    expect(
+      motivoDaFalha(
+        400,
+        "Error validating access token: Session has expired on Saturday, 14-Nov-26 12:54:38 PST.",
+        190,
+      ),
+    ).toBe("token_expirado");
+    expect(motivoDaFalha(401, "Session has expired")).toBe("token_expirado");
+  });
 });
 
 describe("brief de concorrente", () => {

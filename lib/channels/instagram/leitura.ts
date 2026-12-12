@@ -7,7 +7,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { resolveDirectCreds } from "./credentials";
-import { estadoDoDirect } from "./connect";
+import { estadoDoDirect, substituirTokenDirect } from "./connect";
+import { renovarTokenInstagram } from "./oauth";
 
 export interface PostLido {
   id: string;
@@ -69,8 +70,17 @@ export function contarPorMidia(linhas: unknown[]): Record<string, number> {
   return n;
 }
 
-export function motivoDaFalha(status: number, message: string): "sem_permissao" | "rede" {
+export type MotivoDaLeitura = "sem_permissao" | "token_expirado" | "rede";
+
+export function motivoDaFalha(status: number, message: string, code?: number): MotivoDaLeitura {
   const m = message.toLowerCase();
+  if (
+    code === 190 ||
+    m.includes("session has expired") ||
+    m.includes("error validating access token")
+  ) {
+    return "token_expirado";
+  }
   if (status === 400 || status === 403 || m.includes("permission") || m.includes("oauth")) {
     return "sem_permissao";
   }
@@ -83,7 +93,7 @@ export async function lerPostsDaConta(
   fetchImpl: typeof fetch = fetch,
 ): Promise<
   | { ok: true; nome: string | null; posts: PostLido[] }
-  | { ok: false; motivo: "sem_conta" | "sem_permissao" | "rede"; detalhe?: string }
+  | { ok: false; motivo: "sem_conta" | MotivoDaLeitura; detalhe?: string }
 > {
   const estado = await estadoDoDirect(admin, organizationId, "http://local");
   if (!estado.connected || !estado.accountId) return { ok: false, motivo: "sem_conta" };
@@ -93,18 +103,57 @@ export async function lerPostsDaConta(
   });
   if (!creds) return { ok: false, motivo: "sem_conta" };
 
-  const fields = "id,caption,media_type,timestamp,permalink,like_count,comments_count";
-  const url = `https://graph.instagram.com/${creds.graphVersion}/me/media?fields=${fields}&limit=25`;
-  let res: Response;
+  let token = creds.token;
+  let lido: { res: Response; body: unknown };
   try {
-    res = await fetchImpl(url, { headers: { Authorization: `Bearer ${creds.token}` } });
+    lido = await pedirMidia(fetchImpl, creds.graphVersion, token);
   } catch {
     return { ok: false, motivo: "rede" };
   }
-  const body: unknown = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const message = str(obj(obj(body)?.error)?.message) ?? `http_${res.status}`;
-    return { ok: false, motivo: motivoDaFalha(res.status, message), detalhe: message };
+  if (!lido.res.ok && creds.source === "session") {
+    const falha = falhaDoCorpo(lido.res.status, lido.body);
+    if (falha.motivo === "token_expirado") {
+      const renovado = await renovarTokenInstagram(fetchImpl, token);
+      if ("token" in renovado) {
+        const gravou = await substituirTokenDirect(admin, {
+          organizationId,
+          accountId: creds.accountId,
+          token: renovado.token,
+        });
+        if (gravou) {
+          token = renovado.token;
+          try {
+            lido = await pedirMidia(fetchImpl, creds.graphVersion, token);
+          } catch {
+            return { ok: false, motivo: "rede" };
+          }
+        }
+      }
+    }
   }
-  return { ok: true, nome: estado.displayName, posts: postsDoCorpo(body) };
+  if (!lido.res.ok) {
+    const falha = falhaDoCorpo(lido.res.status, lido.body);
+    if (falha.motivo === "token_expirado") return { ok: false, motivo: "token_expirado" };
+    return { ok: false, motivo: falha.motivo, detalhe: falha.message };
+  }
+  return { ok: true, nome: estado.displayName, posts: postsDoCorpo(lido.body) };
+}
+
+function falhaDoCorpo(status: number, body: unknown): { motivo: MotivoDaLeitura; message: string } {
+  const error = obj(obj(body)?.error);
+  const message = str(error?.message) ?? `http_${status}`;
+  const code = typeof error?.code === "number" ? error.code : undefined;
+  return { motivo: motivoDaFalha(status, message, code), message };
+}
+
+async function pedirMidia(
+  fetchImpl: typeof fetch,
+  graphVersion: string,
+  token: string,
+): Promise<{ res: Response; body: unknown }> {
+  const fields = "id,caption,media_type,timestamp,permalink,like_count,comments_count";
+  const url = `https://graph.instagram.com/${graphVersion}/me/media?fields=${fields}&limit=25`;
+  const res = await fetchImpl(url, { headers: { Authorization: `Bearer ${token}` } });
+  const body: unknown = await res.json().catch(() => ({}));
+  return { res, body };
 }

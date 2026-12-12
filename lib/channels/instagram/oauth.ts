@@ -137,6 +137,24 @@ async function pedirToken(
   return { token: body.access_token, userId: body.user_id ? String(body.user_id) : undefined };
 }
 
+export async function renovarTokenInstagram(
+  fetchImpl: typeof fetch,
+  token: string,
+): Promise<{ token: string } | { erro: string }> {
+  const url = new URL("https://graph.instagram.com/refresh_access_token");
+  url.searchParams.set("grant_type", "ig_refresh_token");
+  url.searchParams.set("access_token", token);
+  const res = await fetchImpl(url);
+  const body = (await res.json().catch(() => ({}))) as {
+    access_token?: string;
+    error?: { message?: string };
+  };
+  if (!body.access_token) {
+    return { erro: body.error?.message ?? `http_${res.status}` };
+  }
+  return { token: body.access_token };
+}
+
 async function alongarToken(
   fetchImpl: typeof fetch,
   app: AppMeta,

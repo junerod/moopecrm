@@ -48,7 +48,7 @@ function Ajuda() {
         <li>
           <strong className="text-foreground">Posts.</strong> Curtidas e comentários são da
           sua conta. O número de conversas é o que nasceu de um comentário e caiu na caixa.
-          Alcance de anúncio não aparece aqui — mostrar zero seria mentir.
+          Post turbinado e verba de anúncio ficam no Meta Business, não neste login.
         </li>
         <li>
           <strong className="text-foreground">Concorrente.</strong> Cole o texto público.
@@ -223,6 +223,17 @@ export function PresencaClient() {
             </Button>
           </div>
         ) : null}
+        {dados?.situacao === "token_expirado" ? (
+          <div className="space-y-2 text-sm" data-testid="presenca-token-expirado">
+            <p>
+              A sessão da Meta expirou. Os posts não voltam sozinhos: autorize a conta de
+              novo. O Direct que já atende continua até você concluir.
+            </p>
+            <Button asChild size="sm">
+              <a href="/api/v1/channels/direct/oauth?ampliar=1">Autorizar de novo</a>
+            </Button>
+          </div>
+        ) : null}
         {dados?.situacao === "sem_permissao" ? (
           <div className="space-y-2 text-sm" data-testid="presenca-sem-permissao">
             <p>
@@ -240,6 +251,22 @@ export function PresencaClient() {
           </p>
         ) : null}
         {dados?.situacao === "pronto" ? <Ranking posts={dados.posts} /> : null}
+      </Card>
+
+      <Card className="space-y-2 p-4" data-testid="presenca-anuncios">
+        <h2 className="text-sm font-semibold">Post turbinado e campanha paga</h2>
+        <p className="text-sm text-muted-foreground">
+          Esta conexão lê os posts da conta: comentário, curtida e o que caiu na caixa.
+          Não lê verba, alcance de anúncio nem campanha do Gerenciador.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Isso existe na API de anúncios do Meta Business, com a conta de anúncios ligada
+          ao Instagram e a permissão de leitura de anúncios. É outro login, o do Business,
+          não o do Direct. Sem essa autorização, uma lista de campanha aqui seria inventada.
+        </p>
+        <Button asChild size="sm" variant="outline">
+          <Link href="/app/campanhas">Campanhas de WhatsApp</Link>
+        </Button>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
