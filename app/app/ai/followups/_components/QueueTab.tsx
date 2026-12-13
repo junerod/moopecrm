@@ -130,6 +130,9 @@ export function QueueTab({ canWrite }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-sm text-[var(--color-text-muted)]">
+        Quem já está na fila de um recado. Dá para buscar, filtrar e cancelar o que ainda não saiu.
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-56">
           <MagnifyingGlass

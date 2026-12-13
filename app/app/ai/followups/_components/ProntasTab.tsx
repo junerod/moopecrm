@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { AppIcon } from "@/components/ds/AppIcon";
 import { ProximoPasso } from "@/components/ds/ProximoPasso";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Clock } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,7 +82,15 @@ export function ProntasTab({
         </div>
       ) : null}
       <Card id="pronto-followup-24h" className="space-y-3 p-4" data-testid="pronto-followup-24h">
-        <h2 className="text-sm font-semibold">Lembrar cliente se ele não responder</h2>
+        <div className="flex items-start gap-3">
+          <AppIcon icon={Clock} tone="amber" />
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold">Lembrar cliente se ele não responder</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Um recado, uma espera, um botão. Sem quadro.
+            </p>
+          </div>
+        </div>
         <p className="text-sm text-muted-foreground">
           Se o cliente ficar em silêncio, o sistema manda este recado. Se ele
           responder, o lembrete para. Funciona mesmo com a IA desligada.

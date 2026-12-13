@@ -1,4 +1,5 @@
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import type { TomDs } from "@/lib/design-system/tones";
 import type { FollowupFlowStatus } from "@/hooks/followup/useFollowupFlows";
 
 const LABEL: Record<FollowupFlowStatus, string> = {
@@ -7,22 +8,16 @@ const LABEL: Record<FollowupFlowStatus, string> = {
   disabled: "Desativado",
 };
 
-const VARIANT: Record<FollowupFlowStatus, "neutral" | "success" | "warning"> = {
-  draft: "neutral",
-  active: "success",
-  disabled: "warning",
-};
-
-const COR: Record<FollowupFlowStatus, string> = {
-  draft: "!bg-[#0b1f3a] !text-white",
-  active: "!bg-[#0f766e] !text-white",
-  disabled: "!bg-[#b45309] !text-white",
+const TOM: Record<FollowupFlowStatus, TomDs> = {
+  draft: "indigo",
+  active: "green",
+  disabled: "amber",
 };
 
 export function FlowStatusBadge({ status }: { status: FollowupFlowStatus }) {
   return (
-    <Badge variant={VARIANT[status]} aria-label={`status: ${LABEL[status]}`} className={COR[status]}>
+    <StatusBadge tone={TOM[status]} aria-label={`status: ${LABEL[status]}`}>
       {LABEL[status]}
-    </Badge>
+    </StatusBadge>
   );
 }

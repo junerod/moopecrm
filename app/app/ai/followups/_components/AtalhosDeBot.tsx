@@ -2,15 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+
+import { AppIcon } from "@/components/ds/AppIcon";
 import { useCreateFollowupFlow } from "@/hooks/followup/useFollowupFlows";
+import type { TomDs } from "@/lib/design-system/tones";
 import type { IdDeModeloPronto } from "@/lib/followup/modelo-de-menu";
+import { Bell, Car, PencilSimple, Scales, Storefront } from "@/lib/ui/icons";
 
 type Atalho = {
   id: IdDeModeloPronto | "meu";
   nome: string;
   explica: string;
   nomeDoBot: string;
-  classe: string;
+  icon: typeof Storefront;
+  tone: TomDs;
 };
 
 const ATALHOS: Atalho[] = [
@@ -19,35 +24,40 @@ const ATALHOS: Atalho[] = [
     nome: "Jurídico",
     explica: "Advogado e agendar chamam alguém. A dúvida segue para o assistente.",
     nomeDoBot: "Recepção",
-    classe: "border-amber-500/40 bg-amber-500/10",
+    icon: Scales,
+    tone: "amber",
   },
   {
     id: "locadora",
     nome: "Locadora",
-    explica: "Locatário, carro e boleto vão para o assistente da locadora. Socorro chama uma pessoa.",
+    explica: "Contrato, placa e boleto saem do Moope. Socorro chama uma pessoa.",
     nomeDoBot: "Recepção da locadora",
-    classe: "border-orange-500/40 bg-orange-500/10",
+    icon: Car,
+    tone: "teal",
   },
   {
     id: "loja",
     nome: "Primeiro atendimento da loja",
     explica: "Vendas chama alguém. A dúvida segue para o assistente. Horário já vem escrito.",
     nomeDoBot: "Recepção da loja",
-    classe: "border-sky-500/40 bg-sky-500/10",
+    icon: Storefront,
+    tone: "blue",
   },
   {
     id: "aviso",
     nome: "Só avisar a equipe",
     explica: "Sem menu. A pessoa escreve e a equipe lê um comentário na Central.",
     nomeDoBot: "Avisar a equipe",
-    classe: "border-emerald-500/40 bg-emerald-500/10",
+    icon: Bell,
+    tone: "green",
   },
   {
     id: "meu",
     nome: "Montar o meu",
-    explica: "Um passo a passo pergunta o nome, quantas opções e o que cada uma faz.",
+    explica: "Pergunta o nome, quantas opções e o que cada uma faz.",
     nomeDoBot: "Meu bot",
-    classe: "border-violet-500/40 bg-violet-500/10",
+    icon: PencilSimple,
+    tone: "violet",
   },
 ];
 
@@ -79,16 +89,7 @@ export function AtalhosDeBot({ canWrite }: { canWrite: boolean }) {
       <div>
         <h2 className="text-sm font-semibold text-[var(--color-text)]">Como começar</h2>
         <p className="mt-0.5 max-w-3xl text-sm text-[var(--color-text-muted)]">
-          Escolha um atalho. O desenho entra pronto. Publique só um bot de primeira mensagem —
-          dois publicados respondem juntos.
-        </p>
-      </div>
-      <div className="rounded-xl border border-orange-500/30 bg-orange-500/10 px-4 py-3 text-sm leading-relaxed text-[var(--color-text)]">
-        <p className="font-medium">Locadora e o Moope</p>
-        <p className="mt-1 text-[var(--color-text-muted)]">
-          Locatário, investidor, carro e boleto soltam o assistente publicado. Na locadora esse
-          assistente consulta o Moope: contrato, placa, boleto, carros. Socorro, equipe e outro
-          WhatsApp chamam uma pessoa e deixam o pedido. A conversa não pula de número.
+          Escolha um modelo. O quadro abre pronto. Publique só um menu de primeira mensagem.
         </p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -99,13 +100,16 @@ export function AtalhosDeBot({ canWrite }: { canWrite: boolean }) {
             disabled={!canWrite || criar.isPending}
             onClick={() => usar(atalho)}
             data-testid={`atalho-${atalho.id}`}
-            className={`rounded-xl border px-3 py-3 text-left disabled:opacity-60 ${atalho.classe}`}
+            className="flex h-full items-start gap-3 rounded-[12px] bg-[var(--color-surface)] px-3.5 py-3 text-left shadow-[var(--shadow-sm)] ring-1 ring-[var(--color-border)] transition-shadow hover:shadow-[var(--shadow-md)] disabled:opacity-60"
           >
-            <span className="block text-sm font-semibold">{atalho.nome}</span>
-            <span className="mt-0.5 block text-xs text-[var(--color-text-muted)]">{atalho.explica}</span>
-            {qual === atalho.id ? (
-              <span className="mt-2 block text-xs font-medium">Abrindo o quadro…</span>
-            ) : null}
+            <AppIcon icon={atalho.icon} tone={atalho.tone} />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-[var(--color-text)]">{atalho.nome}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-[var(--color-text-muted)]">{atalho.explica}</span>
+              {qual === atalho.id ? (
+                <span className="mt-1 block text-xs font-medium text-[var(--moope-primary)]">Abrindo o quadro…</span>
+              ) : null}
+            </span>
           </button>
         ))}
       </div>
