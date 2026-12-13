@@ -111,45 +111,50 @@ export function InboxFilters({ value, onChange }: Props) {
 
   const extras = (idNaoLidos: string) => (
     <>
-      {showChannelSwitch && (
+      <div
+        data-testid="filtros-lado-a-lado"
+        className={`grid gap-1.5 ${showChannelSwitch ? "grid-cols-2" : "grid-cols-1"}`}
+      >
+        {showChannelSwitch && (
+          <Select
+            value={value.channel_session_id ?? "all"}
+            onValueChange={(v) =>
+              onChange({ ...value, channel_session_id: v === "all" ? undefined : v })
+            }
+          >
+            <SelectTrigger className="h-8 min-w-0 px-2 text-xs" aria-label="Filtrar por canal">
+              <SelectValue placeholder={t("Todos os números")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os números</SelectItem>
+              {filtroForaDaLista && value.channel_session_id != null && (
+                <SelectItem value={value.channel_session_id}>Número removido</SelectItem>
+              )}
+              {channels?.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {channelLabel(c)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
         <Select
-          value={value.channel_session_id ?? "all"}
-          onValueChange={(v) =>
-            onChange({ ...value, channel_session_id: v === "all" ? undefined : v })
-          }
+          value={value.papel}
+          onValueChange={(v) => onChange({ ...value, papel: v as FiltroDePapel })}
         >
-          <SelectTrigger className="h-8 text-sm" aria-label="Filtrar por canal">
-            <SelectValue placeholder={t("Todos os números")} />
+          <SelectTrigger className="h-8 min-w-0 px-2 text-xs" aria-label="Filtrar por papel">
+            <SelectValue placeholder={t("Comercial")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos os números</SelectItem>
-            {filtroForaDaLista && value.channel_session_id != null && (
-              <SelectItem value={value.channel_session_id}>Número removido</SelectItem>
-            )}
-            {channels?.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {channelLabel(c)}
+            {FILTRO_PAPEL_OPCOES.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-      )}
-
-      <Select
-        value={value.papel}
-        onValueChange={(v) => onChange({ ...value, papel: v as FiltroDePapel })}
-      >
-        <SelectTrigger className="h-8 text-sm" aria-label="Filtrar por papel">
-          <SelectValue placeholder={t("Comercial")} />
-        </SelectTrigger>
-        <SelectContent>
-          {FILTRO_PAPEL_OPCOES.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      </div>
 
       {(tagVocabulary?.length ?? 0) > 0 && (
         <Select
@@ -229,12 +234,16 @@ export function InboxFilters({ value, onChange }: Props) {
         onValueChange={(v) => onChange({ ...value, tab: v as InboxTab })}
       >
         {/*
-          A lista compartilhada rola na horizontal e esconde a barra. Nesta
-          coluna estreita isso cortava Fechadas, IA e Ligações sem avisar.
-          Quebrar a linha mostra todas. Alargar a lista (a borda da coluna)
-          põe de novo numa linha só, quando couber.
+          A lista compartilhada tem altura fixa e rola na horizontal. O `!`
+          ganha dessa regra: senão Fechadas, IA e Ligações ficam cortadas
+          numa linha só, como na foto. O auto-fit põe três por linha na
+          coluna estreita e uma linha só quando a pessoa alarga a lista.
         */}
-        <TabsList className="flex h-auto w-full flex-wrap items-center justify-start gap-1 overflow-x-visible bg-transparent p-0">
+        <TabsList
+          data-testid="abas-da-caixa"
+          className="!grid !h-auto !w-full !max-w-none !overflow-visible !bg-transparent !p-0"
+          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(4.6rem, 1fr))", gap: "0.25rem" }}
+        >
           {tabs.map((tab) => {
             const meta = INBOX_TABS.find((t) => t.value === tab)!;
             const count = countFor[tab];
@@ -245,7 +254,7 @@ export function InboxFilters({ value, onChange }: Props) {
                 key={tab}
                 value={tab}
                 data-testid={`inbox-tab-${tab}`}
-                className="h-8 shrink-0 gap-1 rounded-full border px-2.5 text-[12.5px] font-medium shadow-none data-[state=active]:shadow-none"
+                className="!h-8 !w-full min-w-0 justify-center gap-1 !rounded-full border !px-1 text-[11px] font-medium !shadow-none data-[state=active]:shadow-none"
                 style={
                   ativo
                     ? { background: cor.bg, color: cor.fg, borderColor: "transparent" }

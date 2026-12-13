@@ -19,8 +19,9 @@ describe("largura da caixa", () => {
 
   it("as abas quebram a linha em vez de esconder o resto, e a marca do celular fica ao lado do menu", () => {
     const filtros = readFileSync("components/inbox/InboxFilters.tsx", "utf8");
-    expect(filtros).toContain("flex-wrap");
-    expect(filtros).toContain("overflow-x-visible");
+    expect(filtros).toContain("repeat(auto-fit, minmax(4.6rem, 1fr))");
+    expect(filtros).toContain("!overflow-visible");
+    expect(filtros).toContain("grid-cols-2");
     expect(filtros).not.toContain("flex-nowrap");
     const topo = readFileSync("components/shell/TopBar.tsx", "utf8");
     expect(topo).toContain('data-testid="marca-no-celular"');
