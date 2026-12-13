@@ -5,13 +5,46 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
+import { AppCard } from "@/components/ds/AppCard";
+import { AppIcon } from "@/components/ds/AppIcon";
 import { ProximoPasso } from "@/components/ds/ProximoPasso";
+import { StatusBadge } from "@/components/ds/StatusBadge";
 import { TestDriveDoPack } from "@/components/negocio/TestDriveDoPack";
 import { Button } from "@/components/ui/button";
 import { perguntaDeTeste } from "@/lib/business-packs/apresentacao";
 import { resolverPack } from "@/lib/business-packs/catalogo";
-import { Key, Warning } from "@/lib/ui/icons";
-import { cn } from "@/lib/utils";
+import type { TomDs } from "@/lib/design-system/tones";
+import {
+  CalendarCheck,
+  ChatCircle,
+  FileText,
+  Gear,
+  Handshake,
+  Headset,
+  Key,
+  Pause,
+  Play,
+  Plus,
+  Receipt,
+  Robot,
+  Storefront,
+  Users,
+  Warning,
+} from "@/lib/ui/icons";
+
+const VISUAL: Record<string, { icon: typeof Robot; tone: TomDs }> = {
+  recepcao: { icon: Headset, tone: "indigo" },
+  comercial: { icon: Handshake, tone: "teal" },
+  financeiro: { icon: Receipt, tone: "amber" },
+  disponibilidade: { icon: CalendarCheck, tone: "cyan" },
+  atendimento: { icon: ChatCircle, tone: "blue" },
+  relacionamento: { icon: Users, tone: "violet" },
+  documentos: { icon: FileText, tone: "indigo" },
+};
+
+function visualDo(key: string | null) {
+  return (key && VISUAL[key]) || { icon: Robot, tone: "violet" as const };
+}
 
 import { pauseAgentAction } from "../_actions";
 
@@ -120,9 +153,8 @@ export function LandingAssistentes({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
                 <h1 className="text-xl font-semibold tracking-tight !text-white sm:text-2xl">Assistentes</h1>
-                <p className="mt-1 max-w-xl text-sm leading-relaxed !text-white/80">
-                  Quem fala com o cliente: o jeito de responder, o que sabe e se
-                  está ligado. O menu 1, 2, 3 do WhatsApp fica em{" "}
+                <p className="mt-1 max-w-xl text-sm leading-snug !text-white/80">
+                  Quem responde o cliente. O menu 1, 2, 3 fica em{" "}
                   <Link href="/app/ai/followups" className="font-medium !text-white underline underline-offset-2">
                     Bots
                   </Link>
@@ -130,7 +162,7 @@ export function LandingAssistentes({
                 </p>
                 {packAtivo && packLabel ? (
                   <p
-                    className="mt-3 inline-flex rounded-full bg-[#0f766e] px-2.5 py-1 text-sm font-medium !text-white"
+                    className="mt-3 inline-flex rounded-full bg-[#0f766e] px-2.5 py-0.5 text-xs font-medium !text-white"
                     data-testid="pack-locadora-banner"
                   >
                     Pack ativo: {packLabel}
@@ -155,14 +187,16 @@ export function LandingAssistentes({
                 capitulo="agente"
               />
               {canWrite ? (
-                <Button asChild className="!bg-[#1677ff] !text-white">
+                <Button asChild size="sm" className="!bg-[#1677ff] !text-white">
                   <Link href="/app/ai/agents/simples" data-testid="criar-assistente">
-                    + Criar assistente
+                    <Plus size={14} aria-hidden />
+                    Criar assistente
                   </Link>
                 </Button>
               ) : null}
-              <Button asChild variant="outline" className="!bg-white !text-[#0b1f3a]">
+              <Button asChild size="sm" variant="outline" className="!bg-white !text-[#0b1f3a]">
                 <Link href="/app/modelos-prontos" data-testid="ir-modelos-prontos">
+                  <Storefront size={14} aria-hidden />
                   Modelos prontos
                 </Link>
               </Button>
@@ -222,107 +256,108 @@ export function LandingAssistentes({
         />
       ) : null}
 
-      <ul className="flex flex-col gap-3" data-testid="meus-assistentes">
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" data-testid="meus-assistentes">
         {ordenados.map((card) => {
-          const papel = card.description;
+          const visual = visualDo(card.specialtyKey);
+          const pausado = !card.ativo;
           return (
-            <li
-              key={card.id}
-              data-testid={`card-assistente-${card.specialtyKey ?? card.id}`}
-              className={cn(
-                "rounded-2xl border bg-[var(--color-surface)] p-4 transition-shadow hover:shadow-sm",
-                card.ativo
-                  ? "border-emerald-500/30 shadow-[inset_0_0_0_1px_color-mix(in_oklab,theme(colors.emerald.500)_12%,transparent)]"
-                  : "border-[var(--color-border)]",
-              )}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-medium">{card.name}</p>
-                  <p className="text-sm text-muted-foreground">{papel}</p>
+            <li key={card.id} data-testid={`card-assistente-${card.specialtyKey ?? card.id}`} className="min-w-0">
+              <AppCard className="flex h-full flex-col" hover>
+                <div className="flex items-start gap-3">
+                  <AppIcon icon={visual.icon} tone={card.ativo ? visual.tone : "amber"} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate text-sm font-semibold text-[var(--color-text)]">{card.name}</p>
+                      <StatusBadge
+                        tone={card.ativo ? "green" : "amber"}
+                        data-testid={`assistente-status-${card.id}`}
+                      >
+                        {card.ativo ? "Ativo" : "Inativo"}
+                      </StatusBadge>
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--color-text-muted)]">
+                      {card.description}
+                    </p>
+                    {card.principal || card.jaExistia ? (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {card.principal ? (
+                          <StatusBadge tone="violet" data-testid="assistente-principal" title="Recebe primeiro o atendimento">
+                            Principal
+                          </StatusBadge>
+                        ) : null}
+                        {card.jaExistia ? <StatusBadge tone="indigo">Já existia</StatusBadge> : null}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-                <span
-                  className={cn(
-                    "inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold !text-white",
-                    card.ativo ? "!bg-[#0f766e]" : "!bg-[#b45309]",
-                  )}
-                  data-testid={`assistente-status-${card.id}`}
-                >
-                  {card.ativo ? "Ativo" : "Inativo"}
-                </span>
-              </div>
-              {card.principal ? (
-                <p className="mt-2 text-xs font-medium text-[var(--color-ai-fg)]" data-testid="assistente-principal">
-                  Principal — recebe primeiro o atendimento
-                </p>
-              ) : null}
-              {card.jaExistia ? (
-                <p className="mt-2 text-xs text-muted-foreground">Já existia na empresa</p>
-              ) : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button asChild size="sm">
-                  <Link href={`/app/ai/agents/${card.id}`}>Configurar</Link>
-                </Button>
-                {canWrite && card.ativo ? (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--color-border)] pt-3">
+                  <Button asChild size="sm" variant={pausado ? "outline" : "primary"}>
+                    <Link href={`/app/ai/agents/${card.id}`}>
+                      <Gear size={14} aria-hidden />
+                      Configurar
+                    </Link>
+                  </Button>
+                  {canWrite && card.ativo ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      data-testid={`desativar-assistente-${card.id}`}
+                      disabled={pendente === card.id}
+                      onClick={() => void desativar(card)}
+                    >
+                      <Pause size={14} aria-hidden />
+                      {pendente === card.id ? "Desativando…" : "Desativar"}
+                    </Button>
+                  ) : null}
+                  {canWrite && pausado ? (
+                    <Button asChild size="sm">
+                      <Link href={`/app/ai/agents/${card.id}`} data-testid={`publicar-assistente-${card.id}`}>
+                        <Play size={14} aria-hidden />
+                        Publicar
+                      </Link>
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
-                    data-testid={`desativar-assistente-${card.id}`}
-                    disabled={pendente === card.id}
-                    onClick={() => void desativar(card)}
+                    variant="ghost"
+                    data-testid={`testar-assistente-${card.specialtyKey ?? card.id}`}
+                    disabled={!packAtivo}
+                    onClick={() => void testar(card)}
                   >
-                    {pendente === card.id ? "Desativando…" : "Desativar"}
+                    <ChatCircle size={14} aria-hidden />
+                    Testar
                   </Button>
-                ) : null}
-                {canWrite && !card.ativo ? (
-                  <Button asChild size="sm" variant="secondary">
-                    <Link
-                      href={`/app/ai/agents/${card.id}`}
-                      data-testid={`publicar-assistente-${card.id}`}
-                    >
-                      Publicar
-                    </Link>
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  data-testid={`testar-assistente-${card.specialtyKey ?? card.id}`}
-                  disabled={!packAtivo}
-                  onClick={() => void testar(card)}
-                >
-                  Testar
-                </Button>
-              </div>
-              {aberto === card.id ? (
-                <div
-                  className="mt-3 space-y-2 rounded-xl border border-[var(--color-border)] p-3 text-sm"
-                  data-testid="teste-do-assistente"
-                >
-                  {testando ? <p>Testando…</p> : null}
-                  {teste ? (
-                    <>
-                      <p>
-                        <span className="text-muted-foreground">Resultado:</span> {teste.resposta}
-                      </p>
-                      <p>
-                        <span className="text-muted-foreground">Fonte usada:</span>{" "}
-                        {teste.knowledge_hint || "nenhum trecho ainda"}
-                      </p>
-                      <p>
-                        <span className="text-muted-foreground">Dado operacional:</span>{" "}
-                        {teste.gestao_necessaria
-                          ? "não conectado"
-                          : teste.tool_que_seria_chamada
-                            ? "disponível se a gestão estiver ligada"
-                            : "não necessário nesta pergunta"}
-                      </p>
-                    </>
-                  ) : null}
                 </div>
-              ) : null}
+                {aberto === card.id ? (
+                  <div
+                    className="mt-3 space-y-1.5 rounded-lg bg-[var(--color-bg)] px-3 py-2 text-[13px]"
+                    data-testid="teste-do-assistente"
+                  >
+                    {testando ? <p>Testando…</p> : null}
+                    {teste ? (
+                      <>
+                        <p>
+                          <span className="text-muted-foreground">Resultado:</span> {teste.resposta}
+                        </p>
+                        <p>
+                          <span className="text-muted-foreground">Fonte usada:</span>{" "}
+                          {teste.knowledge_hint || "nenhum trecho ainda"}
+                        </p>
+                        <p>
+                          <span className="text-muted-foreground">Dado operacional:</span>{" "}
+                          {teste.gestao_necessaria
+                            ? "não conectado"
+                            : teste.tool_que_seria_chamada
+                              ? "disponível se a gestão estiver ligada"
+                              : "não necessário nesta pergunta"}
+                        </p>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </AppCard>
             </li>
           );
         })}
