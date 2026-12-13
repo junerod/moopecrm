@@ -87,8 +87,8 @@ export function ColecoesDaEmpresa({
     <div className="space-y-6">
       <FormSection
         testid="conhecimento-colecoes"
-        titulo="Coleções"
-        descricao="Organize o mesmo conhecimento em grupos. O assistente só consulta o que você marcar."
+        titulo="Pastas do material"
+        descricao="Uma coleção é uma pasta. O assistente só lê as pastas que você marcar. Nenhuma marcada = ele vê tudo."
       >
         <div className="flex flex-wrap gap-2">
           {colecoes.map((c) => (

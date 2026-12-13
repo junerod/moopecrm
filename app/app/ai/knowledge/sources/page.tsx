@@ -95,7 +95,7 @@ export default async function KnowledgeSourcesPage({
         ajuda={<AjudaPadrao id="conhecimento" />}
         icon={<AppIcon icon={BookOpen} tone="amber" size="lg" />}
         titulo="Ensine a MOOPE"
-        descricao="Adicione manuais, documentos, imagens e informações da sua empresa. A MOOPE usa esse conteúdo para ajudar sua equipe e seus assistentes."
+        descricao="Três passos: enviar, esperar a leitura, testar uma pergunta."
       />
       <h2 className="sr-only">Conhecimento da Empresa</h2>
 
@@ -104,12 +104,9 @@ export default async function KnowledgeSourcesPage({
           className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
           data-testid="conhecimento-do-assistente"
         >
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Conhecimento do assistente
-          </p>
-          <p className="mt-1 font-medium">{contexto.name}</p>
+          <p className="text-sm font-medium">{contexto.name}</p>
           <p className="text-sm text-muted-foreground">
-            Este assistente consulta apenas as coleções selecionadas abaixo.
+            Este assistente lê só as coleções que você marcar.
           </p>
         </div>
       ) : (
@@ -117,10 +114,8 @@ export default async function KnowledgeSourcesPage({
           className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
           data-testid="conhecimento-da-empresa"
         >
-          <p className="font-medium">Conhecimento da empresa</p>
           <p className="text-sm text-muted-foreground">
-            Materiais que todos os assistentes podem usar. Isto não configura um assistente
-            específico.
+            Material de todos os assistentes. Não configura um assistente específico.
           </p>
         </div>
       )}

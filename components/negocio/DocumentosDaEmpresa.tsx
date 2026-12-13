@@ -124,8 +124,8 @@ export function DocumentosDaEmpresa({
   return (
     <FormSection
       testid="conhecimento-documentos"
-      titulo="Adicione documentos da sua empresa"
-      descricao="Manuais, políticas, imagens e materiais comerciais. A MOOPE lê o texto e, quando dá, as telas."
+      titulo="Enviar arquivo"
+      descricao="Cada arquivo ganha um estado: enviando, lendo, pronto ou erro. O número ao lado diz até onde a leitura chegou."
     >
       <label
         data-testid="conhecimento-dropzone"
@@ -227,6 +227,14 @@ export function DocumentosDaEmpresa({
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <StatusBadge tone={tomDoStatus(st)}>{rotuloDoStatus(st, pct)}</StatusBadge>
+                    {pct != null && st !== "pronto" ? (
+                      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--color-bg)]">
+                        <span
+                          className="block h-full bg-[var(--moope-primary)]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </span>
+                    ) : null}
                     {st === "pronto" ? (
                       <span className="text-xs text-[var(--color-text-muted)]">
                         {d.chunks_count} trechos disponíveis para a IA
