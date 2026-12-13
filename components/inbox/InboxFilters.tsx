@@ -24,6 +24,7 @@ import { TOM_DA_ABA, type AbaDoInbox } from "@/lib/inbox/tom-da-tag";
 import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { QueueWaitSummary } from "./QueueWaitSummary";
 import { AjudaLigacaoPerdida } from "./AjudaLigacaoPerdida";
+import { ConfiguracaoAberturaLigacao } from "./ConfiguracaoAberturaLigacao";
 
 export type InboxTab = AbaDoInbox;
 
@@ -193,7 +194,7 @@ export function InboxFilters({ value, onChange }: Props) {
           passos={[
             "Fila é quem ainda não tem dono. Minhas é o que está com você. Ligações é quem chamou e ninguém atendeu. IA é o automático. Fechadas guarda o que já encerrou.",
             "Toque na pessoa para abrir a conversa. No celular, a lista some e volta com a seta.",
-            "Nada sai sozinho. Sugerir escreve um rascunho neste campo. Você revisa e só então envia.",
+            "Sugerir escreve um rascunho neste campo. Você revisa e só então envia. A aba Ligações, se um gerente ligar o interruptor, manda uma frase e para. O ? dessa aba explica.",
             "A engrenagem, quando aparece, é cuidado da caixa: zerar a fila ou limpar. As duas pedem confirmação.",
           ]}
           capitulo="mensagens"
@@ -257,12 +258,15 @@ export function InboxFilters({ value, onChange }: Props) {
 
       <QueueWaitSummary visible={value.tab === "unassigned"} />
       {value.tab === "ligacoes" && (
-        <div className="flex items-start justify-between gap-2 pt-1" data-testid="faixa-ligacoes">
-          <p className="text-xs leading-5 text-muted-foreground">
-            Nada sai sozinho. A frase de saudação é um rascunho, conforme o horário. O ? explica
-            como responder sem disparar para o número.
-          </p>
-          <AjudaLigacaoPerdida />
+        <div className="space-y-2 pt-1" data-testid="faixa-ligacoes">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs leading-5 text-muted-foreground">
+              A saudação automática, quando um gerente liga, manda uma frase e para. Quem ficou
+              nesta lista não recebeu essa frase. O ? explica o teto, o horário e o interruptor.
+            </p>
+            <AjudaLigacaoPerdida />
+          </div>
+          <ConfiguracaoAberturaLigacao />
         </div>
       )}
     </div>

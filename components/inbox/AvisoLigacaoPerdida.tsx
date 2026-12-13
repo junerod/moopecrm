@@ -8,8 +8,9 @@ import { rascunhoDeLigacao } from "@/lib/inbox/ligacao-perdida-ajuda";
 import { AjudaLigacaoPerdida } from "./AjudaLigacaoPerdida";
 
 /**
- * Aviso dentro da conversa que está na aba Ligações.
- * O botão escreve no campo. O envio continua sendo o do atendente.
+ * Aviso da conversa que ainda está na aba Ligações.
+ * Estar aqui significa que a frase automática não saiu.
+ * O botão escreve no campo. Não envia.
  */
 export function AvisoLigacaoPerdida({ onColocarNoCampo }: { onColocarNoCampo: (texto: string) => void }) {
   const rascunho = useMemo(() => rascunhoDeLigacao(new Date()), []);
@@ -21,8 +22,9 @@ export function AvisoLigacaoPerdida({ onColocarNoCampo }: { onColocarNoCampo: (t
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm leading-5 text-[var(--color-text)]">
-          Ligação não atendida. Nada foi enviado. A frase abaixo é um rascunho. Coloque no campo,
-          ajuste se quiser, e envie você. Depois espere a pessoa responder.
+          Ligação não atendida. A frase automática não saiu nesta. O rascunho abaixo é para você
+          colocar no campo. Enviar por aqui pausa o automático até você devolver. Depois espere
+          a pessoa responder.
         </p>
         <AjudaLigacaoPerdida />
       </div>

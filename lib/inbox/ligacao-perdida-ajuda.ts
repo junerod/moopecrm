@@ -1,25 +1,31 @@
 /**
- * Rascunho e texto da aba Ligações.
+ * Texto da aba Ligações e o rascunho que o atendente coloca no campo.
  *
- * Nada daqui é enviado. A ligação só abre a conversa na lista. Quem manda
- * uma frase é o atendente, no botão Enviar, uma conversa por vez.
+ * O rascunho não envia. A frase automática, quando um gerente liga o
+ * interruptor, sai por outro caminho (`enviar-abertura-ligacao`) e não
+ * passa por este arquivo.
  */
+import { ABERTURA_LIGACAO, PACING_DEFAULTS } from "@/lib/agent-engine/pacing/defaults";
 
 export const COMPLEMENTO_PADRAO_LIGACAO = "Em que posso ajudar?";
 
 export const TITULO_AJUDA_LIGACAO = "Ligações perdidas";
 
+const MINUTOS = ABERTURA_LIGACAO.intervaloMinimoMs / 60_000;
+
 export const TEXTO_AJUDA_LIGACAO =
-  "Esta aba mostra quem ligou e ninguém atendeu. O sistema não manda mensagem nenhuma sozinho. Isso é o que protege o número ligado no QR.";
+  "Esta aba mostra quem ligou e ninguém atendeu. A primeira frase automática só sai se um gerente ligar o interruptor aqui. Sai uma, da lista da loja, e o automático espera a pessoa escrever. Desligado, nada sai por causa da ligação.";
 
 export const PASSOS_AJUDA_LIGACAO = [
-  "Abra a Caixa de entrada e toque em Ligações. A pessoa que ligou e ninguém atendeu aparece aqui. A chamada entra na lista e para. Nenhum texto sai para o WhatsApp por causa da ligação.",
-  "A frase sugerida muda com o relógio de Brasília: Bom dia das 5h às 12h, Boa tarde das 12h às 18h, Boa noite no resto. O complemento é “Em que posso ajudar?”. Este é o lugar da frase. Ela não fica em outra tela.",
-  "Colocar no campo só escreve o rascunho na caixa de texto. Não envia. Mude as palavras se quiser, para não repetir a mesma frase em todo mundo. O envio é o botão Enviar, uma conversa por vez.",
-  "Uma frase, e espera a pessoa responder. Não mande a segunda antes disso. Escrever pelo celular ou por esta caixa usa o mesmo número do QR. O aviso de “digitando…” não muda o risco.",
-  "Isso não é um disparo. O risco sobe quando o mesmo tipo de frase sai sozinho para vários números que nunca escreveram, ou quando muita conversa nova abre junta. Cinco saudações parecidas não resolvem isso. Esta aba não faz esse envio.",
-  "Nada nesta tela promete que o WhatsApp nunca vai bloquear o número. O que ela garante: nada sai sem um atendente apertar Enviar, e a próxima frase espera a pessoa responder.",
-  "Enviar por esta caixa pausa o automático nessa conversa. Deixe parado até a pessoa responder. Responder pelo WhatsApp do celular tira a conversa desta aba, e o automático segue na próxima mensagem dela. Chamada atendida no celular não precisa desta saudação.",
+  "Só ligação que ninguém atendeu. Chamada atendida no celular já teve gente. Não manda saudação depois.",
+  "Uma frase por número, para sempre. O contato guarda que a abertura já saiu. Ligou de novo, não repete. Conversa que já tem texto também não recebe essa frase: ela fica na lista.",
+  "A frase sai de uma lista de até cinco, escrita aqui por um gerente. O modelo não inventa essa primeira linha. Cada frase se apresenta como atendimento automático. Se o texto da loja esquecer isso, a linha acrescenta.",
+  "Uma mensagem e para. O automático só continua quando a pessoa escrever. Esse envio não passa pelo botão Enviar do atendente, porque esse botão pausa o automático.",
+  `No máximo ${ABERTURA_LIGACAO.tetoPorHora} aberturas por hora, uma a cada ${MINUTOS} minutos, entre ${PACING_DEFAULTS.windowStartHour}h e ${PACING_DEFAULTS.windowEndHour}h no relógio de Brasília. Domingo entra, com o mesmo teto. O que passar do teto, do horário, ou de uma conversa que já tem gente, fica nesta lista.`,
+  "Fora do horário a frase não sai, e não fica guardada para a manhã. A conversa permanece na lista para um atendente.",
+  "Colocar no campo é o caminho de quem ficou na lista. Não envia. O botão Enviar é que envia, e pausa o automático até você devolver. Responder pelo celular tira a pessoa da aba, e o automático segue na próxima mensagem dela.",
+  "A lista muda a frase de um número para outro. Isso sozinho não segura o número. O que segura é uma vez por número, o teto, o horário e o silêncio até a pessoa responder. O aviso de digitando não entra neste envio.",
+  "Nada nesta tela promete que o WhatsApp nunca vai bloquear o número. O interruptor nasce desligado. Ligar é decisão de um gerente, nesta aba.",
 ] as const;
 
 /** Hora 0–23 no fuso America/Sao_Paulo. O Brasil não usa horário de verão. */
@@ -38,7 +44,7 @@ export function saudacaoPeloHorario(hora: number): "Bom dia" | "Boa tarde" | "Bo
   return "Boa noite";
 }
 
-/** Rascunho. Não é mensagem enviada. */
+/** Rascunho para o atendente. Não é a frase que sai sozinha. */
 export function rascunhoDeLigacao(
   agora: Date,
   complemento: string = COMPLEMENTO_PADRAO_LIGACAO,

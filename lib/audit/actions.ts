@@ -454,6 +454,7 @@ export const AUDIT_ACTIONS = [
   "ficha.modelo_salvo",
   "ficha.modelo_apagado",
   "ficha.proposta_salva",
+  "ligacoes.abertura_configurada",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

@@ -26,14 +26,13 @@ describe("rascunho de ligação perdida", () => {
     expect(manha).not.toMatch(/https?:|www\./);
   });
 
-  it("a ajuda diz que nada sai sozinho e que uma frase humana espera resposta", () => {
+  it("a ajuda explica a frase automática e o rascunho que não envia", () => {
     const texto = [TEXTO_AJUDA_LIGACAO, ...PASSOS_AJUDA_LIGACAO].join("\n");
-    expect(texto).toMatch(/não manda mensagem nenhuma sozinho/);
+    expect(texto).toMatch(/interruptor/);
     expect(texto).toMatch(/Não envia/);
-    expect(texto).toMatch(/espera a pessoa responder/);
-    expect(texto).toMatch(/não é um disparo/i);
-    expect(texto).toMatch(/Cinco saudações parecidas não resolvem/);
+    expect(texto).toMatch(/espera a pessoa responder|até a pessoa responder/);
     expect(texto).toMatch(/digitando/);
+    expect(texto).toMatch(/nunca vai bloquear o número/);
   });
 
   it("a ligação e o rascunho não chamam envio", () => {

@@ -1,6 +1,8 @@
 /**
- * A ligação entra na caixa como texto. Não sai mensagem para o cliente:
- * um "oi, vi sua ligação" automático é o que parece spam.
+ * A ligação entra na caixa como texto. Este módulo não envia.
+ * A abertura automática, quando a loja liga o interruptor, mora em
+ * `lib/inbox/enviar-abertura-ligacao.ts` e só roda na chamada encerrada
+ * sem atendimento.
  *
  * A aba Ligações lê estas duas chaves em `conversations.metadata`.
  * `ligacao_perdida_em` some quando alguém responde (o carimbo da mensagem

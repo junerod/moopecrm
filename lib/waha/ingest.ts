@@ -20,7 +20,8 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { ackToStatus } from "@/lib/types/messaging";
 import { ehIdentificadorTecnico, ehLixoDeCanal } from "@/lib/contacts/rotulo-do-contato";
 import { nomeDoPayloadWaha, type WahaEnvelope, type WahaPayload } from "@/lib/waha/envelope";
-import { fraseDaLigacao, idExternoDaLigacao, metadataDepoisDaLigacao } from "@/lib/waha/ligacao";
+import { tentarAberturaDeLigacao } from "@/lib/inbox/enviar-abertura-ligacao";
+import { fraseDaLigacao, idExternoDaLigacao, ligacaoPerdidaEm, metadataDepoisDaLigacao } from "@/lib/waha/ligacao";
 import { bareWaMessageId, chatIdFromWaMessageId, ehOMesmoIdExterno } from "@/lib/waha/message-id";
 import { persistirMidiaDaMensagem } from "@/lib/messaging/media/persistir";
 import { logger } from "@/lib/logger";
@@ -1147,8 +1148,10 @@ async function handleMessageRevoked(
 
 /**
  * Ligação não é mensagem, mas a pessoa chamou: isso abre a conversa na fila
- * de quem já a tem, ou na fila geral se ninguém tem. Não responde no WhatsApp
- * e não acorda a IA — `historico` é a marca que o gatilho lê para ficar quieto.
+ * de quem já a tem, ou na fila geral se ninguém tem. A linha da chamada não
+ * acorda o automático — `historico` é a marca que o gatilho lê para ficar
+ * quieto. Se a loja ligou a abertura, uma frase sai depois, e só na chamada
+ * que ninguém atendeu.
  */
 async function handleLigacao(
   admin: Admin,
@@ -1217,16 +1220,32 @@ async function handleLigacao(
       ? (atual.metadata as Record<string, unknown>)
       : {};
 
+  const meta = metadataDepoisDaLigacao(base, evento, callId, now);
   await admin
     .from("conversations")
     .update({
       status: "open",
       updated_at: now,
-      metadata: metadataDepoisDaLigacao(base, evento, callId, now),
+      metadata: meta,
     })
     .eq("id", conversationId)
     .eq("organization_id", session.organization_id);
   await markConversation(admin, session.organization_id, conversationId, "inbound", frase, now);
+  if (!ligacaoPerdidaEm(meta)) return;
+  try {
+    await tentarAberturaDeLigacao(admin, {
+      organizationId: session.organization_id,
+      conversationId,
+      contactId,
+      sessionId: session.id,
+      agora: new Date(now),
+    });
+  } catch (err) {
+    logger.warn("waha.ingest: abertura de ligacao falhou", {
+      organization_id: session.organization_id,
+      detail: err instanceof Error ? err.message.slice(0, 160) : "erro",
+    });
+  }
 }
 
 /**

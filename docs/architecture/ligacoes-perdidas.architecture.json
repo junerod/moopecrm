@@ -3,14 +3,14 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "Ligações perdidas — a chamada que ninguém atendeu fica na caixa",
-    "subtitle": "entra pelo webhook, aparece na aba Ligações, sai quando alguém responde"
+    "subtitle": "chamada sem atendimento pode receber uma frase, com teto, e a lista guarda o resto"
   },
   "lanes": [
     { "id": "canal", "label": "WhatsApp" },
     { "id": "caixa", "label": "Caixa de entrada" },
     { "id": "dados", "label": "Banco" }
   ],
-  "mainPath": ["webhook", "marca", "aba", "resposta"],
+  "mainPath": ["webhook", "marca", "abertura", "aba", "resposta"],
   "nodes": [
     {
       "id": "webhook",
@@ -31,10 +31,16 @@
       "sublabel": "/app/inbox?filter=ligacoes"
     },
     {
+      "id": "abertura",
+      "lane": "canal",
+      "label": "Uma frase e para",
+      "sublabel": "tentarAberturaDeLigacao; sent_via automation; não assume a conversa"
+    },
+    {
       "id": "ajuda",
       "lane": "caixa",
-      "label": "Ajuda da aba",
-      "sublabel": "rascunho por horário; o envio não sai daqui"
+      "label": "Ajuda e interruptor",
+      "sublabel": "lista de cinco frases; nasce desligado"
     },
     {
       "id": "resposta",
@@ -45,8 +51,10 @@
   ],
   "edges": [
     { "id": "e1", "from": "webhook", "to": "marca", "label": "encerrada sem atendimento" },
-    { "id": "e2", "from": "marca", "to": "aba", "label": "lista quem ainda não foi tratado" },
-    { "id": "e5", "from": "aba", "to": "ajuda", "label": "explica a frase e o que não pode sair sozinho" },
+    { "id": "e6", "from": "marca", "to": "abertura", "label": "só se a loja ligou o interruptor" },
+    { "id": "e7", "from": "abertura", "to": "marca", "label": "a saída tira da lista; senão a pessoa continua na aba" },
+    { "id": "e2", "from": "marca", "to": "aba", "label": "lista quem a frase não alcançou" },
+    { "id": "e5", "from": "aba", "to": "ajuda", "label": "explica o teto, o horário e as frases" },
     { "id": "e3", "from": "aba", "to": "resposta", "label": "o atendente abre e escreve" },
     { "id": "e4", "from": "resposta", "to": "marca", "label": "a saída apaga a marca" }
   ]

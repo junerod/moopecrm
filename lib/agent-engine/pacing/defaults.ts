@@ -60,6 +60,16 @@ export const KNOB_BOUNDS = {
  */
 export const PROACTIVE_THROTTLE_MS = 5000;
 
+/**
+ * Abertura de ligação perdida. Não é o intervalo do fio (1,2s) nem o do
+ * disparo (5s): cada abertura é uma conversa nova. Uma a cada dez minutos,
+ * no máximo seis por hora. O que passar fica na aba, sem fila para a manhã.
+ */
+export const ABERTURA_LIGACAO = {
+  intervaloMinimoMs: 600_000,
+  tetoPorHora: 6,
+} as const;
+
 export const PACING_DEFAULTS: PacingKnobs = {
   throttleMs: 1200, // 1 msg / 1,2s — resposta no fio (agente / humano)
   jitterMaxMs: 800,
