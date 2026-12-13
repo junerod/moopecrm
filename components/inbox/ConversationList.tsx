@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { hrefComAjuda } from "@/lib/manual/porta";
@@ -10,7 +10,8 @@ import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 
 import { ConversationListItem } from "./ConversationListItem";
-import { LegendaDoCanal } from "./LegendaDoCanal";
+import { LegendaDoCanal, textoDaFaceVazia } from "./LegendaDoCanal";
+import { faceDaConversa, type FaceDaConversa } from "@/lib/channels/face-da-conversa";
 import { EmptyInbox } from "@/components/empty";
 import {
   useConversationsRealtime,
@@ -62,6 +63,31 @@ export function ConversationList({
     const all: ConversationWithContact[] = q.data?.pages.flatMap((p) => p.data) ?? [];
     return clientFilter ? all.filter(clientFilter) : all;
   }, [q.data, clientFilter]);
+  const [faceAtiva, setFaceAtiva] = useState<FaceDaConversa | null>(null);
+  const contagemDaFace = useMemo(() => {
+    const n: Record<FaceDaConversa, number> = { whatsapp: 0, direct: 0, instagram: 0 };
+    for (const conversa of items) {
+      const face = faceDaConversa({
+        provider: conversa.channel_sessions?.provider,
+        metadata: conversa.metadata,
+      });
+      if (face) n[face] += 1;
+    }
+    return n;
+  }, [items]);
+  const visiveis = useMemo(
+    () =>
+      faceAtiva
+        ? items.filter(
+            (conversa) =>
+              faceDaConversa({
+                provider: conversa.channel_sessions?.provider,
+                metadata: conversa.metadata,
+              }) === faceAtiva,
+          )
+        : items,
+    [faceAtiva, items],
+  );
 
   // Notify parent of currently-visible IDs (for j/k nav). Must use effect
   // (not render-time call) — invoking onVisibleChange during render triggers
@@ -87,9 +113,9 @@ export function ConversationList({
   }, [filters.assigned_to, items]);
 
   useEffect(() => {
-    if (onVisibleChange) onVisibleChange(items.map((i) => i.id));
+    if (onVisibleChange) onVisibleChange(visiveis.map((i) => i.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items]);
+  }, [visiveis]);
 
   if (q.isLoading) {
     return (
@@ -140,13 +166,18 @@ export function ConversationList({
 
   return (
     <div className="flex h-full flex-col">
-      <LegendaDoCanal />
+      <LegendaDoCanal ativa={faceAtiva} contagem={contagemDaFace} onEscolher={setFaceAtiva} />
       <IndicadorDeCarga
         ativo={q.isFetching && !q.isLoading && !q.isFetchingNextPage}
         rotulo="Atualizando conversas…"
       />
+      {visiveis.length === 0 ? (
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground" data-testid="filtro-face-vazio">
+          {faceAtiva ? textoDaFaceVazia(faceAtiva) : "Nenhuma conversa neste tipo."}
+        </p>
+      ) : null}
       <div className="flex-1 overflow-y-auto">
-        {items.map((c, i) => (
+        {visiveis.map((c, i) => (
           <ConversationListItem
             key={c.id}
             conversation={c}

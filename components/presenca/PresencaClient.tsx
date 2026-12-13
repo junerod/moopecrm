@@ -133,41 +133,66 @@ function Respostas({ id, quantidade }: { id: string; quantidade: number }) {
   );
 }
 
+export type FiltroDaGrade = "todos" | "comentario" | "caixa";
+
+export function filtrarPostsDaGrade(posts: PostDaPresenca[], filtro: FiltroDaGrade): PostDaPresenca[] {
+  if (filtro === "comentario") return posts.filter((p) => p.comentarios > 0);
+  if (filtro === "caixa") return posts.filter((p) => p.conversas > 0);
+  return posts;
+}
+
+function resumoDaGrade(posts: PostDaPresenca[]): { comentario: number; caixa: number } {
+  return {
+    comentario: posts.filter((p) => p.comentarios > 0).length,
+    caixa: posts.filter((p) => p.conversas > 0).length,
+  };
+}
+
 function CartaoDePost({ post }: { post: PostDaPresenca }) {
   const tipo = post.tipo === "VIDEO" ? "Vídeo" : post.tipo === "CAROUSEL_ALBUM" ? "Carrossel" : "Imagem";
   return (
-    <li className="space-y-3 rounded-2xl border border-[var(--color-border)] p-3">
-      {post.imagem ? (
-        <img src={post.imagem} alt="" className="aspect-[4/5] max-h-96 w-full rounded-xl object-cover" />
-      ) : (
-        <div className="flex h-28 items-center justify-center rounded-xl bg-[var(--color-bg)] text-xs text-muted-foreground">
-          A Meta não mandou a imagem deste post.
+    <div className="space-y-3">
+      <div className="flex gap-3">
+        {post.imagem ? (
+          <img src={post.imagem} alt="" className="h-28 w-28 shrink-0 rounded-xl object-cover sm:h-36 sm:w-36" />
+        ) : (
+          <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-xl bg-[var(--color-bg)] text-center text-[11px] text-muted-foreground sm:h-36 sm:w-36">
+            Sem imagem
+          </div>
+        )}
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="outline">{tipo}</Badge>
+            {post.turbinado ? <Badge>Turbinado</Badge> : null}
+            {post.comentarios > 0 ? (
+              <Badge data-testid="selo-comentario">{post.comentarios} comentários</Badge>
+            ) : (
+              <Badge variant="outline">Sem comentário</Badge>
+            )}
+            {post.conversas > 0 ? (
+              <Badge data-testid="selo-caixa">{post.conversas} na caixa</Badge>
+            ) : null}
+          </div>
+          <p className="line-clamp-3 text-sm">{post.legenda.trim() || "(sem legenda)"}</p>
+          <p className="text-xs text-muted-foreground">
+            {post.curtidas} curtidas
+            {post.link ? (
+              <>
+                {" "}
+                ·{" "}
+                <a href={post.link} className="underline" target="_blank" rel="noreferrer">
+                  abrir o post
+                </a>
+              </>
+            ) : null}
+          </p>
         </div>
-      )}
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium">{post.legenda.trim() || "(sem legenda)"}</p>
-        <Badge variant="outline">{tipo}</Badge>
       </div>
-      {post.turbinado ? <Badge>Turbinado</Badge> : null}
-      <p className="text-xs text-muted-foreground">
-        {post.comentarios} comentários · {post.curtidas} curtidas · {post.conversas}{" "}
-        {post.conversas === 1 ? "conversa na caixa" : "conversas na caixa"}
-        {post.link ? (
-          <>
-            {" "}
-            ·{" "}
-            <a href={post.link} className="underline" target="_blank" rel="noreferrer">
-              abrir o post
-            </a>
-          </>
-        ) : null}
-      </p>
-      <p className="text-xs text-muted-foreground">A Meta não lista quem curtiu. Só a quantidade.</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Indicadores id={post.id} />
         <Respostas id={post.id} quantidade={post.comentarios} />
       </div>
-    </li>
+    </div>
   );
 }
 
@@ -175,26 +200,103 @@ function Ranking({ posts, proximo }: { posts: PostDaPresenca[]; proximo: string 
   const [extras, setExtras] = useState<PostDaPresenca[]>([]);
   const [cursor, setCursor] = useState<string | null>(proximo);
   const [carregando, setCarregando] = useState(false);
+  const [filtro, setFiltro] = useState<FiltroDaGrade>("todos");
+  const [aberto, setAberto] = useState<string | null>(null);
   const chave = posts.map((p) => p.id).join(",");
   useEffect(() => {
     setExtras([]);
     setCursor(proximo);
+    setAberto(null);
   }, [chave, proximo]);
-  const visiveis = [...posts, ...extras.filter((p) => !posts.some((base) => base.id === p.id))];
-  if (visiveis.length === 0) {
+  const todos = [...posts, ...extras.filter((p) => !posts.some((base) => base.id === p.id))];
+  const visiveis = filtrarPostsDaGrade(todos, filtro);
+  const resumo = resumoDaGrade(todos);
+  const escolhido = todos.find((p) => p.id === aberto) ?? null;
+  if (todos.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-testid="presenca-vazia">
         A conta conectou e não há post recente para ler. Quando publicar, a lista aparece aqui.
       </p>
     );
   }
+  const filtros: { id: FiltroDaGrade; rotulo: string }[] = [
+    { id: "todos", rotulo: `Todos ${todos.length}` },
+    { id: "comentario", rotulo: `Com comentário ${resumo.comentario}` },
+    { id: "caixa", rotulo: `Na caixa ${resumo.caixa}` },
+  ];
   return (
     <div className="space-y-3">
-      <ol className="space-y-3" data-testid="presenca-ranking">
-        {visiveis.map((p) => (
-          <CartaoDePost key={p.id} post={p} />
-        ))}
-      </ol>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar posts" data-testid="filtro-dos-posts">
+        {filtros.map((item) => {
+          const ligado = filtro === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={ligado}
+              onClick={() => {
+                setFiltro(item.id);
+                setAberto(null);
+              }}
+              className={`h-8 rounded-full border px-3 text-xs font-medium ${
+                ligado
+                  ? "border-[#6d28d9] bg-[#6d28d9] text-white"
+                  : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]"
+              }`}
+            >
+              {item.rotulo}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted-foreground" data-testid="resumo-dos-posts">
+        {resumo.comentario} {resumo.comentario === 1 ? "post com comentário" : "posts com comentário"} ·{" "}
+        {resumo.caixa} na caixa
+      </p>
+      {visiveis.length === 0 ? (
+        <p className="text-sm text-muted-foreground" data-testid="posts-filtro-vazio">
+          Nenhum destes posts entra nesse filtro. Os mais recentes podem estar em branco. Carregue mais para ver os anteriores.
+        </p>
+      ) : (
+        <ol className="mx-auto grid max-w-3xl grid-cols-3 gap-1" data-testid="presenca-ranking">
+          {visiveis.map((p) => {
+            const marcado = p.comentarios > 0 || p.conversas > 0;
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  aria-pressed={aberto === p.id}
+                  aria-label={p.legenda.trim() || "Post sem legenda"}
+                  onClick={() => setAberto((atual) => (atual === p.id ? null : p.id))}
+                  className={`relative aspect-square w-full overflow-hidden rounded-md ${
+                    aberto === p.id ? "ring-2 ring-[#6d28d9]" : ""
+                  }`}
+                >
+                  {p.imagem ? (
+                    <img src={p.imagem} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="flex h-full items-center justify-center bg-[var(--color-bg)] px-2 text-center text-[11px] text-muted-foreground">
+                      Sem imagem
+                    </span>
+                  )}
+                  {marcado ? (
+                    <span className="absolute bottom-1 left-1 rounded-full bg-[#0b1f3a]/90 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      {p.comentarios > 0 ? `${p.comentarios} coment.` : `${p.conversas} na caixa`}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {escolhido ? (
+        <div className="rounded-2xl border border-[var(--color-border)] p-3" data-testid="post-aberto">
+          <CartaoDePost post={escolhido} />
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">Toque num post para ver a legenda e os comentários.</p>
+      )}
       {cursor ? (
         <Button
           type="button"
@@ -347,7 +449,9 @@ export function PresencaClient() {
             <h2 className="text-sm font-semibold">
               {dados?.nome ? `@${dados.nome.replace(/^@/, "")}` : "Posts da conta"}
             </h2>
-            <p className="text-xs text-muted-foreground">Os mais recentes primeiro. Carregue mais para ver os anteriores.</p>
+            <p className="text-xs text-muted-foreground">
+              Grade no tamanho de um post. Toque para abrir. O filtro mostra quais receberam comentário ou já estão na caixa.
+            </p>
           </div>
         </div>
         {presenca.isPending ? <p className="text-sm text-muted-foreground">Lendo a conta…</p> : null}

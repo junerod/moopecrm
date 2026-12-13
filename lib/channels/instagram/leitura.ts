@@ -29,7 +29,7 @@ export interface ComentarioLido {
   curtidas: number;
 }
 
-const POR_PAGINA = 6;
+const POR_PAGINA = 12;
 
 function obj(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
