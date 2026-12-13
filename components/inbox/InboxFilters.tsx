@@ -228,7 +228,13 @@ export function InboxFilters({ value, onChange }: Props) {
         value={value.tab}
         onValueChange={(v) => onChange({ ...value, tab: v as InboxTab })}
       >
-        <TabsList className="flex h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/*
+          A lista compartilhada rola na horizontal e esconde a barra. Nesta
+          coluna estreita isso cortava Fechadas, IA e Ligações sem avisar.
+          Quebrar a linha mostra todas. Alargar a lista (a borda da coluna)
+          põe de novo numa linha só, quando couber.
+        */}
+        <TabsList className="flex h-auto w-full flex-wrap items-center justify-start gap-1 overflow-x-visible bg-transparent p-0">
           {tabs.map((tab) => {
             const meta = INBOX_TABS.find((t) => t.value === tab)!;
             const count = countFor[tab];
@@ -239,7 +245,7 @@ export function InboxFilters({ value, onChange }: Props) {
                 key={tab}
                 value={tab}
                 data-testid={`inbox-tab-${tab}`}
-                className="h-9 shrink-0 gap-1 rounded-full border px-3 text-[13px] font-medium shadow-none data-[state=active]:shadow-none"
+                className="h-8 shrink-0 gap-1 rounded-full border px-2.5 text-[12.5px] font-medium shadow-none data-[state=active]:shadow-none"
                 style={
                   ativo
                     ? { background: cor.bg, color: cor.fg, borderColor: "transparent" }

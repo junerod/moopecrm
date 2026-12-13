@@ -34,6 +34,13 @@ import { CONVERSATION_QUEUE_STATUSES } from "@/lib/schemas";
 import { ShortcutsHelpDialog } from "./ShortcutsHelpDialog";
 // ADR-05: ícone de feature sai do mapa canônico, nunca do pacote direto.
 import { CaretLeft, IdentificationCard } from "@/lib/ui/icons";
+import { AlcaDeLargura, useLarguraSalva } from "./AlcaDeLargura";
+import {
+  CHAVE_LARGURA_FICHA,
+  CHAVE_LARGURA_LISTA,
+  LARGURA_DA_FICHA,
+  LARGURA_DA_LISTA,
+} from "@/lib/inbox/largura-das-colunas";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { parseAbaDaInbox } from "@/lib/inbox/aba-padrao";
@@ -155,6 +162,8 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
   const [novaConversaAberta, setNovaConversaAberta] = useState(false);
   /** A ficha do contato como painel deslizante — só existe abaixo do `xl`. */
   const [fichaAberta, setFichaAberta] = useState(false);
+  const [listaPx, definirLista] = useLarguraSalva(CHAVE_LARGURA_LISTA, LARGURA_DA_LISTA);
+  const [fichaPx, definirFicha] = useLarguraSalva(CHAVE_LARGURA_FICHA, LARGURA_DA_FICHA);
   /**
    * A mensagem escolhida para responder "em cima".
    *
@@ -234,7 +243,7 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
     // Sem isto, escolher "responder" numa conversa e trocar para outra levaria
     // a citação junto — e a resposta sairia citando mensagem de outro cliente.
     setRespondendo(null);
-  }, []);
+  }, [setPausarLeituraId]);
   const handleVisibleChange = useCallback((ids: string[]) => setVisibleIds(ids), []);
   const handleFocusReply = useCallback(() => {
     composerRef.current?.setMode("reply");
@@ -303,7 +312,11 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
   // `dvh` porque no celular `vh` ignora a barra do navegador.
   return (
     <div
-      className="grid h-[calc(100dvh-3.5rem)] w-full grid-cols-1 max-md:-m-[var(--shell-pad)] md:h-[calc(100dvh-3.5rem-2*var(--shell-pad))] md:grid-cols-[280px_1fr] xl:grid-cols-[280px_minmax(0,1fr)_280px] 2xl:grid-cols-[320px_minmax(0,1fr)_320px]"
+      className="grid h-[calc(100dvh-3.5rem)] w-full grid-cols-1 max-md:-m-[var(--shell-pad)] md:h-[calc(100dvh-3.5rem-2*var(--shell-pad))] md:[grid-template-columns:var(--inbox-lista)_minmax(0,1fr)] xl:[grid-template-columns:var(--inbox-lista)_minmax(0,1fr)_var(--inbox-ficha)]"
+      style={{
+        ["--inbox-lista" as string]: `${listaPx}px`,
+        ["--inbox-ficha" as string]: `${fichaPx}px`,
+      }}
       /*
        * O ESTADO DO TEMPO REAL, LEGÍVEL DE FORA — mesmo par que o dossiê do lead
        * já publica (`LeadDossier`), e pela mesma razão: quando a entrega morre,
@@ -342,10 +355,18 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
       */}
       <div
         className={cn(
-          "h-full min-h-0 flex-col border-r border-border/70 bg-muted/20 md:flex",
+          "relative h-full min-h-0 flex-col border-r border-border/70 bg-muted/20 md:flex",
           colunas.lista,
         )}
       >
+        <AlcaDeLargura
+          lado="lista"
+          valor={listaPx}
+          limites={LARGURA_DA_LISTA}
+          rotulo="Ajustar a largura da lista de conversas"
+          onChange={definirLista}
+          className="-right-1.5 hidden md:block"
+        />
         <InboxFilters value={filterValue} onChange={setFilterValue} />
         <div className="border-b border-[var(--color-border)] px-3 py-2">
           <div className="flex items-stretch gap-1.5">
@@ -500,7 +521,15 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
         )}
       </div>
 
-      <div className="hidden h-full min-h-0 xl:block">
+      <div className="relative hidden h-full min-h-0 xl:block">
+        <AlcaDeLargura
+          lado="ficha"
+          valor={fichaPx}
+          limites={LARGURA_DA_FICHA}
+          rotulo="Ajustar a largura da ficha do contato"
+          onChange={definirFicha}
+          className="-left-1.5"
+        />
         <CRMSidePanel conversation={selectedConversation} onUsarResposta={handleUsarResposta} />
       </div>
 
