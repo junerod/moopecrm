@@ -3,7 +3,7 @@
 import * as React from "react"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { cva, type VariantProps } from "class-variance-authority"
-import { X } from "lucide-react"
+import { X } from "@/lib/ui/icons"
 
 import { cn } from "@/lib/utils"
 
@@ -21,7 +21,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-[80] bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-[80] bg-[var(--color-overlay)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className
     )}
     {...props}
@@ -67,15 +67,15 @@ const SheetContent = React.forwardRef<
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >
-      <SheetPrimitive.Close className="absolute right-4 top-4 z-20 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
-        <X className="h-4 w-4" />
+      <SheetPrimitive.Close className="absolute right-4 top-4 z-20 rounded-[10px] text-[var(--color-text)] opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+        <X size={16} />
         <span className="sr-only">Fechar</span>
       </SheetPrimitive.Close>
       {children}
       {semFechar ? null : (
         <SheetPrimitive.Close
           data-testid="fechar-painel"
-          className="sticky bottom-0 z-10 mt-4 flex h-12 w-full shrink-0 items-center justify-center rounded-xl border border-[#0b1f3a]/15 bg-white text-sm font-semibold !text-[#0b1f3a] shadow-sm hover:bg-[#f4f7fb]"
+          className="sticky bottom-0 z-10 mt-4 flex h-12 w-full shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-bg)]"
         >
           Fechar
         </SheetPrimitive.Close>
