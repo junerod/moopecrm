@@ -35,23 +35,32 @@ export async function inscreverWebhookDoDirect(input: {
   if (!accountId || !token) return { ok: false, reason: "credencial_ausente" };
 
   const url = `https://graph.instagram.com/${graphVersion()}/${encodeURIComponent(accountId)}/subscribed_apps`;
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ subscribed_fields: input.campos ?? "messages" }),
-    });
-    const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-    if (!res.ok || body.error) {
-      return { ok: false, reason: body.error?.message ?? `http_${res.status}` };
+  const pedido = async (campos: string): Promise<{ ok: boolean; reason?: string }> => {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ subscribed_fields: campos }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      if (!res.ok || body.error) {
+        return { ok: false, reason: body.error?.message ?? `http_${res.status}` };
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: "rede" };
     }
-    return { ok: true };
-  } catch {
-    return { ok: false, reason: "rede" };
-  }
+  };
+
+  // Comentário e Direct no mesmo fio. Se a Meta recusar o comentário, a
+  // mensagem continua inscrita — perder os dois por causa de um campo é pior.
+  const campos = input.campos ?? "messages,comments";
+  const primeira = await pedido(campos);
+  if (primeira.ok || !campos.includes("comments")) return primeira;
+  return pedido("messages");
 }
 
 export function mensagensDoDirectDaGraph(
@@ -110,6 +119,63 @@ export async function listarMensagensDoDirect(input: {
   return mensagensDoDirectDaGraph(body, input.accountId);
 }
 
+/** Comentários que a Graph devolveu junto do post. Lista vazia não é erro. */
+export function comentariosDaMidiaDaGraph(
+  body: unknown,
+  accountId: string,
+): DirectInboundEvent[] {
+  const raiz = obj(body);
+  const posts = Array.isArray(raiz?.data) ? raiz.data : [];
+  const out: DirectInboundEvent[] = [];
+
+  for (const post of posts) {
+    const media = obj(post);
+    const mediaId = str(media?.id);
+    const comentarios = obj(media?.comments);
+    const itens = Array.isArray(comentarios?.data) ? comentarios.data : [];
+    for (const item of itens) {
+      const c = obj(item);
+      if (!c || !mediaId) continue;
+      const id = str(c.id);
+      const username = str(c.username) ?? str(obj(c.from)?.username);
+      const fromId = str(obj(c.from)?.id) ?? (username ? `iguser:${username}` : null);
+      if (!id || !fromId || fromId === accountId) continue;
+      const quando = str(c.timestamp);
+      out.push({
+        kind: "inbound_message",
+        accountId,
+        from: fromId,
+        username,
+        externalId: `comment:${id}`,
+        text: str(c.text),
+        sentAt: quando ? new Date(quando) : new Date(),
+        referral: null,
+        entrada: "comentario",
+        mediaId,
+      });
+    }
+  }
+  return out;
+}
+
+export async function listarComentariosRecentes(input: {
+  token: string;
+  accountId: string;
+}): Promise<DirectInboundEvent[]> {
+  const fields = "id,comments.limit(20){id,text,username,timestamp,from}";
+  const url = `https://graph.instagram.com/${graphVersion()}/me/media?fields=${encodeURIComponent(fields)}&limit=25`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${input.token.trim()}` },
+  });
+  const body: unknown = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = obj(body)?.error;
+    const msg = obj(err)?.message;
+    throw new Error(typeof msg === "string" ? msg : `http_${res.status}`);
+  }
+  return comentariosDaMidiaDaGraph(body, input.accountId);
+}
+
 export function assinarComentariosJuntoComMensagens(input: {
   token: string;
   accountId: string;
@@ -129,17 +195,30 @@ export async function receberDirectAposAutorizar(
     logger.warn("direct.inscrever_webhook", { reason: inscricao.reason ?? "falhou" });
   }
 
-  let eventos: DirectInboundEvent[] = [];
+  const eventos: DirectInboundEvent[] = [];
   try {
-    eventos = await listarMensagensDoDirect({
-      token: input.token,
-      accountId: input.accountId,
-    });
+    eventos.push(
+      ...(await listarMensagensDoDirect({
+        token: input.token,
+        accountId: input.accountId,
+      })),
+    );
   } catch (err) {
     logger.warn("direct.listar_legado", {
       reason: err instanceof Error ? err.message : "falhou",
     });
-    return { subscribed: inscricao.ok, imported: 0 };
+  }
+  try {
+    eventos.push(
+      ...(await listarComentariosRecentes({
+        token: input.token,
+        accountId: input.accountId,
+      })),
+    );
+  } catch (err) {
+    logger.warn("direct.listar_comentarios", {
+      reason: err instanceof Error ? err.message : "falhou",
+    });
   }
 
   let imported = 0;

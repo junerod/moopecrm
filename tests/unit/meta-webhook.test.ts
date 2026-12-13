@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  assinaturaConfereAlgumSegredo,
   parseMetaWebhook,
   verificationChallenge,
   verifyMetaSignature,
@@ -41,6 +42,13 @@ describe("verifyMetaSignature", () => {
   it("sem header e sem segredo = false (fail-closed)", () => {
     expect(verifyMetaSignature(body, null, SECRET)).toBe(false);
     expect(verifyMetaSignature(body, sign(body), "")).toBe(false);
+  });
+
+  it("aceita o segredo do Instagram quando o do WhatsApp é outro", () => {
+    const ig = "segredo-do-instagram";
+    const header = `sha256=${createHmac("sha256", ig).update(body, "utf8").digest("hex")}`;
+    expect(assinaturaConfereAlgumSegredo(body, header, ["outro-app", ig])).toBe(true);
+    expect(assinaturaConfereAlgumSegredo(body, header, ["outro-app"])).toBe(false);
   });
 });
 

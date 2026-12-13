@@ -23,7 +23,7 @@ import { fail } from "@/lib/api/wrappers";
 import { processarWebhookDoAppMeta } from "@/lib/channels/meta/despacho";
 import { lerEnvelopeMeta } from "@/lib/channels/meta/envelope";
 import { metaSessionByWebhookToken } from "@/lib/channels/meta/session";
-import { verificationChallenge, verifyMetaSignature } from "@/lib/channels/meta/webhook";
+import { assinaturaConfereAlgumSegredo, verificationChallenge } from "@/lib/channels/meta/webhook";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -60,8 +60,12 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
   if (!session) return fail("not_found", "unknown webhook token", 404, { requestId });
 
   const rawBody = await req.text();
-  const appSecret = process.env.META_APP_SECRET ?? "";
-  if (!verifyMetaSignature(rawBody, req.headers.get("x-hub-signature-256"), appSecret)) {
+  if (
+    !assinaturaConfereAlgumSegredo(rawBody, req.headers.get("x-hub-signature-256"), [
+      process.env.META_APP_SECRET ?? "",
+      process.env.META_INSTAGRAM_APP_SECRET ?? "",
+    ])
+  ) {
     return fail("unauthorized", "invalid_signature", 401, { requestId });
   }
 

@@ -62,8 +62,8 @@ function Indicadores({ id }: { id: string }) {
   );
 }
 
-function Respostas({ id }: { id: string }) {
-  const [aberto, setAberto] = useState(false);
+function Respostas({ id, quantidade }: { id: string; quantidade: number }) {
+  const [aberto, setAberto] = useState(quantidade > 0);
   const [texto, setTexto] = useState("");
   const [para, setPara] = useState<string | null>(null);
   const lista = useComentariosDoPost(id, aberto);
@@ -83,7 +83,16 @@ function Respostas({ id }: { id: string }) {
           </a>
         </p>
       ) : null}
-      {aberto && dados?.situacao === "pronto" && dados.comentarios.length === 0 ? (
+      {aberto && dados?.situacao === "pronto" && dados.comentarios.length === 0 && quantidade > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Este post tem {quantidade} {quantidade === 1 ? "comentário" : "comentários"}, e a Meta não
+          entregou o texto. Sem o texto, a caixa de entrada também fica sem ele.{" "}
+          <a className="underline" href="/api/v1/channels/direct/oauth?ampliar=1">
+            Pedir o texto à Meta
+          </a>
+        </p>
+      ) : null}
+      {aberto && dados?.situacao === "pronto" && dados.comentarios.length === 0 && quantidade === 0 ? (
         <p className="text-xs text-muted-foreground">Nenhuma resposta neste post.</p>
       ) : null}
       {aberto && dados?.situacao === "pronto" && dados.comentarios.length > 0 ? (
@@ -156,7 +165,7 @@ function CartaoDePost({ post }: { post: PostDaPresenca }) {
       <p className="text-xs text-muted-foreground">A Meta não lista quem curtiu. Só a quantidade.</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Indicadores id={post.id} />
-        <Respostas id={post.id} />
+        <Respostas id={post.id} quantidade={post.comentarios} />
       </div>
     </li>
   );

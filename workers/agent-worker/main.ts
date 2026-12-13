@@ -222,6 +222,32 @@ export async function startWorker(
       .catch((err: unknown) => log.error('enforceHolds falhou', { error: errMsg(err) }));
   }, env.QUEUE_REAPER_INTERVAL_MS);
 
+  // Webhook é o tempo real. O cron de 5 min deixa Direct e comentário parados
+  // nesse intervalo. O worker puxa a cada 20s: a linha entra e o realtime da
+  // inbox atualiza a tela no mesmo caminho da mensagem de WhatsApp.
+  const DIRECT_SYNC_MS = 20_000;
+  let directEmCurso = false;
+  const puxarDirect = () => {
+    if (shuttingDown || directEmCurso) return;
+    const base = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
+    const secret = (process.env.INTERNAL_CRON_SECRET ?? process.env.INTERNAL_SECRET ?? '').trim();
+    if (!base || !secret) return;
+    directEmCurso = true;
+    fetch(`${base}/api/v1/cron/direct-sync`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${secret}` },
+    })
+      .then((res) => {
+        if (!res.ok) log.warn('direct-sync recusou', { status: res.status });
+      })
+      .catch((err: unknown) => log.error('direct-sync falhou', { error: errMsg(err) }))
+      .finally(() => {
+        directEmCurso = false;
+      });
+  };
+  puxarDirect();
+  const directTimer = setInterval(puxarDirect, DIRECT_SYNC_MS);
+
   const loopsAbort = new AbortController();
 
   // Drain do event_log (mesmo banco pós-fusão) — transforma dispatch_requested em
@@ -397,6 +423,7 @@ export async function startWorker(
     });
     clearInterval(reaperTimer);
     clearInterval(holdsTimer);
+    clearInterval(directTimer);
     server.close();
     server.closeIdleConnections();
     loopsAbort.abort();

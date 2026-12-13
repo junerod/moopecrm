@@ -67,7 +67,28 @@ async function sessaoDaConta(admin: Admin, organizationId: string, accountId: st
       `sessao_do_direct: ${error.code ?? "sem_codigo"} ${error.message ?? ""}`.trim(),
     );
   }
-  return data;
+  if (data) return data;
+
+  // O webhook às vezes manda um id da conta que não é o gravado no OAuth.
+  // Com uma conta só na organização, a mensagem é dela. Com duas, não chuta.
+  const todas = () =>
+    admin
+      .from("channel_sessions")
+      .select("id, organization_id")
+      .eq("organization_id", organizationId)
+      .eq("provider", CHANNEL_PROVIDER_INSTAGRAM)
+      .limit(2);
+  const lista = await queryTolerantToMissingArchived(
+    () => todas().is(ARCHIVED_AT, null),
+    () => todas(),
+  );
+  if (lista.error) {
+    throw new Error(
+      `sessao_do_direct: ${lista.error.code ?? "sem_codigo"} ${lista.error.message ?? ""}`.trim(),
+    );
+  }
+  const linhas = (lista.data ?? []) as { id: string; organization_id: string }[];
+  return linhas.length === 1 ? linhas[0] : null;
 }
 
 async function acharOuCriarContato(

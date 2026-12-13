@@ -117,7 +117,8 @@ export function parseComentariosDoInstagram(
       if (!value) continue;
       const id = str(value.id);
       const from = obj(value.from);
-      const autor = str(from?.id);
+      const username = str(from?.username) ?? str(value.username);
+      const autor = str(from?.id) ?? (username ? `iguser:${username}` : null);
       if (!id || !autor || !accountId) continue;
       if (autor === accountId) continue;
       const media = obj(value.media);
@@ -125,7 +126,7 @@ export function parseComentariosDoInstagram(
         kind: "inbound_message",
         accountId,
         from: autor,
-        username: str(from?.username),
+        username,
         externalId: `comment:${id}`,
         text: str(value.text),
         sentAt: new Date(),

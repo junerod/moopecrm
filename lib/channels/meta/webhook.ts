@@ -53,6 +53,20 @@ export function metaPodeReceber(
   return cheia("META_WEBHOOK_VERIFY_TOKEN") && cheia("META_APP_SECRET");
 }
 
+/**
+ * O Direct assina com o segredo do app do Instagram. O WhatsApp assina com o
+ * do app do Facebook. São dois apps. Conferir só um rejeita o outro com 401
+ * e a mensagem não entra — a rota responde e ninguém vê o erro.
+ */
+export function assinaturaConfereAlgumSegredo(
+  rawBody: string,
+  signatureHeader: string | null,
+  secrets: string[],
+): boolean {
+  const unicos = [...new Set(secrets.map((s) => s.trim()).filter((s) => s.length > 0))];
+  return unicos.some((segredo) => verifyMetaSignature(rawBody, signatureHeader, segredo));
+}
+
 export function verifyMetaSignature(
   rawBody: string,
   signatureHeader: string | null,

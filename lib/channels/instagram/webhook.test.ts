@@ -91,4 +91,24 @@ describe("parseDirectWebhook", () => {
       }),
     ]);
   });
+
+  it("comentário sem id do autor ainda entra, pelo @", () => {
+    const eventos = parseComentariosDoInstagram({
+      object: "instagram",
+      entry: [
+        {
+          id: "17841400000",
+          changes: [
+            {
+              field: "comments",
+              value: { id: "c2", text: "oi", username: "bia", media: { id: "post-2" } },
+            },
+          ],
+        },
+      ],
+    });
+    expect(eventos).toEqual([
+      expect.objectContaining({ from: "iguser:bia", externalId: "comment:c2", text: "oi" }),
+    ]);
+  });
 });

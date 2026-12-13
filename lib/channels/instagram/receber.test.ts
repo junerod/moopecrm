@@ -6,6 +6,7 @@ vi.mock("./ingest", () => ({
 
 import { ingestDirectInbound } from "./ingest";
 import {
+  comentariosDaMidiaDaGraph,
   inscreverWebhookDoDirect,
   mensagensDoDirectDaGraph,
   receberDirectAposAutorizar,
@@ -52,6 +53,36 @@ describe("mensagensDoDirectDaGraph", () => {
 
   it("lista vazia — não inventa evento", () => {
     expect(mensagensDoDirectDaGraph({ data: [] }, "1")).toEqual([]);
+  });
+});
+
+describe("comentariosDaMidiaDaGraph", () => {
+  it("guarda o comentário do post e ignora o da própria conta", () => {
+    const eventos = comentariosDaMidiaDaGraph(
+      {
+        data: [
+          {
+            id: "post-1",
+            comments: {
+              data: [
+                { id: "c-eco", text: "obrigado", username: "moopetec", from: { id: "acc" } },
+                { id: "c-bia", text: "quanto custa?", username: "bia" },
+              ],
+            },
+          },
+        ],
+      },
+      "acc",
+    );
+    expect(eventos).toEqual([
+      expect.objectContaining({
+        entrada: "comentario",
+        from: "iguser:bia",
+        externalId: "comment:c-bia",
+        text: "quanto custa?",
+        mediaId: "post-1",
+      }),
+    ]);
   });
 });
 
@@ -106,6 +137,17 @@ describe("receberDirectAposAutorizar", () => {
             },
           ],
         }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              id: "post-1",
+              comments: { data: [{ id: "c-bia", text: "quanto?", username: "bia" }] },
+            },
+          ],
+        }),
       });
     vi.mocked(ingestDirectInbound).mockResolvedValue({
       status: "ingested",
@@ -118,7 +160,7 @@ describe("receberDirectAposAutorizar", () => {
       accountId: "acc-1",
       token: "tok",
     });
-    expect(r).toEqual({ subscribed: true, imported: 1 });
-    expect(ingestDirectInbound).toHaveBeenCalledTimes(1);
+    expect(r).toEqual({ subscribed: true, imported: 2 });
+    expect(ingestDirectInbound).toHaveBeenCalledTimes(2);
   });
 });
