@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,11 +14,17 @@ import type { RiskBucket } from "@/lib/leads/risk-radar";
 import { duracaoHumana, tempoDecorrido } from "@/lib/tempo/duracao-humana";
 import {
   ArrowRight,
+  CaretDown,
   CheckCircle,
   ClockCountdown,
   PaperPlaneTilt,
   Warning,
 } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
+
+/** Uma grade só, no cabeçalho e na linha. A coluna da pessoa é a que cresce. */
+const GRADE =
+  "md:grid md:grid-cols-[5.75rem_minmax(0,1.6fr)_minmax(8rem,0.8fr)_minmax(9rem,1fr)_auto] md:items-center md:gap-x-3";
 
 const RISK_META: Record<
   Exclude<RiskBucket, "em_dia">,
@@ -39,8 +45,18 @@ function followupWhen(iso: string): string {
   return `em ${duracaoHumana(diffMs / 1000)}`;
 }
 
+type Sinal = Exclude<RiskBucket, "em_dia">;
+
+const SINAIS: Array<{ id: Sinal; rotulo: string; classe: string }> = [
+  { id: "critico", rotulo: "crítico", classe: "bg-[#9f1239]" },
+  { id: "em_risco", rotulo: "em risco", classe: "bg-[#b45309]" },
+  { id: "em_voo", rotulo: "em voo", classe: "bg-[#1677ff]" },
+];
+
 export function RiskRadarList() {
   const { data, isLoading } = useAtRiskLeads();
+  const [listaAberta, setListaAberta] = useState(false);
+  const [sinal, setSinal] = useState<Sinal | null>(null);
 
   if (isLoading) {
     return (
@@ -72,78 +88,102 @@ export function RiskRadarList() {
     );
   }
 
+  const visiveis = sinal ? data.items.filter((lead) => lead.risk === sinal) : data.items;
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex justify-end">
-        <AjudaDaTela
-          testid="ajuda-radar"
-          titulo="O que o radar mostra"
-          texto="É quem esfriou. O sinal diz a urgência. A pessoa é o contato. Desde quando conta o tempo parado. O que fazer é assumir a conversa ou abrir o quadro."
-          passos={[
-            "Crítico pede ação agora. Em risco ainda dá tempo. Em voo já tem um retorno marcado.",
-            "Assumir traz a conversa para você.",
-            "Toque na linha para abrir a conversa ou o quadro.",
-          ]}
-          capitulo="radar"
-        />
-      </div>
-      {/* INVARIANTE 4 em forma acionável: o índice de atrito publica a CONTAGEM
-          ("N demandas abertas sem próximo passo"); contagem sem lugar para agir
-          viola o invariante 5. Esta é a lista que responde "e daí?". */}
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {/* INVARIANTE 4 em forma acionável: a contagem fica numa linha. A lista
+          só abre no chevron — cinquenta nomes sempre visíveis empurravam o
+          trabalho para baixo da dobra. */}
       {semPasso.length > 0 ? (
         <section
-          className="rounded-lg border border-warning-border bg-warning-bg/40 p-3"
+          className="rounded-lg border border-warning/30 bg-warning-bg"
           data-testid="radar-sem-proximo-passo"
         >
-          <p className="text-sm font-medium">
-            {semPasso.length}{" "}
-            {semPasso.length === 1
-              ? "demanda aberta sem próximo passo"
-              : "demandas abertas sem próximo passo"}
-          </p>
-          <p className="mb-2 text-xs text-muted-foreground">
-            Ninguém marcou o que acontece a seguir. Cada uma é alguém esperando sem que nada
-            esteja combinado.
-          </p>
-          <ul className="flex flex-col gap-1">
-            {semPasso.slice(0, 8).map((d) => (
-              <li key={d.id} className="flex items-baseline justify-between gap-3 text-xs">
-                <span className="truncate">{d.contact_name ?? SEM_NOME}</span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  aberta há {tempoDecorrido(d.horas_aberta)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 px-3 py-2 text-left"
+            aria-expanded={listaAberta}
+            onClick={() => setListaAberta((aberto) => !aberto)}
+          >
+            <Warning size={16} className="shrink-0 text-warning-fg" aria-hidden />
+            <p className="min-w-0 flex-1 text-sm font-medium">
+              {semPasso.length}{" "}
+              {semPasso.length === 1
+                ? "demanda aberta sem próximo passo"
+                : "demandas abertas sem próximo passo"}
+            </p>
+            <CaretDown
+              size={16}
+              aria-hidden
+              className={cn("shrink-0 text-muted-foreground transition-transform", listaAberta && "rotate-180")}
+            />
+          </button>
+          {listaAberta ? (
+            <div className="border-t border-warning/20 px-3 py-2">
+              <p className="mb-2 text-xs text-muted-foreground">
+                Ninguém marcou o que acontece a seguir. Toque no nome para abrir a pessoa.
+              </p>
+              <ul className="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+                {semPasso.map((d) => (
+                  <li key={d.id}>
+                    <Link
+                      href={`/app/contacts/${d.contact_id}`}
+                      className="flex items-baseline justify-between gap-3 rounded-md px-1 py-1 text-xs hover:bg-warning-bg"
+                    >
+                      <span className="truncate">{d.contact_name ?? SEM_NOME}</span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        aberta há {tempoDecorrido(d.horas_aberta)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" data-testid="radar-counts">
-        <article className="rounded-2xl bg-[#9f1239] px-4 py-4 !text-white">
-          <p className="text-3xl font-bold tabular-nums leading-none">{data.counts.critico}</p>
-          <p className="mt-2 text-sm font-semibold">crítico</p>
-        </article>
-        <article className="rounded-2xl bg-[#b45309] px-4 py-4 !text-white">
-          <p className="text-3xl font-bold tabular-nums leading-none">{data.counts.em_risco}</p>
-          <p className="mt-2 text-sm font-semibold">em risco</p>
-        </article>
-        <article className="rounded-2xl bg-[#1677ff] px-4 py-4 !text-white">
-          <p className="text-3xl font-bold tabular-nums leading-none">{data.counts.em_voo}</p>
-          <p className="mt-2 text-sm font-semibold">em voo</p>
-        </article>
+      <div className="grid grid-cols-3 gap-2" data-testid="radar-counts">
+        {SINAIS.map((item) => {
+          const ativo = sinal === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={ativo}
+              onClick={() => setSinal(ativo ? null : item.id)}
+              className={cn(
+                "rounded-2xl px-3 py-3 text-left !text-white",
+                item.classe,
+                ativo && "ring-2 ring-white ring-offset-2 ring-offset-[var(--color-bg)]",
+              )}
+            >
+              <p className="text-2xl font-bold tabular-nums leading-none">{data.counts[item.id]}</p>
+              <p className="mt-1 text-sm font-semibold">{item.rotulo}</p>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="hidden px-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)] md:grid md:grid-cols-[7rem_1fr_11rem_auto] md:gap-3">
+      <div className={cn("hidden px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)] md:grid", GRADE)}>
         <span>Sinal</span>
         <span>Pessoa</span>
         <span>Desde quando</span>
-        <span>O que fazer</span>
+        <span>Próximo passo</span>
+        <span className="text-right">Ação</span>
       </div>
-      <ul className="flex flex-col gap-2 md:gap-0">
-        {data.items.map((lead) => (
-          <RadarRow key={lead.id} lead={lead} />
-        ))}
-      </ul>
+      {visiveis.length === 0 ? (
+        <p className="px-1 py-6 text-center text-sm text-muted-foreground">
+          {sinal ? "Nada neste sinal." : "Nenhuma demanda esfriou além do aviso acima."}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2 md:gap-0">
+          {visiveis.map((lead) => (
+            <RadarRow key={lead.id} lead={lead} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -193,38 +233,38 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
     <li
       data-testid="radar-item"
       data-risk={lead.risk}
-      className="grid grid-cols-1 gap-2 rounded-2xl bg-[var(--color-surface)] p-3 text-[var(--color-text)] ring-1 ring-[var(--color-border)] md:grid-cols-[7rem_1fr_11rem_auto] md:items-center md:gap-3 md:rounded-none md:bg-transparent md:px-1 md:ring-0 md:border-b md:border-[var(--color-border)]"
+      className={cn(
+        "flex flex-col gap-1.5 rounded-xl bg-[var(--color-surface)] px-3 py-2.5 text-[var(--color-text)] ring-1 ring-[var(--color-border)]",
+        "md:rounded-none md:bg-transparent md:px-1 md:py-2 md:ring-0 md:border-b md:border-[var(--color-border)]",
+        GRADE,
+      )}
     >
-      <Link href={href} className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3">
-        <Badge variant={meta.variant} className="mt-0.5 shrink-0">
-          {meta.label}
-        </Badge>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{lead.title}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            {lead.contact_name ? <span className="truncate">{lead.contact_name}</span> : null}
-            <span className="inline-flex items-center gap-1">
-              <ClockCountdown size={13} aria-hidden />
-              {coldFor(lead.hours_since_activity)}
-            </span>
-            <span className="inline-flex items-center gap-1" data-testid="radar-assignee">
-              {dono}
-            </span>
-          </p>
-          {lead.in_flight && lead.next_followup_at ? (
-            <p className="mt-1 inline-flex items-center gap-1 text-xs text-info-fg">
-              <PaperPlaneTilt size={13} aria-hidden />
-              Assistente retorna {followupWhen(lead.next_followup_at)}
-            </p>
-          ) : (
-            <p className="mt-1 inline-flex items-center gap-1 text-xs text-warning-fg">
-              <Warning size={13} aria-hidden />
-              Sem próximo passo agendado
-            </p>
-          )}
-        </div>
+      <Badge variant={meta.variant} className="w-fit shrink-0">
+        {meta.label}
+      </Badge>
+      <Link href={href} className="min-w-0">
+        <p className="truncate text-sm font-medium">{lead.title}</p>
+        <p className="truncate text-xs text-muted-foreground">{lead.contact_name ?? SEM_NOME}</p>
       </Link>
-      <div className="flex shrink-0 items-center gap-2 self-center">
+      <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground md:block">
+        <ClockCountdown size={13} className="shrink-0 md:hidden" aria-hidden />
+        <span className="whitespace-nowrap">{coldFor(lead.hours_since_activity)}</span>
+        <span className="text-muted-foreground/70 md:mt-0.5 md:block" data-testid="radar-assignee">
+          {dono}
+        </span>
+      </p>
+      {lead.in_flight && lead.next_followup_at ? (
+        <p className="flex min-w-0 items-center gap-1 text-xs text-info-fg">
+          <PaperPlaneTilt size={13} className="shrink-0" aria-hidden />
+          <span className="truncate">Assistente retorna {followupWhen(lead.next_followup_at)}</span>
+        </p>
+      ) : (
+        <p className="flex min-w-0 items-center gap-1 text-xs text-warning-fg">
+          <Warning size={13} className="shrink-0" aria-hidden />
+          <span className="truncate">Sem próximo passo agendado</span>
+        </p>
+      )}
+      <div className="flex shrink-0 items-center justify-end gap-2">
         {canClaim ? (
           <Button
             size="sm"
@@ -236,7 +276,9 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
             Assumir
           </Button>
         ) : null}
-        <ArrowRight size={16} className="text-muted-foreground" aria-hidden />
+        <Link href={href} aria-label="Abrir" className="text-muted-foreground">
+          <ArrowRight size={16} aria-hidden />
+        </Link>
       </div>
     </li>
   );

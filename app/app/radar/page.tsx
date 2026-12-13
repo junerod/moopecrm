@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -19,7 +20,20 @@ export default async function RadarPage() {
       <PageHeader
         icon={<AppIcon icon={ClockCountdown} tone="indigo" size="lg" />}
         titulo="Radar de risco"
-        descricao="Demandas abertas que esfriaram e precisam de você. Se o assistente já agendou um retorno, aparece como “em voo”; sem próximo passo, é risco de perder o cliente."
+        descricao="Quem esfriou e ainda não tem um próximo passo."
+        ajuda={
+          <AjudaDaTela
+            testid="ajuda-radar"
+            titulo="O que o radar mostra"
+            texto="O sinal diz a urgência. A pessoa é o contato. Desde quando conta o tempo parado. Toque num número colorido para ver só aquele sinal."
+            passos={[
+              "Crítico pede ação agora. Em risco ainda dá tempo. Em voo já tem um retorno marcado.",
+              "Assumir traz a conversa para você.",
+              "Toque na pessoa para abrir a conversa ou o quadro.",
+            ]}
+            capitulo="radar"
+          />
+        }
       />
       <RiskRadarList />
     </div>
