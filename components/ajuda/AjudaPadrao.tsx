@@ -2,7 +2,7 @@
 
 import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 
-const TELAS = {
+export const TELAS = {
   bots: {
     titulo: "Como usar os bots",
     texto: "O bot é o menu 1, 2, 3 do WhatsApp e os recados automáticos. Ligado responde. Pausado existe, mas não fala. Erro pede uma olhada antes de publicar de novo.",
@@ -31,7 +31,7 @@ const TELAS = {
       "Cada roteador aponta para um canal.",
       "O assistente de reserva atende quando nenhum outro serve.",
     ],
-    capitulo: "agente",
+    capitulo: "roteadores",
   },
   chaves: {
     titulo: "Como colocar a chave da IA",
@@ -41,7 +41,7 @@ const TELAS = {
       "Cole aqui e salve. O nome fica; o segredo não.",
       "Sem chave, o assistente não consegue responder.",
     ],
-    capitulo: "agente",
+    capitulo: "chaves",
   },
   provedores: {
     titulo: "O que é um provedor",
@@ -51,7 +51,7 @@ const TELAS = {
       "Pausado está cadastrado e não é o da vez.",
       "Erro significa que a última chamada falhou.",
     ],
-    capitulo: "agente",
+    capitulo: "provedores",
   },
   memoria: {
     titulo: "O que a memória guarda",
@@ -61,7 +61,7 @@ const TELAS = {
       "Salvar passa a valer nas próximas respostas.",
       "Apagar tira a regra. O que já foi dito continua no histórico.",
     ],
-    capitulo: "agente",
+    capitulo: "memoria",
   },
   skills: {
     titulo: "O que é uma skill",
@@ -71,7 +71,7 @@ const TELAS = {
       "O assistente carrega a skill na hora, sem você escolher no meio da conversa.",
       "Remover tira a habilidade das próximas respostas.",
     ],
-    capitulo: "agente",
+    capitulo: "skills",
   },
   casos: {
     titulo: "Quando nasce um caso",
@@ -81,7 +81,7 @@ const TELAS = {
       "Respondido volta para a inteligência continuar.",
       "Abra o caso, escreva o que falta e envie.",
     ],
-    capitulo: "agente",
+    capitulo: "casos",
   },
   alertas: {
     titulo: "O que chega nesta lista",
@@ -91,7 +91,7 @@ const TELAS = {
       "Resolvido já teve resposta.",
       "Abra o alerta, leia o que travou e responda.",
     ],
-    capitulo: "agente",
+    capitulo: "alertas",
   },
   propostas: {
     titulo: "O que é uma proposta da IA",
@@ -101,7 +101,7 @@ const TELAS = {
       "Aceitar aplica. Descartar deixa como está.",
       "Ela não gasta e não publica sem o seu ok.",
     ],
-    capitulo: "agente",
+    capitulo: "propostas",
   },
   execucoes: {
     titulo: "Como ler as execuções",
@@ -109,9 +109,9 @@ const TELAS = {
     passos: [
       "A mais recente fica no topo.",
       "Erro mostra o motivo, sem a chave e sem o texto secreto.",
-      "Se várias falharem seguidas, olhe a chave e o WhatsApp.",
+      "Se várias falharem seguidas, olhe a chave e o canal.",
     ],
-    capitulo: "agente",
+    capitulo: "execucoes",
   },
   uso: {
     titulo: "Como ler o uso",
@@ -121,7 +121,7 @@ const TELAS = {
       "O número é o uso desta empresa.",
       "Se estiver zerado, ninguém chamou a inteligência nesse intervalo.",
     ],
-    capitulo: "agente",
+    capitulo: "uso",
   },
   conexoes: {
     titulo: "Qual caminho usar",
@@ -131,17 +131,17 @@ const TELAS = {
       "Precisa de atenção pede um passo: QR, modelo ou permissão.",
       "Desligado não recebe mensagem.",
     ],
-    capitulo: "whatsapp",
+    capitulo: "conexoes",
   },
   instagram: {
-    titulo: "Como ligar o Instagram",
-    texto: "O Direct entra na mesma caixa do WhatsApp. A permissão básica é a de mensagens. Ampliar só quando você pedir.",
+    titulo: "O que esta tela do Instagram faz",
+    texto: "São três abas: Posts, Publicar e Anúncios. Não é a tela de ligar o WhatsApp e não pede o código do celular.",
     passos: [
-      "Entre com a conta profissional.",
-      "Ligado mostra o Direct na caixa.",
-      "Desligado para de puxar mensagens novas.",
+      "Posts mostra a conta. Se nada estiver ligado, o botão leva a Conexões, na aba Instagram.",
+      "Publicar guarda o texto. Guardar não publica no Instagram.",
+      "Anúncios lê o que a Meta já mostra. Daqui não se cria anúncio e não se gasta.",
     ],
-    capitulo: "whatsapp",
+    capitulo: "instagram",
   },
   moope: {
     titulo: "Como ligar a locadora",
@@ -161,7 +161,7 @@ const TELAS = {
       "Precisa de atenção pede a conexão de novo.",
       "Desligado não consulta o escritório.",
     ],
-    capitulo: "advocacia",
+    capitulo: "facejus",
   },
   assessor: {
     titulo: "O que o Meu Assessor recebe",
@@ -171,7 +171,7 @@ const TELAS = {
       "Confira se o número de destino está certo antes de ligar.",
       "Desligado o CRM continua; o aviso para.",
     ],
-    capitulo: "primeiro-acesso",
+    capitulo: "assessor",
   },
   webhooks: {
     titulo: "O que é um webhook",
@@ -181,7 +181,7 @@ const TELAS = {
       "Ligado envia. Pausado guarda e não chama.",
       "Erro é a última entrega que não chegou.",
     ],
-    capitulo: "nao-funciona",
+    capitulo: "webhooks",
   },
   desempenho: {
     titulo: "Como ler o desempenho",
@@ -191,7 +191,7 @@ const TELAS = {
       "O cartão colorido é o resumo. O detalhe fica abaixo.",
       "Se um número não carregar, o resto da tela continua.",
     ],
-    capitulo: "primeiro-acesso",
+    capitulo: "desempenho",
   },
   evolucao: {
     titulo: "O que a evolução mostra",
@@ -201,7 +201,7 @@ const TELAS = {
       "O que pede ação tem um próximo passo escrito.",
       "Aceitar uma sugestão é uma decisão sua.",
     ],
-    capitulo: "agente",
+    capitulo: "evolucao",
   },
   auditoria: {
     titulo: "Como ler a auditoria",
@@ -211,13 +211,13 @@ const TELAS = {
       "Filtre por ação ou por data.",
       "Exportar baixa o que está filtrado.",
     ],
-    capitulo: "plataforma",
+    capitulo: "auditoria",
   },
   perfil: {
     titulo: "O que muda no perfil",
     texto: "Nome e como o sistema te chama. A senha fica em Segurança.",
     passos: ["Altere o que quiser.", "Salvar grava. Sair sem salvar descarta.", "O e-mail de acesso não muda nesta tela."],
-    capitulo: "primeiro-acesso",
+    capitulo: "perfil",
   },
   seguranca: {
     titulo: "Como proteger a conta",
@@ -227,13 +227,13 @@ const TELAS = {
       "Ligar a verificação pede o aplicativo de códigos.",
       "Desligar a sua própria verificação pede a sessão já verificada.",
     ],
-    capitulo: "primeiro-acesso",
+    capitulo: "seguranca",
   },
   notificacoes: {
     titulo: "O que esta tela avisa",
     texto: "Escolha o que chega para você. Desligar aqui não apaga o aviso dentro do CRM.",
     passos: ["Ligado envia. Desligado fica só na tela.", "Salve antes de sair.", "O aviso de WhatsApp caído tem regra própria."],
-    capitulo: "primeiro-acesso",
+    capitulo: "notificacoes",
   },
   equipe: {
     titulo: "Como chamar alguém",
@@ -243,7 +243,7 @@ const TELAS = {
       "Agente atende. Gerente configura a operação. Administrador manda na empresa.",
       "Revogar tira o acesso. O histórico fica.",
     ],
-    capitulo: "primeiro-acesso",
+    capitulo: "equipe",
   },
   distribuicao: {
     titulo: "Como a conversa é entregue",
@@ -253,19 +253,19 @@ const TELAS = {
       "A pessoa só recebe se estiver disponível.",
       "Salvar vale para a próxima conversa.",
     ],
-    capitulo: "primeiro-acesso",
+    capitulo: "distribuicao",
   },
   organizacao: {
     titulo: "O que é a organização",
     texto: "É a empresa deste acesso: nome e o que vale para todo mundo aqui dentro.",
     passos: ["O nome aparece para a equipe.", "Salvar vale na hora.", "Apagar a empresa não está nesta tela."],
-    capitulo: "primeiro-acesso",
+    capitulo: "organizacao",
   },
   negocio: {
     titulo: "O perfil do negócio",
     texto: "É o ramo e o jeito de atender. Os modelos prontos usam isto para sugerir o ponto de partida.",
     passos: ["Escolha o ramo mais próximo.", "Salvar não apaga o que você já escreveu no assistente.", "Dá para trocar depois."],
-    capitulo: "modelos-prontos",
+    capitulo: "negocio",
   },
   modelos: {
     titulo: "Como usar um modelo pronto",
@@ -275,31 +275,31 @@ const TELAS = {
       "Aplicar copia para a sua empresa. Não liga sozinho no WhatsApp.",
       "Publique o assistente quando o texto estiver do seu jeito.",
     ],
-    capitulo: "modelos-prontos",
+    capitulo: "modelos",
   },
   meuModelo: {
     titulo: "O que é o meu modelo",
     texto: "É o recorte do que esta empresa já usa: funil, assistente e textos. Serve para ver o conjunto, não para apagar.",
     passos: ["Veja o que está ativo.", "O que falta aparece com o próximo passo.", "Ajustar abre a tela daquela peça."],
-    capitulo: "modelos-prontos",
+    capitulo: "meu-modelo",
   },
   perfilNegocio: {
     titulo: "Como o negócio se apresenta",
     texto: "Nome, ramo e o que o cliente precisa saber. O assistente lê isto quando responde.",
     passos: ["Preencha com a frase que você diria no balcão.", "Salvar passa a valer nas próximas respostas.", "Campo vazio não inventa dado."],
-    capitulo: "modelos-prontos",
+    capitulo: "perfil-negocio",
   },
   marca: {
     titulo: "O que a marca muda",
     texto: "Nome, logo e cor desta instalação. O documento de dados pessoais não leva a marca de quem revende.",
     passos: ["A cor vale nas telas.", "O logo aparece na entrada.", "Se a imagem falhar, a tela abre mesmo assim, no padrão."],
-    capitulo: "primeiro-acesso",
+    capitulo: "marca",
   },
   cobranca: {
     titulo: "O que esta tela mostra",
     texto: "O estado da conta desta instalação. Daqui não sai boleto nem PIX.",
     passos: ["Leia o estado antes de qualquer ação.", "Quem cobra é o canal configurado, não esta tela.", "Dúvida de pagamento fica com quem instalou."],
-    capitulo: "plataforma",
+    capitulo: "cobranca",
   },
   lgpd: {
     titulo: "O que é um pedido de dados",
@@ -309,7 +309,7 @@ const TELAS = {
       "Exportar entrega a cópia. Anonimizar troca o nome e tira a mídia.",
       "Anonimizar não volta atrás.",
     ],
-    capitulo: "plataforma",
+    capitulo: "lgpd",
   },
   tokens: {
     titulo: "Para que serve um token",
@@ -319,43 +319,43 @@ const TELAS = {
       "Revogar corta o acesso na hora.",
       "Não cole a chave em endereço de site.",
     ],
-    capitulo: "plataforma",
+    capitulo: "tokens",
   },
   manual: {
     titulo: "Como usar o manual",
-    texto: "Cada capítulo explica uma tela, na ordem de quem está começando. O livro no título de cada tela abre o capítulo dela.",
-    passos: ["Escolha o capítulo.", "Siga os passos na ordem.", "Volte para a tela e faça o mesmo clique."],
-    capitulo: "primeiro-acesso",
+    texto: "Digite uma palavra. O manual mostra o trecho e abre o capítulo. O livro de cada tela abre o capítulo dela, não o de outra.",
+    passos: ["Escolha um assunto no índice ou digite o que você quer fazer.", "Abra o capítulo. Ele é uma página só.", "Volte ao índice para procurar outra coisa."],
+    capitulo: "como-usar",
   },
   entrar: {
     titulo: "Como entrar",
     texto: "Use o e-mail e a senha desta instalação. Se a verificação estiver ligada, o próximo passo pede o código.",
     passos: ["Digite o e-mail e a senha.", "Se esqueceu a senha, use Recuperar.", "O convite entra por outro caminho, o do e-mail que você recebeu."],
-    capitulo: "primeiro-acesso",
+    capitulo: "entrar",
   },
   criarConta: {
     titulo: "Como criar a conta",
     texto: "Isto cria o seu acesso. A empresa nasce no primeiro acesso, não nesta tela.",
     passos: ["Use um e-mail que você abre.", "A senha é a deste sistema.", "Depois entre e siga o primeiro acesso."],
-    capitulo: "primeiro-acesso",
+    capitulo: "criar-conta",
   },
   convite: {
     titulo: "Como aceitar o convite",
     texto: "O convite já escolheu a empresa e o papel. Você só cria a senha.",
     passos: ["Abra no mesmo e-mail que recebeu o convite.", "Crie a senha.", "Se o link expirou, peça outro. Não crie uma empresa nova."],
-    capitulo: "primeiro-acesso",
+    capitulo: "convite",
   },
   senha: {
     titulo: "Como recuperar a senha",
     texto: "O link chega no e-mail. Ele vale por um tempo e só funciona uma vez.",
     passos: ["Peça o link.", "Abra o e-mail e escolha a senha nova.", "Volte e entre com ela."],
-    capitulo: "primeiro-acesso",
+    capitulo: "senha",
   },
   verificacao: {
     titulo: "Como confirmar o código",
     texto: "O código sai do aplicativo de verificação, não do e-mail. Sem ele, esta sessão não entra.",
     passos: ["Abra o aplicativo.", "Digite os seis números.", "Se o celular trocou, quem administra a empresa gera outro."],
-    capitulo: "primeiro-acesso",
+    capitulo: "verificacao",
   },
   primeiroAcesso: {
     titulo: "O que o primeiro acesso faz",

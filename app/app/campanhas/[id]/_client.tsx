@@ -103,7 +103,7 @@ export function CampanhaDetalheClient({ id }: { id: string }) {
               "Filtre enviados, respostas, falhas ou quem ficou de fora.",
               "Se a fila pausou, o motivo fica acima dos números. O envio continua quando o horário liberar.",
             ]}
-            capitulo="campanhas"
+            capitulo="campanha-resultado"
           />
         }
         titulo={camp.data.name}

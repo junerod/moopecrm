@@ -248,7 +248,7 @@ export function AgendaClient({
               "Remarcar e cancelar ficam na linha do compromisso.",
               "Marcados pelo CRM mostra só o que a secretaria marcou.",
             ]}
-            capitulo="primeiro-acesso"
+            capitulo="agenda"
           />
         }
         acoes={

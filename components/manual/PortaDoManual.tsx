@@ -17,7 +17,7 @@ export function PortaDoManual({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
   const bruto = search.get(PARAM_AJUDA);
   const capitulo = ehCapituloDoManual(bruto) ? bruto : null;
-  const aberto = Boolean(capitulo) && pathname !== "/app/manual";
+  const aberto = Boolean(capitulo) && !pathname.startsWith("/app/manual");
 
   useEffect(() => {
     lembrarTela(pathname, search.toString());

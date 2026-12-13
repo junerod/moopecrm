@@ -8,8 +8,11 @@
  *     aviso e tabela, que é o que a pessoa procura.
  *
  * `docs/manual/` é o rascunho para quem clona o repo. Se os dois divergirem,
- * esta lista vence na tela.
+ * esta lista vence na tela. O capítulo de cada tela mora em `lib/manual/telas.ts`
+ * e entra no fim desta lista.
  */
+
+import { TELAS_EXTRAS } from "@/lib/manual/telas";
 
 export type Bloco =
   | { tipo: "p"; texto: string }
@@ -30,7 +33,7 @@ export interface Capitulo {
   blocos: readonly Bloco[];
 }
 
-export const CAPITULOS: readonly Capitulo[] = [
+const CAPITULOS_BASE: Capitulo[] = [
   {
     id: "primeiro-acesso",
     numero: 1,
@@ -156,6 +159,10 @@ export const CAPITULOS: readonly Capitulo[] = [
     resumo: "O código no celular, reconectar e o que volta sozinho para o Inbox.",
     palavras: ["qr", "conexão", "aparelho", "reconectar", "número", "whatsapp"],
     blocos: [
+      {
+        tipo: "aviso",
+        texto: "Isto é o celular, pelo código. A conta do Instagram é outra aba, em Conexões, e os posts ficam na tela Instagram. Não comece por aqui se você quer post ou anúncio.",
+      },
       { tipo: "p", texto: "Precisa ser administrador." },
       {
         tipo: "passos",
@@ -421,6 +428,10 @@ export const CAPITULOS: readonly Capitulo[] = [
     blocos: [
       {
         tipo: "p",
+        texto: "Nesta tela o fluxo é o bot do WhatsApp: o menu 1, 2, 3 e o recado que sai sozinho. Ligado responde. Pausado existe e não fala. Publicar liga. Desativar pausa sem apagar o desenho.",
+      },
+      {
+        tipo: "p",
         texto: "Na tela isto se chama Automações: o sistema manda mensagem sozinho depois de um silêncio, quando o card muda de coluna, ou quando o atendente automático pede ajuda. Precisa ser gerente ou administrador.",
       },
       {
@@ -485,7 +496,7 @@ export const CAPITULOS: readonly Capitulo[] = [
       {
         tipo: "p",
         texto:
-          "Campanha é um recado comercial para várias pessoas de uma vez. O que ela pode fazer depende do número. No celular conectado, só recebe quem já conversou nesse WhatsApp — mesmo que o aparelho tenha sido reconectado. A fila para de madrugada e quando o teto do dia enche; quem ficou na fila não vira falha. No número com modelo aprovado (o da empresa ou o comprado num parceiro), quem nunca falou pode receber, e o WhatsApp manda o modelo, não o rascunho.",
+          "A lista é o trabalho. Os filtros são Todas, Saindo agora, Ainda não saiu e Já terminou. Campanha no WhatsApp abre os seis passos. Post no Instagram não manda lista: abre a tela de post.",
       },
       {
         tipo: "aviso",
@@ -495,13 +506,10 @@ export const CAPITULOS: readonly Capitulo[] = [
       {
         tipo: "passos",
         itens: [
-          "No menu, abra Campanhas. Se ainda não tem nenhuma, use Criar campanha.",
-          "Objetivo — escolha o motivo (promoção, reativar quem parou, aviso, pesquisa…). Isto sugere o texto; você ainda edita.",
-          "Público — quem entra na lista. Use etiqueta, tipo de pessoa (lead ou cliente), temperatura, origem, responsável ou o funil. Dá para marcar gente na mão. A tela mostra quantos serão.",
-          "Conteúdo — escreva a mensagem. {{nome}} vira o nome da pessoa. Dá para anexar foto ou PDF e usar um modelo já salvo.",
-          "Canal — WhatsApp, e-mail, ou os dois. Escolha o número. Celular: leia o aviso de conversa já aberta. Modelo aprovado: escolha o modelo na lista. Sem modelo, o botão de enviar recusa.",
-          "Quando — agora ou num horário. Confira o preview com um nome de exemplo. No modelo aprovado, o preview é o que a equipe lê; a pessoa recebe o texto do modelo.",
-          "Revisar e enviar. A fila sobe sozinha. No celular, o intervalo e o teto do dia são os mesmos do atendimento.",
+          "No menu, abra Campanhas. A lista vem primeiro. O filtro restringe o que você vê.",
+          "Campanha no WhatsApp abre os seis passos: O motivo, Para quem, A mensagem, Por onde, Quando, Conferir. O passo a passo está no capítulo Os seis passos da campanha no WhatsApp.",
+          "Post no Instagram abre a tela de post. Não existe disparo de Direct para uma lista.",
+          "Ainda não saiu é campanha guardada ou lista ainda sendo montada. Saindo agora está enviando ou com hora marcada. Já terminou é concluída, cancelada ou que não saiu.",
         ],
       },
       {
@@ -524,6 +532,12 @@ export const CAPITULOS: readonly Capitulo[] = [
         tipo: "aviso",
         texto:
           "Não use o celular para falar com desconhecido. Abra a conversa primeiro. Instagram não dispara lista: o post se publica em Instagram, com aprovação, e o comentário cai na caixa.",
+      },
+      {
+        tipo: "atalho",
+        titulo: "Os seis passos, um por vez",
+        href: "/app/manual/campanha-nova",
+        cta: "Abrir o passo a passo",
       },
     ],
   },
@@ -744,7 +758,7 @@ export const CAPITULOS: readonly Capitulo[] = [
     blocos: [
       {
         tipo: "p",
-        texto: "Canais › Integração MOOPE liga a locadora. Canais › Integração FaceJus liga o escritório: chave, segredo e o que a inteligência pode responder. A chave aparece uma vez. Não é preciso para o atendimento do dia.",
+        texto: "Canais › Integração MOOPE liga a locadora: cliente, veículo e o que a operação já sabe. Não emite boleto daqui. O escritório é outra tela, Integração Facejus.",
       },
     ],
   },
@@ -799,6 +813,10 @@ export const CAPITULOS: readonly Capitulo[] = [
     ],
   },
 ];
+
+export const CAPITULOS: readonly Capitulo[] = [...CAPITULOS_BASE, ...TELAS_EXTRAS].map(
+  (c, i) => ({ ...c, numero: i + 1 }),
+);
 
 export function capituloPorId(id: string): Capitulo | undefined {
   return CAPITULOS.find((c) => c.id === id);

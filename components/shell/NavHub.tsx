@@ -74,7 +74,7 @@ export function NavHub({
               "Conhecimento é o que ele pode consultar.",
               "Execuções mostra o que aconteceu agora.",
             ]}
-            capitulo="agente"
+            capitulo="hub-ia"
           />
         </header>
       ) : (

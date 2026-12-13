@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
+import { CapituloArtigo } from "@/components/manual/CapituloArtigo";
 import { LinkDoManual } from "@/components/manual/LinkDoManual";
 import {
   Dialog,
@@ -11,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { capituloPorId } from "@/lib/manual/conteudo";
 import { BookOpen, Question } from "@/lib/ui/icons";
 
 /**
@@ -34,8 +37,12 @@ export function AjudaDaTela({
   testid?: string;
   tom?: "superficie" | "faixa";
 }) {
+  const pathname = usePathname() ?? "";
   const [aberto, setAberto] = useState(false);
+  const [livroAberto, setLivroAberto] = useState(false);
   const noFaixa = tom === "faixa";
+  const noAplicativo = !pathname.startsWith("/app/");
+  const capituloDaTela = capitulo ? capituloPorId(capitulo) : undefined;
   const disco = noFaixa
     ? "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white !text-[#0b1f3a] shadow-sm"
     : "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)]";
@@ -51,7 +58,17 @@ export function AjudaDaTela({
       >
         <Question size={16} weight="bold" aria-hidden />
       </button>
-      {capitulo ? (
+      {capitulo && noAplicativo ? (
+        <button
+          type="button"
+          className={disco}
+          data-testid={`${testid}-manual`}
+          aria-label={`Manual completo: ${titulo}`}
+          onClick={() => setLivroAberto(true)}
+        >
+          <BookOpen size={16} weight="bold" aria-hidden />
+        </button>
+      ) : capitulo ? (
         <LinkDoManual
           capitulo={capitulo}
           className={disco}
@@ -89,7 +106,20 @@ export function AjudaDaTela({
               </li>
             ))}
           </ol>
-          {capitulo ? (
+          {capitulo && noAplicativo ? (
+            <p>
+              <button
+                type="button"
+                className="text-sm font-semibold text-[#1677ff] underline-offset-4 hover:underline"
+                onClick={() => {
+                  setAberto(false);
+                  setLivroAberto(true);
+                }}
+              >
+                Abrir o passo a passo completo
+              </button>
+            </p>
+          ) : capitulo ? (
             <p>
               <LinkDoManual
                 capitulo={capitulo}
@@ -101,6 +131,17 @@ export function AjudaDaTela({
           ) : null}
         </DialogContent>
       </Dialog>
+      {noAplicativo ? (
+        <Dialog open={livroAberto} onOpenChange={setLivroAberto}>
+          <DialogContent className="max-h-[85vh] overflow-y-auto">
+            {capituloDaTela ? (
+              <CapituloArtigo capitulo={capituloDaTela} />
+            ) : (
+              <p className="text-sm text-[var(--color-text)]">Este capítulo não está no manual.</p>
+            )}
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </span>
   );
 }

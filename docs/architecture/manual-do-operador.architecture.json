@@ -12,13 +12,14 @@
     { "id": "app", "label": "App" },
     { "id": "fonte", "label": "Fonte do texto" }
   ],
-  "mainPath": ["inbox", "tela", "busca", "conteudo"],
+    "mainPath": ["inbox", "tela", "busca", "capitulo"],
   "nodes": [
     { "id": "inbox", "lane": "humano", "col": 0, "type": "frontend", "label": "Inbox vazio", "sublabel": "Como usar o sistema" },
     { "id": "hub", "lane": "humano", "col": 1, "type": "frontend", "label": "Configurações › Ajuda", "sublabel": "card Manual" },
     { "id": "cmdk", "lane": "humano", "col": 2, "type": "frontend", "label": "⌘K", "sublabel": "manual, agente, WhatsApp" },
     { "id": "loja", "lane": "humano", "col": 1, "type": "frontend", "label": "Modelos prontos / Meu modelo", "sublabel": "atalho Como usar" },
-    { "id": "tela", "lane": "humano", "col": 3, "type": "frontend", "label": "/app/manual", "sublabel": "índice ilustrado + busca + capítulos" },
+    { "id": "tela", "lane": "humano", "col": 3, "type": "frontend", "label": "/app/manual", "sublabel": "índice, hero e busca por trecho" },
+    { "id": "capitulo", "lane": "humano", "col": 4, "type": "frontend", "label": "/app/manual/[id]", "sublabel": "um capítulo por vez, link real" },
     { "id": "registry", "lane": "app", "col": 1, "type": "config", "label": "NAV_DESTINATIONS", "sublabel": "porta do hub e do ⌘K" },
     { "id": "busca", "lane": "app", "col": 3, "type": "lib", "label": "buscarCapitulos", "sublabel": "acento e vocabulário extra" },
     { "id": "conteudo", "lane": "fonte", "col": 3, "type": "lib", "label": "lib/manual/conteudo.ts", "sublabel": "vence na tela se divergir do md" }
@@ -35,6 +36,8 @@
     { "id": "e9", "from": "conteudo", "to": "tela", "label": "os capítulos tipados" },
     { "id": "e10", "from": "tela", "to": "inbox", "label": "capítulo WhatsApp — o empty deixa de ser o fim" },
     { "id": "e11", "from": "loja", "to": "tela", "label": "?ajuda= na mesma rota" },
-    { "id": "e12", "from": "tela", "to": "loja", "label": "Voltar fecha o guia" }
+    { "id": "e12", "from": "tela", "to": "loja", "label": "Voltar fecha o guia" },
+    { "id": "e13", "from": "tela", "to": "capitulo", "label": "índice abre o capítulo" },
+    { "id": "e14", "from": "busca", "to": "capitulo", "label": "o trecho achado vira link" }
   ]
 }

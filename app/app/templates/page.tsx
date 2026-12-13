@@ -37,7 +37,7 @@ export default async function TemplatesPage() {
             "Pessoal só você vê. Compartilhado a equipe usa — quem compartilha é gerente ou administrador.",
             "Na conversa, / abre a lista. Escolher cola o texto no campo, e você ainda pode editar antes de enviar.",
           ]}
-          capitulo="mensagens"
+          capitulo="respostas"
         />
       </header>
       <TemplatesClient canShare={canShare} currentUserId={user.id} />

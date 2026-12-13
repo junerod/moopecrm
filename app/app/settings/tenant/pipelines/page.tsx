@@ -62,7 +62,7 @@ export default async function PipelinesSettingsPage() {
             "Subir e descer mudam a ordem. Arquivar tira a coluna sem apagar o histórico.",
             "O vocabulário (lead, ganho, perdido) fica mais abaixo e só o administrador altera.",
           ]}
-          capitulo="contatos-e-funis"
+          capitulo="etapas"
         />
       </header>
       <PipelinesClient pipelines={pipelines} podeEditarConfig={podeEditarConfig} />

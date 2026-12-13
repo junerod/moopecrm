@@ -296,7 +296,11 @@ export function SidebarContent({
         )}
         {mostraAjuda && ajuda ? (
           <Link prefetch={false}
-            href={hrefComAjuda(pathname, search.toString(), capituloSugerido(pathname))}
+            href={
+              pathname.startsWith("/app/manual")
+                ? "/app/manual"
+                : hrefComAjuda(pathname, search.toString(), capituloSugerido(pathname))
+            }
             scroll={false}
             title={collapsed ? t("Ajuda") : undefined}
             aria-current={ajudaAberta ? "page" : undefined}

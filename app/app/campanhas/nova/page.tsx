@@ -29,7 +29,7 @@ export default async function NovaCampanhaPage() {
               "Marque o público. O número de pessoas aparece antes de seguir.",
               "No canal, escolha o número. Sem modelo aprovado, a campanha não abre conversa fria.",
             ]}
-            capitulo="campanhas"
+            capitulo="campanha-nova"
           />
         }
         titulo="Campanha no WhatsApp"

@@ -144,7 +144,7 @@ export function ContactsListClient() {
               "Conversa abre a caixa. Ficha abre o cadastro completo.",
               "Nova ficha cria um cadastro em branco. Nada é obrigatório.",
             ]}
-            capitulo="contatos-e-funis"
+            capitulo="contatos"
           />
           <Button
             onClick={() => void abrirFichaNova()}

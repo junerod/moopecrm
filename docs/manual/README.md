@@ -3,7 +3,7 @@
 **A cara para quem usa o sistema é a tela** `/app/manual` — manual de
 usuário, “Como usar”. Porta: Configurações › Como usar, busca ⌘K, o
 botão do Inbox vazio, e o atalho nas telas de Modelos prontos e Meu
-modelo. O texto que a tela mostra vive em `lib/manual/conteudo.ts`.
+modelo. O texto que a tela mostra vive em `lib/manual/conteudo.ts` e em `lib/manual/telas.ts` (um capítulo por tela). O índice busca no texto e abre `/app/manual/[id]`.
 
 Este diretório é o rascunho para quem clona o repo. Se os dois divergirem, **a
 tela vence**.

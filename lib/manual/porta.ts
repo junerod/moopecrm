@@ -8,6 +8,10 @@ export function ehCapituloDoManual(id: string | null | undefined): id is string 
   return Boolean(id && CAPITULOS.some((c) => c.id === id));
 }
 
+export function hrefDoCapitulo(id: string): string {
+  return `/app/manual/${id}`;
+}
+
 export function hrefComAjuda(pathname: string, search: string, capitulo: string): string {
   const p = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   p.set(PARAM_AJUDA, capitulo);
@@ -22,20 +26,63 @@ export function hrefSemAjuda(pathname: string, search: string): string {
   return q ? `${pathname}?${q}` : pathname;
 }
 
+const POR_CAMINHO: ReadonlyArray<readonly [string, string]> = [
+  ["/app/modelos-prontos", "modelos"],
+  ["/app/meu-modelo", "meu-modelo"],
+  ["/app/campanhas/nova", "campanha-nova"],
+  ["/app/campanhas", "campanhas"],
+  ["/app/inbox", "mensagens"],
+  ["/app/templates", "respostas"],
+  ["/app/connections", "conexoes"],
+  ["/app/instagram", "instagram"],
+  ["/app/integrations/moope", "moope"],
+  ["/app/integrations/facejus", "facejus"],
+  ["/app/integrations/assessor", "assessor"],
+  ["/app/webhooks", "webhooks"],
+  ["/app/ai/knowledge", "conhecimento"],
+  ["/app/ai/agents", "agente"],
+  ["/app/ai/followups", "follow-up"],
+  ["/app/ai/routers", "roteadores"],
+  ["/app/ai/credentials", "chaves"],
+  ["/app/ai/providers", "provedores"],
+  ["/app/ai/memory", "memoria"],
+  ["/app/ai/skills", "skills"],
+  ["/app/ai/cases", "casos"],
+  ["/app/ai/inbox", "alertas"],
+  ["/app/ai/proposals", "propostas"],
+  ["/app/ai/runs", "execucoes"],
+  ["/app/ai/usage", "uso"],
+  ["/app/ai/evolution", "evolucao"],
+  ["/app/ai", "hub-ia"],
+  ["/app/kanban", "funil"],
+  ["/app/pipelines", "funil"],
+  ["/app/contacts", "contatos"],
+  ["/app/agenda", "agenda"],
+  ["/app/radar", "radar"],
+  ["/app/settings/tenant/agenda", "agenda"],
+  ["/app/settings/tenant/pipelines", "etapas"],
+  ["/app/settings/profile", "perfil"],
+  ["/app/settings/security", "seguranca"],
+  ["/app/settings/notifications", "notificacoes"],
+  ["/app/settings/atendimento", "distribuicao"],
+  ["/app/settings/tenant", "organizacao"],
+  ["/app/settings/business", "negocio"],
+  ["/app/settings/perfil", "perfil-negocio"],
+  ["/app/settings/marca", "marca"],
+  ["/app/settings/billing", "cobranca"],
+  ["/app/settings/api-tokens", "tokens"],
+  ["/app/lgpd", "lgpd"],
+  ["/app/audit", "auditoria"],
+  ["/app/metrics", "desempenho"],
+  ["/app/team/invite", "convite"],
+  ["/app/team", "equipe"],
+  ["/app/manual", "como-usar"],
+  ["/app/inicio", "inicio"],
+];
+
 export function capituloSugerido(pathname: string): string {
-  if (pathname.startsWith("/app/modelos-prontos") || pathname.startsWith("/app/meu-modelo")) {
-    return "modelos-prontos";
-  }
-  if (pathname.startsWith("/app/campanhas")) return "campanhas";
-  if (pathname.startsWith("/app/inbox")) return "mensagens";
-  if (pathname.startsWith("/app/connections")) return "whatsapp";
-  if (pathname.startsWith("/app/ai/knowledge")) return "conhecimento";
-  if (pathname.startsWith("/app/ai/agents")) return "agente";
-  if (pathname.startsWith("/app/ai/followups")) return "follow-up";
-  if (pathname.startsWith("/app/kanban") || pathname.startsWith("/app/contacts")) {
-    return "contatos-e-funis";
-  }
-  return "primeiro-acesso";
+  const achado = POR_CAMINHO.find(([prefixo]) => pathname === prefixo || pathname.startsWith(`${prefixo}/`));
+  return achado?.[1] ?? "primeiro-acesso";
 }
 
 export function rotuloDaTela(pathname: string): string {

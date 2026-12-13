@@ -126,7 +126,7 @@ export function PipelinePageClient({
               "Novo lead cria um card neste quadro.",
               "Clique no card para ver a pessoa, a conversa e o histórico.",
             ]}
-            capitulo="contatos-e-funis"
+            capitulo="funil"
           />
           <Link
             href={`/app/settings/tenant/pipelines#etapas-${pipelineId}`}

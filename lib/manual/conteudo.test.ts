@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buscarCapitulos, normalizarBusca, textoDoBloco } from "@/lib/manual/buscar";
+import { buscarAcertos, buscarCapitulos, normalizarBusca, textoDoBloco, textoDoCapitulo } from "@/lib/manual/buscar";
 import { CAPITULOS, capituloPorId } from "@/lib/manual/conteudo";
 import { visualDoCapitulo } from "@/lib/manual/visual";
 
@@ -44,6 +44,19 @@ describe("manual do operador", () => {
   it("acento não esconde o capítulo", () => {
     expect(normalizarBusca("Funil")).toBe(normalizarBusca("funíl"));
     expect(capituloPorId("follow-up")?.titulo).toMatch(/fluxo/i);
+  });
+
+  it("a busca do índice devolve o trecho e põe o Instagram na frente", () => {
+    const acertos = buscarAcertos(CAPITULOS, "instagram");
+    expect(acertos[0]?.id).toBe("instagram");
+    expect(acertos[0]?.trecho.toLowerCase()).toContain("instagram");
+    const ig = capituloPorId("instagram");
+    expect(ig?.titulo).toMatch(/Instagram/);
+    expect(ig?.titulo).not.toMatch(/WhatsApp/);
+    expect(textoDoCapitulo(ig!)).toMatch(/Posts/);
+    expect(textoDoCapitulo(ig!)).toMatch(/Publicar/);
+    expect(textoDoCapitulo(ig!)).toMatch(/Anúncios/);
+    expect(buscarAcertos(CAPITULOS, "   ")).toEqual([]);
   });
 
   it("todo capítulo tem ícone e cor próprios, não o fallback", () => {

@@ -70,7 +70,7 @@ export default async function KanbanPickerPage() {
                   "Renomear muda só o nome do quadro.",
                   "Novos contatos mostra onde uma conversa nova vira card.",
                 ]}
-                capitulo="contatos-e-funis"
+                capitulo="funil"
               />
             </h1>
             <p className="mt-1 text-sm !text-white/80">

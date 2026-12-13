@@ -928,7 +928,7 @@ export function HomeDashboard({
               "Funil mostra em que etapa os negócios estão.",
               "Os blocos de baixo são o que pede atenção: prioridades, equipe e campanha.",
             ]}
-            capitulo="primeiro-acesso"
+            capitulo="inicio"
           />
           {manager ? (
             <PeriodoPills

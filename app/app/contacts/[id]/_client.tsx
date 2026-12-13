@@ -223,7 +223,7 @@ export function ContactDetailClient({ contactId }: Props) {
                 "Abrir conversa leva para a caixa, na conversa desta pessoa.",
                 "O menu Mais importa a conversa antiga do aparelho. O administrador também pode excluir o cadastro.",
               ]}
-              capitulo="contatos-e-funis"
+              capitulo="contatos"
             />
           </div>
         </div>

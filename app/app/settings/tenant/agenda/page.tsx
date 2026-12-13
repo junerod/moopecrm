@@ -74,7 +74,7 @@ export default async function TiposDeAgendamentoPage() {
             "Desativar esconde o tipo sem apagar o que já foi marcado.",
             "A tela da Agenda usa exatamente estes tipos.",
           ]}
-          capitulo="primeiro-acesso"
+          capitulo="agenda"
         />
       </header>
       <TiposDeAgendamentoClient

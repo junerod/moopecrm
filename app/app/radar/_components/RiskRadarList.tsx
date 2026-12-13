@@ -84,7 +84,7 @@ export function RiskRadarList() {
             "Assumir traz a conversa para você.",
             "Toque na linha para abrir a conversa ou o quadro.",
           ]}
-          capitulo="primeiro-acesso"
+          capitulo="radar"
         />
       </div>
       {/* INVARIANTE 4 em forma acionável: o índice de atrito publica a CONTAGEM
