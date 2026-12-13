@@ -1,7 +1,7 @@
 import { TONS_DS, type TomDs } from "@/lib/design-system/tones";
 import type { PapelDoContato, SeloDaPessoa } from "@/lib/crm/papel-e-temperatura";
 
-export type AbaDoInbox = "unassigned" | "mine" | "all" | "closed" | "ai";
+export type AbaDoInbox = "unassigned" | "mine" | "all" | "closed" | "ai" | "ligacoes";
 
 /**
  * Cor estável por nome de tag. Mesma palavra = mesmo tom em qualquer conversa,
@@ -45,4 +45,5 @@ export const TOM_DA_ABA: Record<AbaDoInbox, TomDs> = {
   all: "teal",
   closed: "indigo",
   ai: "violet",
+  ligacoes: "red",
 };

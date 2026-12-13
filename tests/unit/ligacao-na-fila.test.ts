@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
-import { fraseDaLigacao, idExternoDaLigacao } from "@/lib/waha/ligacao";
+import {
+  CHAVE_LIGACAO_PERDIDA,
+  fraseDaLigacao,
+  idExternoDaLigacao,
+  metadataDepoisDaLigacao,
+} from "@/lib/waha/ligacao";
 
 describe("ligação de WhatsApp vira conversa, sem resposta", () => {
   it("diz o que aconteceu e não manda texto para o cliente", () => {
@@ -36,5 +41,30 @@ describe("ligação de WhatsApp vira conversa, sem resposta", () => {
       expect(linha, arquivo).toContain("call.accepted");
       expect(linha, arquivo).toContain("call.rejected");
     }
+  });
+
+  it("encerrada sem atendimento entra na lista; atender ou responder tira", () => {
+    const em = "2026-12-13T15:00:00.000Z";
+    const tocando = metadataDepoisDaLigacao({}, "call.received", "A", em);
+    expect(tocando[CHAVE_LIGACAO_PERDIDA]).toBeUndefined();
+
+    const perdida = metadataDepoisDaLigacao(tocando, "call.rejected", "A", em);
+    expect(perdida[CHAVE_LIGACAO_PERDIDA]).toBe(em);
+
+    const atendida = metadataDepoisDaLigacao(perdida, "call.accepted", "A", em);
+    expect(atendida[CHAVE_LIGACAO_PERDIDA]).toBeUndefined();
+
+    const desligou = metadataDepoisDaLigacao(atendida, "call.rejected", "A", em);
+    expect(desligou[CHAVE_LIGACAO_PERDIDA]).toBeUndefined();
+
+    const outra = metadataDepoisDaLigacao(atendida, "call.rejected", "B", em);
+    expect(outra[CHAVE_LIGACAO_PERDIDA]).toBe(em);
+
+    const sql = readFileSync(
+      "supabase/migrations/20261213120000_0223_ligacao_perdida_na_caixa.sql",
+      "utf8",
+    );
+    expect(sql).toContain(`- '${CHAVE_LIGACAO_PERDIDA}'`);
+    expect(sql).not.toMatch(/insert into public\.messages/i);
   });
 });

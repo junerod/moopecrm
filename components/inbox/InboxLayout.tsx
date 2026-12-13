@@ -37,6 +37,8 @@ import { CaretLeft, IdentificationCard } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { parseAbaDaInbox } from "@/lib/inbox/aba-padrao";
+import { ligacaoPerdidaEm } from "@/lib/waha/ligacao";
+import { AvisoLigacaoPerdida } from "./AvisoLigacaoPerdida";
 import { precisaBuscarConversaAvulsa } from "@/lib/inbox/deep-link-conversa";
 import { contatoDoEmbed, rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { InboxEmptyState } from "./InboxEmptyState";
@@ -92,13 +94,15 @@ export function tabToFilter(tab: InboxFiltersValue["tab"]): Partial<Conversation
       return { status: "closed" };
     case "ai":
       return { status: "ai_handling" };
+    case "ligacoes":
+      return { ligacao_perdida: true, exclude_finished: true };
     case "all":
     default:
       return {};
   }
 }
 
-const FILTER_TABS: InboxTab[] = ["unassigned", "mine", "all", "closed", "ai"];
+const FILTER_TABS: InboxTab[] = ["unassigned", "mine", "all", "closed", "ai", "ligacoes"];
 
 /**
  * Lê ?filter= (G4-02, deep-link). ?filter=all é HONRADO mesmo para agent — a
@@ -422,6 +426,9 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
         )}
         {selectedConversation ? (
           <>
+            {ligacaoPerdidaEm(selectedConversation.metadata) && (
+              <AvisoLigacaoPerdida onColocarNoCampo={handleUsarResposta} />
+            )}
             <ConversationHeader
               conversation={selectedConversation}
               onMarcadaNaoLida={() => {

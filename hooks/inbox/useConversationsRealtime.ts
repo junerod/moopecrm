@@ -107,6 +107,7 @@ export interface ConversationsFilters {
   channel_session_id?: string;
   tag?: string;
   papel?: "comercial" | "equipe" | "lead" | "cliente" | "ignorado" | "todos";
+  ligacao_perdida?: boolean;
 }
 
 interface ListResponse {
@@ -141,6 +142,7 @@ export function useConversationsRealtime(
       if (filters.channel_session_id) qs.set("channel_session_id", filters.channel_session_id);
       if (filters.tag) qs.set("tag", filters.tag);
       if (filters.papel) qs.set("papel", filters.papel);
+      if (filters.ligacao_perdida) qs.set("ligacao_perdida", "true");
       if (pageParam) qs.set("cursor", pageParam);
       qs.set("limit", "50");
       try {

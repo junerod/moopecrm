@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/types";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { audit } from "@/lib/audit";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
+import { CHAVE_LIGACAO_PERDIDA } from "@/lib/waha/ligacao";
 import type {
   ListConversationsQuery,
   PatchConversationInput,
@@ -107,7 +108,7 @@ export async function listConversationsHandler(
   // mais tempo primeiro. `last_inbound_at` = última mensagem do cliente = "há
   // quanto tempo aguarda resposta" (não `created_at`, que pode ser uma conversa
   // antiga reaberta). Demais visões: por atividade recente (last_message_at desc).
-  const isQueue = q.assigned_to === "unassigned";
+  const isQueue = q.assigned_to === "unassigned" || q.ligacao_perdida === true;
   const sortCol = isQueue ? "last_inbound_at" : "last_message_at";
   const asc = isQueue;
   const filtraPapel = Boolean(q.papel && q.papel !== "todos");
@@ -147,6 +148,9 @@ export async function listConversationsHandler(
   // um dos dois lados escolhido em silêncio.
   if (q.exclude_finished) {
     query = query.not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`);
+  }
+  if (q.ligacao_perdida) {
+    query = query.not(`metadata->>${CHAVE_LIGACAO_PERDIDA}`, "is", null);
   }
   if (q.channel_session_id) query = query.eq("channel_session_id", q.channel_session_id);
   if (q.tag) query = query.contains("tags", [q.tag]); // tags @> array[tag] (GIN)

@@ -48,6 +48,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     channel_session_id: url.searchParams.get("channel_session_id") ?? undefined,
     search: url.searchParams.get("search") ?? undefined,
     papel: url.searchParams.get("papel") ?? undefined,
+    ligacao_perdida: url.searchParams.get("ligacao_perdida") === "true" ? true : undefined,
     cursor: url.searchParams.get("cursor") ?? undefined,
     limit: url.searchParams.get("limit") ?? undefined,
   });

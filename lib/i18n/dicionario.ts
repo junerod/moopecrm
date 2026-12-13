@@ -96,6 +96,7 @@ export const DICIONARIO: Traducoes = {
   Todas: { es: "Todas" },
   Fechadas: { es: "Cerradas" },
   IA: { es: "IA" },
+  Ligações: { es: "Llamadas" },
   "Sem mensagens": { es: "Sin mensajes" },
   "Nenhuma conversa": { es: "Ninguna conversación" },
 

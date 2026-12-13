@@ -248,6 +248,8 @@ aplica.
 | `20261211170000` | `0219_trabalho_de_presenca` | **Rascunho e leitura de concorrente precisam sobreviver ao refresh.** `instagram_trabalhos` nasce aberto. Publicar é outro passo, só depois de aprovado, e a tela recusa legenda sem imagem https. A policy lê com `agent` e escreve com `manager`. |
 | `20261211190000` | `0220_ficha_do_cliente` | **A ficha junta pessoa, endereço e proposta.** `contacts.qualificado` nasce falso e só a equipe liga. `contact_addresses` guarda residencial, empresa, cobrança e entrega; cobrança e entrega podem apontar para outro papel. `proposal_templates` e `contact_proposals` são o documento que a equipe ajusta. Marcar enviada não dispara mensagem. |
 
+| `20261213120000` | `0223_ligacao_perdida_na_caixa` | **Aba Ligações.** `fn_mark_conversation_message` no outbound tira `conversations.metadata.ligacao_perdida_em`. Índice parcial para a lista. Backfill: chamada encerrada, sem accepted da mesma chamada e sem saída depois. Não envia mensagem. |
+
 ## Reproducibility
 
 Migrations were applied directly via the Supabase MCP `apply_migration` tool during the autonomous bootstrap session. The SQL of each migration is also embedded in the corresponding spec under `docs/specs/0X-spec-*.md` and the database keeps them in `supabase_migrations.schema_migrations`.

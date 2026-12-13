@@ -209,6 +209,8 @@ const CAPITULOS_BASE: Capitulo[] = [
       "zerar",
       "fila",
       "cuidados",
+      "ligações",
+      "ligação",
     ],
     blocos: [
       {
@@ -230,6 +232,23 @@ const CAPITULOS_BASE: Capitulo[] = [
       {
         tipo: "aviso",
         texto: "O agente só responde mensagem nova que chega agora. Texto puxado do histórico do aparelho entra no CRM e não aciona a inteligência.",
+      },
+      {
+        tipo: "p",
+        texto: "A aba Ligações mostra quem ligou e ninguém atendeu. O ponto de interrogação nessa aba é o lugar da frase e do risco. A ligação não manda mensagem nenhuma sozinho.",
+      },
+      {
+        tipo: "lista",
+        itens: [
+          "A frase sugerida segue o relógio de Brasília: Bom dia das 5h às 12h, Boa tarde das 12h às 18h, Boa noite no resto, e “Em que posso ajudar?”.",
+          "Colocar no campo só escreve o rascunho. Não envia. Mude as palavras. O envio é o botão Enviar, uma conversa por vez. Depois espere a pessoa responder.",
+          "Celular e esta caixa usam o mesmo número do QR. O aviso de digitando não muda o risco. Cinco saudações parecidas também não: o risco sobe quando o mesmo tipo de frase sai sozinho para vários números, ou quando muita conversa nova abre junta.",
+          "Enviar por esta caixa pausa o automático nessa conversa até você devolver. Responder pelo celular tira a pessoa da aba, e o automático segue na próxima mensagem dela.",
+        ],
+      },
+      {
+        tipo: "aviso",
+        texto: "Nada aqui promete que o WhatsApp nunca vai bloquear o número. A tela garante que a ligação não dispara texto. Quem envia é o atendente, no botão Enviar.",
       },
       {
         tipo: "p",

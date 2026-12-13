@@ -23,6 +23,7 @@ import { ESTILO_DO_TOM } from "@/lib/design-system/tones";
 import { TOM_DA_ABA, type AbaDoInbox } from "@/lib/inbox/tom-da-tag";
 import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { QueueWaitSummary } from "./QueueWaitSummary";
+import { AjudaLigacaoPerdida } from "./AjudaLigacaoPerdida";
 
 export type InboxTab = AbaDoInbox;
 
@@ -32,6 +33,7 @@ const INBOX_TABS: { value: InboxTab; label: string }[] = [
   { value: "all", label: "Todas" },
   { value: "closed", label: "Fechadas" },
   { value: "ai", label: "IA" },
+  { value: "ligacoes", label: "Ligações" },
 ];
 
 /**
@@ -82,6 +84,7 @@ export function InboxFilters({ value, onChange }: Props) {
     unassigned: counts?.unassigned,
     mine: counts?.mine,
     all: counts?.all,
+    ligacoes: counts?.ligacoes,
   };
   // Filtrar por um número que saiu da lista (o operador acabou de excluir o
   // canal) deixa o inbox mostrando um subconjunto — às vezes vazio — sem nada na
@@ -188,7 +191,7 @@ export function InboxFilters({ value, onChange }: Props) {
           titulo="Como usar a caixa"
           texto="A lista à esquerda é quem escreveu. O fio à direita é a conversa, no mesmo jeito de uma caixa de WhatsApp: a última frase, a hora e, quando há mensagem nova, o número azul."
           passos={[
-            "Fila é quem ainda não tem dono. Minhas é o que está com você. IA é o automático. Fechadas guarda o que já encerrou.",
+            "Fila é quem ainda não tem dono. Minhas é o que está com você. Ligações é quem chamou e ninguém atendeu. IA é o automático. Fechadas guarda o que já encerrou.",
             "Toque na pessoa para abrir a conversa. No celular, a lista some e volta com a seta.",
             "Nada sai sozinho. Sugerir escreve um rascunho neste campo. Você revisa e só então envia.",
             "A engrenagem, quando aparece, é cuidado da caixa: zerar a fila ou limpar. As duas pedem confirmação.",
@@ -253,6 +256,15 @@ export function InboxFilters({ value, onChange }: Props) {
       </Tabs>
 
       <QueueWaitSummary visible={value.tab === "unassigned"} />
+      {value.tab === "ligacoes" && (
+        <div className="flex items-start justify-between gap-2 pt-1" data-testid="faixa-ligacoes">
+          <p className="text-xs leading-5 text-muted-foreground">
+            Nada sai sozinho. A frase de saudação é um rascunho, conforme o horário. O ? explica
+            como responder sem disparar para o número.
+          </p>
+          <AjudaLigacaoPerdida />
+        </div>
+      )}
     </div>
   );
 }

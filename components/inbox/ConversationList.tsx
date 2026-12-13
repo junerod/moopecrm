@@ -117,6 +117,14 @@ export function ConversationList({
     );
   }
 
+  if (items.length === 0 && filters.ligacao_perdida) {
+    return (
+      <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
+        Nenhuma ligação perdida. Quando alguém ligar e ninguém atender, a conversa aparece aqui. Nada é enviado sozinho.
+      </div>
+    );
+  }
+
   if (items.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-6">

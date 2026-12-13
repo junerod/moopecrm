@@ -46,6 +46,10 @@ describe("tabToFilter — o que cada aba significa", () => {
     });
   });
 
+  it("Ligações pede quem chamou e ainda está em aberto", () => {
+    expect(tabToFilter("ligacoes")).toEqual({ ligacao_perdida: true, exclude_finished: true });
+  });
+
   it("as outras abas não ganham o filtro de tabela", () => {
     expect(tabToFilter("unassigned").exclude_finished).toBeUndefined();
     expect(tabToFilter("all").exclude_finished).toBeUndefined();
@@ -124,6 +128,22 @@ const temNotTerminal = (chamadas: { metodo: string; args: unknown[] }[]) =>
 describe("listConversationsHandler — predicado", () => {
   it("com exclude_finished, exclui as terminais no BANCO (não na tela)", async () => {
     expect(temNotTerminal(await rodar({ assigned_to: "me", exclude_finished: true }))).toBe(true);
+  });
+
+  it("ligacao_perdida filtra a chave no banco e não mexe nas outras abas", async () => {
+    const chamadas = await rodar({ ligacao_perdida: true, exclude_finished: true });
+    expect(
+      chamadas.some(
+        (c) =>
+          c.metodo === "not" &&
+          c.args[0] === "metadata->>ligacao_perdida_em" &&
+          c.args[1] === "is",
+      ),
+    ).toBe(true);
+    expect(temNotTerminal(chamadas)).toBe(true);
+    expect(
+      (await rodar({ assigned_to: "me" })).some((c) => c.args[0] === "metadata->>ligacao_perdida_em"),
+    ).toBe(false);
   });
 
   it("sem exclude_finished, NÃO exclui nada — Todas e Fechadas seguem inteiras", async () => {

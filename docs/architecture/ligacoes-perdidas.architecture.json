@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ligações perdidas — a chamada que ninguém atendeu fica na caixa",
+    "subtitle": "entra pelo webhook, aparece na aba Ligações, sai quando alguém responde"
+  },
+  "lanes": [
+    { "id": "canal", "label": "WhatsApp" },
+    { "id": "caixa", "label": "Caixa de entrada" },
+    { "id": "dados", "label": "Banco" }
+  ],
+  "mainPath": ["webhook", "marca", "aba", "resposta"],
+  "nodes": [
+    {
+      "id": "webhook",
+      "lane": "canal",
+      "label": "call.received / accepted / rejected",
+      "sublabel": "handleLigacao em lib/waha/ingest.ts"
+    },
+    {
+      "id": "marca",
+      "lane": "dados",
+      "label": "conversations.metadata.ligacao_perdida_em",
+      "sublabel": "metadataDepoisDaLigacao"
+    },
+    {
+      "id": "aba",
+      "lane": "caixa",
+      "label": "Aba Ligações",
+      "sublabel": "/app/inbox?filter=ligacoes"
+    },
+    {
+      "id": "ajuda",
+      "lane": "caixa",
+      "label": "Ajuda da aba",
+      "sublabel": "rascunho por horário; o envio não sai daqui"
+    },
+    {
+      "id": "resposta",
+      "lane": "caixa",
+      "label": "Resposta do atendente",
+      "sublabel": "fn_mark_conversation_message no outbound tira a chave"
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "webhook", "to": "marca", "label": "encerrada sem atendimento" },
+    { "id": "e2", "from": "marca", "to": "aba", "label": "lista quem ainda não foi tratado" },
+    { "id": "e5", "from": "aba", "to": "ajuda", "label": "explica a frase e o que não pode sair sozinho" },
+    { "id": "e3", "from": "aba", "to": "resposta", "label": "o atendente abre e escreve" },
+    { "id": "e4", "from": "resposta", "to": "marca", "label": "a saída apaga a marca" }
+  ]
+}

@@ -91,6 +91,13 @@ describe("listConversationsQuerySchema", () => {
     expect(r.success).toBe(true);
   });
 
+  it("aceita ligacao_perdida e, sem o parâmetro, não filtra", () => {
+    const r = listConversationsQuerySchema.safeParse({ ligacao_perdida: true });
+    expect(r.success && r.data.ligacao_perdida).toBe(true);
+    const sem = listConversationsQuerySchema.safeParse({});
+    expect(sem.success && sem.data.ligacao_perdida).toBeUndefined();
+  });
+
   it("rejeita assigned_to inválido", () => {
     const r = listConversationsQuerySchema.safeParse({ assigned_to: "qualquer-coisa" });
     expect(r.success).toBe(false);

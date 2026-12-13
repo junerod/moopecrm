@@ -20,7 +20,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { ackToStatus } from "@/lib/types/messaging";
 import { ehIdentificadorTecnico, ehLixoDeCanal } from "@/lib/contacts/rotulo-do-contato";
 import { nomeDoPayloadWaha, type WahaEnvelope, type WahaPayload } from "@/lib/waha/envelope";
-import { fraseDaLigacao, idExternoDaLigacao } from "@/lib/waha/ligacao";
+import { fraseDaLigacao, idExternoDaLigacao, metadataDepoisDaLigacao } from "@/lib/waha/ligacao";
 import { bareWaMessageId, chatIdFromWaMessageId, ehOMesmoIdExterno } from "@/lib/waha/message-id";
 import { persistirMidiaDaMensagem } from "@/lib/messaging/media/persistir";
 import { logger } from "@/lib/logger";
@@ -1206,9 +1206,24 @@ async function handleLigacao(
   }
   if (insertErr?.code === "23505") return;
 
+  const { data: atual } = await admin
+    .from("conversations")
+    .select("metadata")
+    .eq("id", conversationId)
+    .eq("organization_id", session.organization_id)
+    .maybeSingle();
+  const base =
+    atual?.metadata && typeof atual.metadata === "object" && !Array.isArray(atual.metadata)
+      ? (atual.metadata as Record<string, unknown>)
+      : {};
+
   await admin
     .from("conversations")
-    .update({ status: "open", updated_at: now })
+    .update({
+      status: "open",
+      updated_at: now,
+      metadata: metadataDepoisDaLigacao(base, evento, callId, now),
+    })
     .eq("id", conversationId)
     .eq("organization_id", session.organization_id);
   await markConversation(admin, session.organization_id, conversationId, "inbound", frase, now);

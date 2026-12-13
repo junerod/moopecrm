@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { fail, ok } from "@/lib/api/wrappers";
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
 import { CONVERSATION_QUEUE_STATUSES, CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
+import { CHAVE_LIGACAO_PERDIDA } from "@/lib/waha/ligacao";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ export async function GET(): Promise<Response> {
   // O `not in (terminais)` do `mine` espelha o `exclude_finished` da aba, e o
   // espelhamento é o ponto: um badge que conta o que a aba não mostra é pior
   // que badge nenhum — manda o atendente procurar um trabalho que não existe.
-  const [unassigned, mine, all] = await Promise.all([
+  const [unassigned, mine, all, ligacoes] = await Promise.all([
     // `in(FILA)` e não `eq('open')`: a conversa que o automático escalou é
     // `pending`, e o badge que a ignorava mandava o atendente procurar um
     // trabalho que a aba mostraria — ou, pior, não mostrava nem uma coisa nem
@@ -56,9 +57,12 @@ export async function GET(): Promise<Response> {
       .eq("assigned_to_user_id", user.id)
       .not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`),
     countExact(),
+    countExact()
+      .not(`metadata->>${CHAVE_LIGACAO_PERDIDA}`, "is", null)
+      .not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`),
   ]);
 
-  const firstErr = unassigned.error ?? mine.error ?? all.error;
+  const firstErr = unassigned.error ?? mine.error ?? all.error ?? ligacoes.error;
   if (firstErr) {
     return fail("internal_error", firstErr.message, 500, { requestId });
   }
@@ -68,6 +72,7 @@ export async function GET(): Promise<Response> {
       unassigned: unassigned.count ?? 0,
       mine: mine.count ?? 0,
       all: all.count ?? 0,
+      ligacoes: ligacoes.count ?? 0,
     },
     { requestId },
   );

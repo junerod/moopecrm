@@ -275,6 +275,8 @@ export const listConversationsQuerySchema = z.object({
    * da fila de venda. Ausente = sem filtro (MCP e clientes velhos).
    */
   papel: z.enum(FILTROS_DE_PAPEL).optional(),
+  /** Aba Ligações: conversa com chamada encerrada e sem resposta depois. */
+  ligacao_perdida: z.boolean().optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });

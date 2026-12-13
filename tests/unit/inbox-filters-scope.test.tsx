@@ -101,7 +101,7 @@ describe("visibleInboxTabs (lógica pura de visões)", () => {
   });
   it("as 3 visões nomeadas existem (Minhas/Fila/Todas) para manager", () => {
     const tabs = visibleInboxTabs("manager", "own_and_unassigned");
-    expect(tabs).toEqual(expect.arrayContaining(["mine", "unassigned", "all"]));
+    expect(tabs).toEqual(expect.arrayContaining(["mine", "unassigned", "all", "ligacoes"]));
   });
 });
 
