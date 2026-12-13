@@ -48,7 +48,7 @@ export default async function RoutersPage() {
         faixa
         ajuda={<AjudaPadrao id="roteadores" />}
         titulo="Roteadores"
-        descricao="Um roteador entende o que o cliente quer e entrega a conversa para o agente certo — plugado em um número de WhatsApp."
+        descricao="Um WhatsApp, vários assuntos. Cada um vai para o assistente certo."
       />
       <RoutersClient initialState={{ routers }} channelSessions={channelSessions} />
     </div>

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter as useNextRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
+import { AppCard } from "@/components/ds/AppCard";
+import { AppIcon } from "@/components/ds/AppIcon";
+import { StatusBadge } from "@/components/ds/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
-import { Signpost, Plus } from "@/lib/ui/icons";
+import { ArrowRight, Handshake, Headset, Plus, Question, Signpost, WhatsappLogo } from "@/lib/ui/icons";
 import { usePermission } from "@/hooks/auth/AuthProvider";
 import { useRouters, useCreateRouter, type RouterListItem } from "@/hooks/ai/useRouters";
 import type { ChannelSessionLite } from "../agents/[id]/_components/AgentForm";
@@ -34,6 +35,65 @@ import { rotuloDoEstadoDoCanal } from "@/lib/channels/estado";
 interface Props {
   initialState: { routers: RouterListItem[] };
   channelSessions: ChannelSessionLite[];
+}
+
+const EXEMPLOS = [
+  { frase: "Quero alugar um carro", vai: "Vendas", icon: Handshake, tone: "teal" as const },
+  { frase: "Meu boleto venceu", vai: "Financeiro", icon: Headset, tone: "indigo" as const },
+  { frase: "Não ficou claro", vai: "Reserva", icon: Question, tone: "amber" as const },
+];
+
+function ComoSeUsa() {
+  return (
+    <section className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <AppCard>
+        <p className="text-sm font-semibold text-[var(--color-text)]">Como se usa</p>
+        <ol className="mt-3 space-y-3">
+          <li className="flex items-start gap-3">
+            <AppIcon icon={WhatsappLogo} tone="green" size="sm" />
+            <div>
+              <p className="text-sm font-medium">1 · O número</p>
+              <p className="text-xs leading-snug text-[var(--color-text-muted)]">
+                Escolhe qual WhatsApp escuta. Só um roteador ligado por número.
+              </p>
+            </div>
+          </li>
+          <li className="flex items-start gap-3">
+            <AppIcon icon={Signpost} tone="violet" size="sm" />
+            <div>
+              <p className="text-sm font-medium">2 · Os caminhos</p>
+              <p className="text-xs leading-snug text-[var(--color-text-muted)]">
+                Cada assunto aponta para um assistente. “Quero comprar” não cai em suporte.
+              </p>
+            </div>
+          </li>
+          <li className="flex items-start gap-3">
+            <AppIcon icon={Headset} tone="indigo" size="sm" />
+            <div>
+              <p className="text-sm font-medium">3 · A reserva</p>
+              <p className="text-xs leading-snug text-[var(--color-text-muted)]">
+                Se nenhuma frase servir, a conversa vai para o assistente de reserva.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </AppCard>
+      <AppCard>
+        <p className="text-sm font-semibold text-[var(--color-text)]">No mesmo WhatsApp</p>
+        <ul className="mt-3 space-y-2">
+          {EXEMPLOS.map((ex) => (
+            <li key={ex.frase} className="flex items-center gap-2 rounded-xl bg-[var(--color-bg)] px-2.5 py-2">
+              <AppIcon icon={ex.icon} tone={ex.tone} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-[var(--color-text)]">“{ex.frase}”</span>
+                <span className="text-xs text-[var(--color-text-muted)]">vai para {ex.vai}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </AppCard>
+    </section>
+  );
 }
 
 function channelLabel(sessions: ChannelSessionLite[], id: string): string {
@@ -50,62 +110,69 @@ export function RoutersClient({ initialState, channelSessions }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex sm:justify-end">
-        {canManagePerm && (
-          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-            <Plus /> Novo roteador
-          </Button>
-        )}
-      </div>
+      <ComoSeUsa />
 
       {routers.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <Signpost size={32} className="text-muted-foreground" aria-hidden />
-          <p className="max-w-md text-sm text-muted-foreground">
-            Um roteador entende o que o cliente quer e entrega a conversa para o agente certo —
-            um número de vendas fala com quem quer comprar, um de suporte com quem já é cliente,
-            tudo no mesmo WhatsApp. Crie um para o seu número e escolha quais agentes ele aciona.
-          </p>
-          {canManagePerm && (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus /> Criar meu primeiro roteador
+        <AppCard className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <AppIcon icon={Signpost} tone="violet" size="lg" />
+            <div>
+              <p className="text-sm font-semibold text-[var(--color-text)]">Ainda não há roteador</p>
+              <p className="mt-0.5 max-w-lg text-sm text-[var(--color-text-muted)]">
+                Sem ele, todo mundo que escreve cai no mesmo assistente. Com ele, cada assunto segue um caminho.
+              </p>
+            </div>
+          </div>
+          {canManagePerm ? (
+            <Button onClick={() => setCreateOpen(true)} className="shrink-0">
+              <Plus aria-hidden /> Criar meu primeiro roteador
             </Button>
-          )}
-        </Card>
+          ) : null}
+        </AppCard>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {routers.map((r) => (
-            <li key={r.id}>
-              <Link href={`/app/ai/routers/${r.id}`}>
-                <Card className="flex h-full flex-col gap-2 p-4 transition-colors hover:border-accent">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="truncate font-medium" title={r.name}>
-                      {r.name}
-                    </h3>
-                    <Badge
-                      variant={r.is_active ? "success" : "neutral"}
-                      className={
-                        r.is_active
-                          ? "shrink-0 !bg-[#0f766e] text-xs !text-white"
-                          : "shrink-0 !bg-[#b45309] text-xs !text-white"
-                      }
-                    >
-                      {r.is_active ? "Ligado" : "Pausado"}
-                    </Badge>
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {channelLabel(channelSessions, r.channel_session_id)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {r.member_count === 0
-                      ? "Sem intenções configuradas"
-                      : `${r.member_count} ${r.member_count === 1 ? "intenção" : "intenções"}`}
-                  </p>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          {canManagePerm ? (
+            <div className="flex justify-end">
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus aria-hidden /> Novo roteador
+              </Button>
+            </div>
+          ) : null}
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {routers.map((r) => (
+              <li key={r.id}>
+                <Link href={`/app/ai/routers/${r.id}`} className="block h-full">
+                  <AppCard className="flex h-full flex-col gap-3" hover>
+                    <div className="flex items-start gap-3">
+                      <AppIcon icon={Signpost} tone={r.is_active ? "violet" : "amber"} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="truncate text-sm font-semibold" title={r.name}>
+                            {r.name}
+                          </h3>
+                          <StatusBadge tone={r.is_active ? "green" : "amber"}>
+                            {r.is_active ? "Ligado" : "Pausado"}
+                          </StatusBadge>
+                        </div>
+                        <p className="mt-1 truncate text-xs text-[var(--color-text-muted)]">
+                          {channelLabel(channelSessions, r.channel_session_id)}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-[13px] leading-snug text-[var(--color-text-muted)]">
+                      {r.member_count === 0
+                        ? "Ainda sem caminhos. Toda conversa cai no assistente de reserva."
+                        : `${r.member_count} ${r.member_count === 1 ? "caminho" : "caminhos"} — cada assunto vai para um assistente.`}
+                    </p>
+                    <span className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-[var(--moope-primary)]">
+                      Abrir <ArrowRight size={14} aria-hidden />
+                    </span>
+                  </AppCard>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <CreateRouterDialog
