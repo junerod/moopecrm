@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { LegendaDoCanal, textoDaFaceVazia } from "@/components/inbox/LegendaDoCanal";
-import { filtrarPostsDaGrade } from "@/components/presenca/PresencaClient";
+import { dataCurtaDoPost, filtrarPostsDaGrade } from "@/components/presenca/PresencaClient";
 import type { PostDaPresenca } from "@/hooks/channels/usePresenca";
 
 const post = (parcial: Partial<PostDaPresenca>): PostDaPresenca => ({
@@ -58,5 +58,10 @@ describe("filtro dos posts", () => {
     expect(filtrarPostsDaGrade(posts, "todos")).toHaveLength(3);
     expect(filtrarPostsDaGrade(posts, "comentario").map((p) => p.id)).toEqual(["a"]);
     expect(filtrarPostsDaGrade(posts, "caixa").map((p) => p.id)).toEqual(["b"]);
+  });
+
+  it("mostra o dia em Brasília, para a grade ter ordem", () => {
+    expect(dataCurtaDoPost("2026-12-13T22:00:51+0000")).toBe("13 dez 2026");
+    expect(dataCurtaDoPost(null)).toBe("Sem data");
   });
 });

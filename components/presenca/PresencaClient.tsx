@@ -8,6 +8,7 @@ import { AppIcon } from "@/components/ds/AppIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,7 +24,7 @@ import {
   type PostDaPresenca,
   type TrabalhoGuardado,
 } from "@/hooks/channels/usePresenca";
-import { InstagramLogo } from "@/lib/ui/icons";
+import { ChatCircle, Heart, InstagramLogo } from "@/lib/ui/icons";
 
 import { MesaAnuncios } from "./MesaAnuncios";
 
@@ -62,8 +63,16 @@ function Indicadores({ id }: { id: string }) {
   );
 }
 
-function Respostas({ id, quantidade }: { id: string; quantidade: number }) {
-  const [aberto, setAberto] = useState(quantidade > 0);
+function Respostas({
+  id,
+  quantidade,
+  abertoDeInicio = false,
+}: {
+  id: string;
+  quantidade: number;
+  abertoDeInicio?: boolean;
+}) {
+  const [aberto, setAberto] = useState(abertoDeInicio || quantidade > 0);
   const [texto, setTexto] = useState("");
   const [para, setPara] = useState<string | null>(null);
   const lista = useComentariosDoPost(id, aberto);
@@ -141,6 +150,43 @@ export function filtrarPostsDaGrade(posts: PostDaPresenca[], filtro: FiltroDaGra
   return posts;
 }
 
+/** Data curta em Brasília, para a grade mostrar a ordem sem ocupar a foto. */
+export function dataCurtaDoPost(iso: string | null): string {
+  if (!iso) return "Sem data";
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return "Sem data";
+  const parte = (opt: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("pt-BR", { ...opt, timeZone: "America/Sao_Paulo" }).format(data);
+  const mes = parte({ month: "short" }).replace(".", "");
+  return `${parte({ day: "2-digit" })} ${mes} ${parte({ year: "numeric" })}`;
+}
+
+function BalancoDoPost({ post, miudo = false }: { post: PostDaPresenca; miudo?: boolean }) {
+  const tamanho = miudo ? 14 : 16;
+  return (
+    <p className={`flex items-center gap-3 ${miudo ? "text-[11px]" : "text-sm"}`} data-testid="balanco-do-post">
+      <span className="inline-flex items-center gap-1" title="Curtidas">
+        <Heart
+          size={tamanho}
+          weight={post.curtidas > 0 ? "fill" : "regular"}
+          className={post.curtidas > 0 ? "text-[#e11d48]" : "text-muted-foreground"}
+          aria-hidden
+        />
+        <span className="tabular-nums">{post.curtidas}</span>
+      </span>
+      <span className="inline-flex items-center gap-1" title="Comentários">
+        <ChatCircle
+          size={tamanho}
+          weight={post.comentarios > 0 ? "fill" : "regular"}
+          className={post.comentarios > 0 ? "text-[#6d28d9]" : "text-muted-foreground"}
+          aria-hidden
+        />
+        <span className="tabular-nums">{post.comentarios}</span>
+      </span>
+    </p>
+  );
+}
+
 function resumoDaGrade(posts: PostDaPresenca[]): { comentario: number; caixa: number } {
   return {
     comentario: posts.filter((p) => p.comentarios > 0).length,
@@ -148,51 +194,47 @@ function resumoDaGrade(posts: PostDaPresenca[]): { comentario: number; caixa: nu
   };
 }
 
-function CartaoDePost({ post }: { post: PostDaPresenca }) {
+function PopupDoPost({ post, onFechar }: { post: PostDaPresenca; onFechar: () => void }) {
   const tipo = post.tipo === "VIDEO" ? "Vídeo" : post.tipo === "CAROUSEL_ALBUM" ? "Carrossel" : "Imagem";
+  const titulo = post.legenda.trim().split("\n")[0]?.slice(0, 80) || "Post";
   return (
-    <div className="space-y-3">
-      <div className="flex gap-3">
-        {post.imagem ? (
-          <img src={post.imagem} alt="" className="h-28 w-28 shrink-0 rounded-xl object-cover sm:h-36 sm:w-36" />
-        ) : (
-          <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-xl bg-[var(--color-bg)] text-center text-[11px] text-muted-foreground sm:h-36 sm:w-36">
-            Sem imagem
-          </div>
-        )}
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="outline">{tipo}</Badge>
-            {post.turbinado ? <Badge>Turbinado</Badge> : null}
-            {post.comentarios > 0 ? (
-              <Badge data-testid="selo-comentario">{post.comentarios} comentários</Badge>
-            ) : (
-              <Badge variant="outline">Sem comentário</Badge>
-            )}
+    <Dialog open onOpenChange={(aberto) => { if (!aberto) onFechar(); }}>
+      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto" data-testid="post-aberto">
+        <DialogHeader>
+          <DialogTitle className="pr-8 text-base">{titulo}</DialogTitle>
+        </DialogHeader>
+        <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
+          {post.imagem ? (
+            <img src={post.imagem} alt="" className="aspect-square w-full rounded-xl object-cover" />
+          ) : (
+            <div className="flex aspect-square items-center justify-center rounded-xl bg-[var(--color-bg)] text-xs text-muted-foreground">
+              Sem imagem
+            </div>
+          )}
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">{tipo}</Badge>
+              {post.turbinado ? <Badge>Turbinado</Badge> : null}
+              <span className="text-xs text-muted-foreground">{dataCurtaDoPost(post.quando)}</span>
+            </div>
+            <BalancoDoPost post={post} />
             {post.conversas > 0 ? (
-              <Badge data-testid="selo-caixa">{post.conversas} na caixa</Badge>
+              <p className="text-xs text-muted-foreground" data-testid="selo-caixa">
+                {post.conversas} na caixa
+              </p>
+            ) : null}
+            <p className="whitespace-pre-wrap text-sm">{post.legenda.trim() || "(sem legenda)"}</p>
+            {post.link ? (
+              <a href={post.link} className="text-xs underline" target="_blank" rel="noreferrer">
+                Abrir o post
+              </a>
             ) : null}
           </div>
-          <p className="line-clamp-3 text-sm">{post.legenda.trim() || "(sem legenda)"}</p>
-          <p className="text-xs text-muted-foreground">
-            {post.curtidas} curtidas
-            {post.link ? (
-              <>
-                {" "}
-                ·{" "}
-                <a href={post.link} className="underline" target="_blank" rel="noreferrer">
-                  abrir o post
-                </a>
-              </>
-            ) : null}
-          </p>
         </div>
-      </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
+        <Respostas id={post.id} quantidade={post.comentarios} abertoDeInicio />
         <Indicadores id={post.id} />
-        <Respostas id={post.id} quantidade={post.comentarios} />
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -258,17 +300,18 @@ function Ranking({ posts, proximo }: { posts: PostDaPresenca[]; proximo: string 
           Nenhum destes posts entra nesse filtro. Os mais recentes podem estar em branco. Carregue mais para ver os anteriores.
         </p>
       ) : (
-        <ol className="mx-auto grid max-w-3xl grid-cols-3 gap-1" data-testid="presenca-ranking">
-          {visiveis.map((p) => {
-            const marcado = p.comentarios > 0 || p.conversas > 0;
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  aria-pressed={aberto === p.id}
-                  aria-label={p.legenda.trim() || "Post sem legenda"}
-                  onClick={() => setAberto((atual) => (atual === p.id ? null : p.id))}
-                  className={`relative aspect-square w-full overflow-hidden rounded-md ${
+        <ol className="mx-auto grid max-w-3xl grid-cols-3 gap-x-2 gap-y-4" data-testid="presenca-ranking">
+          {visiveis.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                aria-pressed={aberto === p.id}
+                aria-label={`${dataCurtaDoPost(p.quando)}. ${p.curtidas} curtidas. ${p.comentarios} comentários.`}
+                onClick={() => setAberto(p.id)}
+                className="w-full text-left"
+              >
+                <span
+                  className={`block aspect-square overflow-hidden rounded-md ${
                     aberto === p.id ? "ring-2 ring-[#6d28d9]" : ""
                   }`}
                 >
@@ -279,24 +322,17 @@ function Ranking({ posts, proximo }: { posts: PostDaPresenca[]; proximo: string 
                       Sem imagem
                     </span>
                   )}
-                  {marcado ? (
-                    <span className="absolute bottom-1 left-1 rounded-full bg-[#0b1f3a]/90 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                      {p.comentarios > 0 ? `${p.comentarios} coment.` : `${p.conversas} na caixa`}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
+                </span>
+                <span className="mt-1 block text-[11px] text-muted-foreground">{dataCurtaDoPost(p.quando)}</span>
+                <span className="mt-0.5 block">
+                  <BalancoDoPost post={p} miudo />
+                </span>
+              </button>
+            </li>
+          ))}
         </ol>
       )}
-      {escolhido ? (
-        <div className="rounded-2xl border border-[var(--color-border)] p-3" data-testid="post-aberto">
-          <CartaoDePost post={escolhido} />
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">Toque num post para ver a legenda e os comentários.</p>
-      )}
+      {escolhido ? <PopupDoPost post={escolhido} onFechar={() => setAberto(null)} /> : null}
       {cursor ? (
         <Button
           type="button"
@@ -450,7 +486,7 @@ export function PresencaClient() {
               {dados?.nome ? `@${dados.nome.replace(/^@/, "")}` : "Posts da conta"}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Grade no tamanho de um post. Toque para abrir. O filtro mostra quais receberam comentário ou já estão na caixa.
+              Embaixo de cada foto: a data, as curtidas e os comentários. Toque para abrir a legenda e responder.
             </p>
           </div>
         </div>

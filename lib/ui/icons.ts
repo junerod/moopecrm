@@ -82,6 +82,7 @@ export {
   MonitorPlay,
   // conversation
   ChatCircle,
+  Heart,
   Phone,
   TextB,
   TextItalic,
