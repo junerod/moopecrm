@@ -25,7 +25,7 @@ export function PageHeader({
     return (
       <header
         className={cn(
-          "flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[#0b1f3a] px-4 py-4 ring-1 ring-white/15 sm:px-5",
+          "flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[var(--faixa)] px-4 py-4 ring-1 ring-white/15 sm:px-5",
           className,
         )}
       >

@@ -71,12 +71,12 @@ export const TELAS_EXTRAS: readonly Capitulo[] = [
   cap(
     "conexoes",
     "Como escolher o caminho em Conexões",
-    "QR do celular, número oficial, provedor parceiro, API de mensagens e Instagram são abas diferentes.",
+    "Cinco caminhos em botões. A lista do caminho escolhido fica embaixo.",
     ["conexão", "conexões", "qr", "código", "oficial", "parceiro", "instagram", "aba"],
     [
       {
         tipo: "p",
-        texto: "Cada aba é um caminho. Escolha o que você tem. Não misture o celular com o número oficial.",
+        texto: "Toque no caminho. A lista abre em seguida. Não misture o celular com o número oficial. A comparação fica fechada até você abrir O que muda entre os caminhos, na própria página.",
       },
       {
         tipo: "tabela",
@@ -92,7 +92,7 @@ export const TELAS_EXTRAS: readonly Capitulo[] = [
       {
         tipo: "passos",
         itens: [
-          "Leia o quadro de cima antes de escolher a aba.",
+          "Toque em Números por QR, API Oficial, Provedor parceiro, API de mensagens ou Instagram. A lista desse caminho aparece logo abaixo.",
           "Para o celular: Números por QR, Conectar novo WhatsApp, e aponte a câmera em Aparelhos conectados.",
           "Para o Instagram: aba Instagram, informe o @ e Continuar com Instagram. Senha e Authenticator ficam na Meta.",
           "Ligado recebe. Se a tela pedir um passo, faça esse passo. Desligado não recebe mensagem nova.",

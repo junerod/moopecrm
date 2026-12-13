@@ -184,7 +184,7 @@ export function ManualDoOperador({
               Voltar
             </button>
           ) : null}
-          <header className="overflow-hidden rounded-3xl bg-[#0b1f3a] px-6 py-6 sm:px-8">
+          <header className="overflow-hidden rounded-3xl bg-[var(--faixa)] px-6 py-6 sm:px-8">
             <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight !text-white sm:text-3xl">
               <span>Como usar {marca.name}</span>
               <AjudaPadrao id="manual" />

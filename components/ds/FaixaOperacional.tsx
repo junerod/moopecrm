@@ -14,7 +14,7 @@ export interface Indicador {
 }
 
 const FUNDO: Record<NonNullable<Indicador["tom"]>, string> = {
-  navy: "bg-[#0b1f3a]",
+  navy: "bg-[var(--faixa)]",
   teal: "bg-[#0f766e]",
   amber: "bg-[#b45309]",
   blue: "bg-[#1677ff]",

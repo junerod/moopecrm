@@ -8,7 +8,7 @@ import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 export function BotsHero() {
   return (
     <header data-testid="bots-hero">
-      <div className="rounded-2xl bg-[#0b1f3a] px-5 py-4 ring-1 ring-white/15">
+      <div className="rounded-2xl bg-[var(--faixa)] px-5 py-4 ring-1 ring-white/15">
         <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight !text-white sm:text-2xl">
           <span>Bots / Fluxo WhatsApp</span>
           <AjudaPadrao id="bots" />

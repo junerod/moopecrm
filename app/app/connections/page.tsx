@@ -30,7 +30,7 @@ export default async function ConnectionsPage() {
         ajuda={<AjudaPadrao id="conexoes" />}
         icon={<AppIcon icon={PlugsConnected} tone="teal" size="lg" />}
         titulo="Conexões"
-        descricao="O QR não é a API da Meta. O número oficial, o provedor parceiro e o Instagram são. O guia no topo das abas diz o que cada caminho atende."
+        descricao="Por onde o negócio fala com o cliente."
       />
       <ConexoesShell wahaConfigured={wahaConfigured} />
     </div>

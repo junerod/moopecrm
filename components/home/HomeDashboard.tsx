@@ -899,7 +899,7 @@ export function HomeDashboard({
       className="mx-auto flex w-full max-w-6xl flex-col gap-4"
       data-testid="hoje-operacional"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[#0b1f3a] px-5 py-5 text-white ring-1 ring-white/15">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[var(--faixa)] px-5 py-5 text-white ring-1 ring-white/15">
         <div className="flex min-w-0 items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10">
             <Buildings size={26} weight="duotone" className="!text-white" aria-hidden />

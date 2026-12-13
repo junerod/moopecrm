@@ -63,27 +63,18 @@ export function ConexoesShell({ wahaConfigured }: { wahaConfigured: boolean }) {
 
   return (
     <Tabs value={aba} onValueChange={(v) => irPara(v, sub)} className="flex flex-col gap-4">
-      <GuiaDaApiMeta onIr={(proxima) => irPara(proxima)} />
-      <TabsList>
-        {/* Rótulos pelo que o usuário RECONHECE, não pelo nome técnico do motor por
-            trás: ele sabe se leu um QR ou se tem conta na Meta; a sigla do provedor
-            não diz nada a quem instalou o sistema para vender.
-
-            Este comentário já citou a sigla como exemplo — e o `lint:channels`
-            reprovou, porque o regex da doutrina não distingue prosa de código
-            (limitação registrada no próprio `scripts/lint-channels.ts`). Reescrever
-            a frase custou menos que abrir exceção no gate, e o gate continua
-            estrito: o dia em que alguém escrever o nome do provider aqui DE VERDADE,
-            ele reprova igual. */}
-        <TabsTrigger value="numeros">Números por QR</TabsTrigger>
-        <TabsTrigger value="oficial">API Oficial (Meta)</TabsTrigger>
-        {/* "Provedor parceiro" e não a marca: o rótulo da marca vem do servidor
-            (`lib/channels/connect`), porque a tela não pode nomear provider — e
-            porque no dia em que houver um segundo parceiro esta aba não muda.
-            Aqui fica o CONCEITO; lá dentro o cartão diz de quem se trata. */}
-        <TabsTrigger value="parceiro">Provedor parceiro</TabsTrigger>
-        <TabsTrigger value="hospedado">API de mensagens</TabsTrigger>
-        <TabsTrigger value="direct">Instagram</TabsTrigger>
+      <TabsList className="!grid !h-auto !w-full !max-w-none !grid-cols-2 !gap-2 !overflow-visible !rounded-none !bg-transparent !p-0 lg:!grid-cols-5">
+        {PORTAS.map((porta) => (
+          <TabsTrigger
+            key={porta.value}
+            value={porta.value}
+            className={`!h-auto !w-full !flex-col !items-start !justify-start !gap-1 !whitespace-normal !rounded-xl !border !border-[var(--color-border)] !bg-[var(--color-surface)] !px-3 !py-3 !text-left !font-semibold !text-[var(--color-text)] !shadow-none data-[state=active]:!border-2 ${porta.borda}`}
+          >
+            <span aria-hidden="true" className="mb-1 block h-2 w-2 rounded-full" style={{ background: porta.ponto }} />
+            <span>{porta.nome}</span>
+            <span className="text-xs font-normal text-[var(--color-text-muted)]">{porta.linha}</span>
+          </TabsTrigger>
+        ))}
       </TabsList>
 
       <TabsContent value="numeros" className="mt-0">
@@ -138,6 +129,45 @@ export function ConexoesShell({ wahaConfigured }: { wahaConfigured: boolean }) {
           </TabsContent>
         </Tabs>
       </TabsContent>
+      <GuiaDaApiMeta />
     </Tabs>
   );
 }
+
+const PORTAS = [
+  {
+    value: "numeros",
+    nome: "Números por QR",
+    linha: "Lê o código no celular",
+    ponto: "#0f766e",
+    borda: "data-[state=active]:!border-[#0f766e]",
+  },
+  {
+    value: "oficial",
+    nome: "API Oficial (Meta)",
+    linha: "Conta na Meta, com cobrança",
+    ponto: "#1677ff",
+    borda: "data-[state=active]:!border-[#1677ff]",
+  },
+  {
+    value: "parceiro",
+    nome: "Provedor parceiro",
+    linha: "A chave que o parceiro entregou",
+    ponto: "#b45309",
+    borda: "data-[state=active]:!border-[#b45309]",
+  },
+  {
+    value: "hospedado",
+    nome: "API de mensagens",
+    linha: "Outro número oficial",
+    ponto: "#0e7490",
+    borda: "data-[state=active]:!border-[#0e7490]",
+  },
+  {
+    value: "direct",
+    nome: "Instagram",
+    linha: "O Direct da empresa",
+    ponto: "#6d28d9",
+    borda: "data-[state=active]:!border-[#6d28d9]",
+  },
+] as const;

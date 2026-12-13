@@ -69,7 +69,7 @@ export function FichaDaEmpresaForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <header className="flex items-start gap-4 rounded-2xl bg-[#0b1f3a] p-4 ring-1 ring-white/15">
+      <header className="flex items-start gap-4 rounded-2xl bg-[var(--faixa)] p-4 ring-1 ring-white/15">
         <div
           aria-hidden
           className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-base font-semibold tracking-tight !text-[#0b1f3a]"

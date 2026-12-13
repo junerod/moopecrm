@@ -86,7 +86,7 @@ export function PipelinePageClient({
           limite curto) + botão na mesma linha sem quebra empurrava o botão pra
           fora da viewport em telas estreitas. De `sm:` pra cima volta a ser
           uma linha só, como sempre foi. */}
-      <header className="flex shrink-0 flex-col gap-3 rounded-2xl bg-[#0b1f3a] p-3 text-white ring-1 ring-white/15 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <header className="flex shrink-0 flex-col gap-3 rounded-2xl bg-[var(--faixa)] p-3 text-white ring-1 ring-white/15 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div className="min-w-0 flex-1 space-y-2">
           <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight !text-white">
             {data?.pipeline.name ?? initialName}

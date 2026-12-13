@@ -114,7 +114,7 @@ export function ContactDetailClient({ contactId }: Props) {
         </div>
       )}
 
-      <header className="rounded-2xl bg-[#0b1f3a] p-4 text-white shadow-sm ring-1 ring-white/15 sm:p-5">
+      <header className="rounded-2xl bg-[var(--faixa)] p-4 text-white shadow-sm ring-1 ring-white/15 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <div

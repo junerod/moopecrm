@@ -148,7 +148,7 @@ export function LandingAssistentes({
 
   return (
     <div className="space-y-6" data-testid="landing-assistentes">
-      <div className="overflow-hidden rounded-2xl bg-[#0b1f3a] ring-1 ring-white/15">
+      <div className="overflow-hidden rounded-2xl bg-[var(--faixa)] ring-1 ring-white/15">
         <div className="px-5 py-5 sm:px-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">

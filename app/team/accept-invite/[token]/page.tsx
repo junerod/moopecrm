@@ -151,7 +151,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] p-6">
       <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
-        <div className="flex items-center justify-center gap-2 bg-[#0b1f3a] px-6 py-4">
+        <div className="flex items-center justify-center gap-2 bg-[var(--faixa)] px-6 py-4">
           <p className="text-lg font-semibold !text-white">Convite</p>
           <AjudaPadrao id="convite" />
         </div>

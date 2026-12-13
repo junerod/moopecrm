@@ -111,7 +111,7 @@ export default async function KnowledgeSourcesPage({
         </div>
       ) : (
         <div
-          className="rounded-2xl bg-[#0b1f3a] px-4 py-3"
+          className="rounded-2xl bg-[var(--faixa)] px-4 py-3"
           data-testid="conhecimento-da-empresa"
         >
           <p className="text-sm !text-white/90">

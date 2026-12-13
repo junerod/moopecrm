@@ -30,7 +30,7 @@ export default async function SignupPage({
   return (
     <div className="space-y-6">
       <div className="space-y-1.5 text-center">
-        <div className="-mx-6 -mt-7 mb-2 bg-[#0b1f3a] px-6 py-4">
+        <div className="-mx-6 -mt-7 mb-2 bg-[var(--faixa)] px-6 py-4">
           <h1 className="flex items-center justify-center gap-2 text-xl font-semibold !text-white">
             <span>Criar conta</span>
             <AjudaPadrao id="criarConta" />

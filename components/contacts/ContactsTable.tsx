@@ -188,7 +188,7 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
     </ul>
     <div className="hidden overflow-x-auto md:block">
       <table className="w-full min-w-[980px] border-collapse text-sm">
-        <thead className="bg-[#0b1f3a] text-xs uppercase tracking-wide text-white dark:bg-[#1677ff]">
+        <thead className="bg-[var(--faixa)] text-xs uppercase tracking-wide text-white">
           <tr>
             <Cabecalho coluna="display_name" label="Pessoa" orderBy={orderBy} orderDir={orderDir} onSort={onSort} />
             <Cabecalho coluna="phone_number" label="Telefone" orderBy={orderBy} orderDir={orderDir} onSort={onSort} />

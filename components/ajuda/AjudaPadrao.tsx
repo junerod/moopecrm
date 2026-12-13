@@ -125,11 +125,11 @@ export const TELAS = {
   },
   conexoes: {
     titulo: "Qual caminho usar",
-    texto: "O QR liga o celular e não é a API oficial. O número oficial, o provedor parceiro e o Instagram usam a API da Meta. A Meta cobra, pode baixar a qualidade e fecha a janela de 24 horas.",
+    texto: "Toque no caminho. A lista abre embaixo. O QR liga o celular e não é a API oficial. A comparação fica em O que muda entre os caminhos, na própria página.",
     passos: [
-      "Ligado está pronto para receber.",
-      "Precisa de atenção pede um passo: QR, modelo ou permissão.",
-      "Desligado não recebe mensagem.",
+      "Escolha o botão do caminho que você tem.",
+      "Ligado está pronto para receber. Desligado não recebe mensagem.",
+      "Se precisar da diferença, abra O que muda entre os caminhos.",
     ],
     capitulo: "conexoes",
   },

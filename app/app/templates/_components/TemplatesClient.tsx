@@ -98,7 +98,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
                     variant={template.owner_user_id ? "neutral" : "default"}
                     className={
                       template.owner_user_id
-                        ? "!bg-[#0b1f3a] !text-white"
+                        ? "!bg-[var(--faixa)] !text-white"
                         : "!bg-[#0f766e] !text-white"
                     }
                   >

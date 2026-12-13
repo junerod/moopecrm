@@ -51,7 +51,7 @@ export default async function KanbanPickerPage() {
 
   return (
     <div className="flex h-full flex-col gap-4 bg-[var(--color-bg)] p-4 sm:p-6">
-      <header className="flex flex-col gap-4 rounded-2xl bg-[#0b1f3a] px-4 py-5 text-white ring-1 ring-white/15 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <header className="flex flex-col gap-4 rounded-2xl bg-[var(--faixa)] px-4 py-5 text-white ring-1 ring-white/15 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex min-w-0 items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10">
             <Kanban size={26} weight="duotone" className="!text-white" aria-hidden />
