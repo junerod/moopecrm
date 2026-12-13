@@ -101,20 +101,20 @@ export default async function KnowledgeSourcesPage({
 
       {contexto ? (
         <div
-          className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+          className="rounded-2xl bg-[#0f766e] px-4 py-3"
           data-testid="conhecimento-do-assistente"
         >
-          <p className="text-sm font-medium">{contexto.name}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm font-semibold !text-white">{contexto.name}</p>
+          <p className="text-sm !text-white/90">
             Este assistente lê só as coleções que você marcar.
           </p>
         </div>
       ) : (
         <div
-          className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+          className="rounded-2xl bg-[#0b1f3a] px-4 py-3"
           data-testid="conhecimento-da-empresa"
         >
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm !text-white/90">
             Material de todos os assistentes. Não configura um assistente específico.
           </p>
         </div>

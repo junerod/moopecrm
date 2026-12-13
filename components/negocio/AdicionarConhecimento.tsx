@@ -111,16 +111,24 @@ export function AdicionarConhecimento({
       descricao="Cole o que a empresa precisa que o sistema saiba. Nada é salvo até você confirmar."
     >
       <div className="flex flex-wrap gap-2">
-        {SUGESTOES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className="rounded-full border border-border px-2.5 py-1 text-xs hover:bg-muted"
-            onClick={() => setTitulo(s)}
-          >
-            {s}
-          </button>
-        ))}
+        {SUGESTOES.map((s) => {
+          const escolhido = titulo === s;
+          return (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={escolhido}
+              className={
+                escolhido
+                  ? "rounded-full !bg-[#1677ff] px-3 py-1 text-xs font-semibold !text-white"
+                  : "rounded-full bg-[var(--color-bg)] px-3 py-1 text-xs font-medium text-[var(--color-text)] ring-1 ring-[var(--color-border)]"
+              }
+              onClick={() => setTitulo(s)}
+            >
+              {s}
+            </button>
+          );
+        })}
       </div>
       <div className="space-y-2">
         <Label htmlFor="conhecimento-titulo">Assunto</Label>

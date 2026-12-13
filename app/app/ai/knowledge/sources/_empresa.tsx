@@ -3,8 +3,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { AppIcon } from "@/components/ds/AppIcon";
-import { ProximoPasso } from "@/components/ds/ProximoPasso";
 import { AdicionarConhecimento } from "@/components/negocio/AdicionarConhecimento";
 import { ColecoesDaEmpresa } from "@/components/negocio/ColecoesDaEmpresa";
 import { DocumentosDaEmpresa } from "@/components/negocio/DocumentosDaEmpresa";
@@ -16,7 +14,6 @@ import {
   type SourceRow,
 } from "@/hooks/ai/useKnowledgeSources";
 import { statusDoDocumento } from "@/lib/ai/knowledge/status-do-documento";
-import type { TomDs } from "@/lib/design-system/tones";
 import { BookOpen, ChatCircle, FileText, ListChecks, PencilSimple } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -24,41 +21,41 @@ const ABAS = [
   {
     id: "documentos",
     label: "Documentos",
-    detalhe: "PDF, Word ou imagem. O sistema lê o arquivo.",
+    cor: "#b45309",
+    ajuda: "Manda o arquivo: PDF, Word ou foto. O sistema lê. Regra escrita à mão fica em Texto rápido, não aqui.",
     icon: FileText,
-    tone: "amber" as TomDs,
     testid: "aba-conhecimento-documentos",
   },
   {
     id: "texto",
     label: "Texto rápido",
-    detalhe: "Uma regra ou um preço, escrito aqui, sem arquivo.",
+    cor: "#1677ff",
+    ajuda: "Uma regra ou um preço, sem arquivo. Escolha o assunto, escreva e salve. Isso não manda mensagem para cliente.",
     icon: PencilSimple,
-    tone: "blue" as TomDs,
     testid: "aba-conhecimento-texto",
   },
   {
     id: "colecoes",
     label: "Coleções",
-    detalhe: "Pastas. Cada assistente lê só as que você marcar.",
+    cor: "#0f766e",
+    ajuda: "Pasta. Serve quando um assistente deve ler só uma parte. Com um assistente só, pode deixar para depois.",
     icon: BookOpen,
-    tone: "teal" as TomDs,
     testid: "aba-conhecimento-colecoes",
   },
   {
     id: "fontes",
     label: "Fontes",
-    detalhe: "Tudo que entrou, com o estado: lendo, pronto ou erro.",
+    cor: "#0b1f3a",
+    ajuda: "A lista de tudo que entrou. Pronto já pode ser consultado. Lendo ainda não. Erro pede outro envio.",
     icon: ListChecks,
-    tone: "indigo" as TomDs,
     testid: "aba-conhecimento-fontes",
   },
   {
     id: "testar",
     label: "Testar",
-    detalhe: "Faça uma pergunta e veja se a resposta saiu do material.",
+    cor: "#5b21b6",
+    ajuda: "Pergunte como o cliente perguntaria. A resposta tem de sair do material. Se inventar, a leitura ainda não terminou.",
     icon: ChatCircle,
-    tone: "violet" as TomDs,
     testid: "aba-conhecimento-testar",
   },
 ] as const;
@@ -149,75 +146,109 @@ export function ConhecimentoDaEmpresaClient({
     },
   ];
 
+  const abaAtual = ABAS.find((a) => a.id === aba) ?? ABAS[0];
+  const corDoPasso = {
+    feito: "#0f766e",
+    agora: "#1677ff",
+    erro: "#9f1239",
+    espera: "",
+  } as const;
+
   return (
     <div className="space-y-4">
-      <section className="rounded-[12px] bg-[var(--color-surface)] px-4 py-3 shadow-[var(--shadow-sm)] ring-1 ring-[var(--color-border)]" data-testid="caminho-do-conhecimento">
+      <section data-testid="caminho-do-conhecimento">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-semibold text-[var(--color-text)]">O caminho</p>
           <p className="text-xs text-[var(--color-text-muted)]" data-testid="resumo-do-conhecimento">
             {fraseDoResumo(resumo)}
           </p>
         </div>
-        <ol className="mt-3 grid gap-2 sm:grid-cols-3">
-          {passos.map((passo) => (
-            <li key={passo.n}>
-              <button
-                type="button"
-                onClick={() => setAba(passo.aba)}
-                className={cn(
-                  "flex h-full w-full items-start gap-2 rounded-xl px-3 py-2.5 text-left ring-1",
-                  passo.estado === "feito" && "bg-[var(--color-success-bg)] ring-transparent",
-                  passo.estado === "agora" && "bg-[var(--moope-primary-bg)] ring-[var(--moope-primary)]",
-                  passo.estado === "erro" && "bg-[var(--color-error-bg)] ring-transparent",
-                  passo.estado === "espera" && "bg-[var(--color-bg)] ring-[var(--color-border)]",
-                )}
-              >
-                <span className="text-xs font-semibold tabular-nums text-[var(--color-text-muted)]">{passo.n}</span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[var(--color-text)]">{passo.titulo}</span>
-                  <span className="mt-0.5 block text-xs leading-snug text-[var(--color-text-muted)]">{passo.detalhe}</span>
-                </span>
-              </button>
-            </li>
-          ))}
+        <ol className="mt-2 grid gap-2 sm:grid-cols-3">
+          {passos.map((passo) => {
+            const cor = corDoPasso[passo.estado];
+            const quieto = passo.estado === "espera";
+            return (
+              <li key={passo.n}>
+                <button
+                  type="button"
+                  onClick={() => setAba(passo.aba)}
+                  style={quieto ? undefined : { background: cor }}
+                  className={cn(
+                    "flex h-full w-full items-start gap-2 rounded-2xl px-3 py-2.5 text-left",
+                    quieto
+                      ? "bg-[var(--color-surface)] text-[var(--color-text)] ring-1 ring-[var(--color-border)]"
+                      : "!text-white",
+                  )}
+                >
+                  <span className={cn("text-xs font-semibold tabular-nums", quieto ? "text-[var(--color-text-muted)]" : "!text-white")}>
+                    {passo.n}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={cn("block text-sm font-semibold", quieto ? "text-[var(--color-text)]" : "!text-white")}>
+                      {passo.titulo}
+                    </span>
+                    <span className={cn("mt-0.5 block text-xs leading-snug", quieto ? "text-[var(--color-text-muted)]" : "!text-white/85")}>
+                      {passo.detalhe}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
       </section>
       {vazio ? (
-        <ProximoPasso
-          titulo="Os assistentes ainda não conhecem a empresa"
-          texto="Envie um arquivo ou escreva um texto. Sem isso, a resposta pode sair inventada."
-          acao="Adicionar material"
-          href="#conhecimento-documentos"
-        />
-      ) : null}
-      <div
-        role="tablist"
-        aria-label="Áreas do conhecimento"
-        className="grid grid-cols-2 gap-2 lg:grid-cols-5"
-      >
-        {ABAS.map((a) => (
+        <div
+          data-testid="proximo-passo"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#b45309] px-4 py-3"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-semibold !text-white">Os assistentes ainda não conhecem a empresa</p>
+            <p className="text-sm !text-white/90">
+              Envie um arquivo ou escreva um texto. Sem isso, a resposta pode sair inventada.
+            </p>
+          </div>
           <button
-            key={a.id}
             type="button"
-            role="tab"
-            aria-selected={aba === a.id}
-            data-testid={a.testid}
-            className={cn(
-              "flex h-full flex-col items-start gap-2 rounded-xl px-3 py-3 text-left ring-1",
-              aba === a.id
-                ? "bg-[var(--moope-primary-bg)] ring-[var(--moope-primary)]"
-                : "bg-[var(--color-surface)] ring-[var(--color-border)]",
-            )}
-            onClick={() => setAba(a.id)}
+            onClick={() => setAba("documentos")}
+            className="rounded-xl !bg-white px-3 py-2 text-sm font-semibold !text-[#0b1f3a]"
           >
-            <span className="flex items-center gap-2">
-              <AppIcon icon={a.icon} tone={a.tone} size="sm" />
-              <span className="text-sm font-semibold text-[var(--color-text)]">{a.label}</span>
-            </span>
-            <span className="text-xs font-normal leading-snug text-[var(--color-text-muted)]">{a.detalhe}</span>
+            Adicionar material
           </button>
-        ))}
+        </div>
+      ) : null}
+      <div role="tablist" aria-label="Áreas do conhecimento" className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        {ABAS.map((a) => {
+          const ligada = aba === a.id;
+          const Icone = a.icon;
+          return (
+            <button
+              key={a.id}
+              type="button"
+              role="tab"
+              aria-selected={ligada}
+              data-testid={a.testid}
+              onClick={() => setAba(a.id)}
+              style={ligada ? { background: a.cor } : { boxShadow: `inset 0 0 0 2px ${a.cor}` }}
+              className={cn(
+                "flex min-h-11 items-center gap-2 rounded-2xl px-3 py-2 text-left",
+                ligada ? "!text-white" : "bg-[var(--color-surface)] text-[var(--color-text)]",
+              )}
+            >
+              <Icone size={18} weight="bold" className={ligada ? "!text-white" : undefined} style={ligada ? undefined : { color: a.cor }} aria-hidden />
+              <span className="text-sm font-semibold">{a.label}</span>
+            </button>
+          );
+        })}
       </div>
+      <p
+        data-testid="ajuda-da-aba"
+        className="rounded-2xl px-4 py-3 text-sm leading-6 !text-white"
+        style={{ background: abaAtual.cor }}
+      >
+        <span className="font-semibold">{abaAtual.label}. </span>
+        {abaAtual.ajuda}
+      </p>
 
       {aba === "documentos" ? (
         <div id="conhecimento-documentos">
