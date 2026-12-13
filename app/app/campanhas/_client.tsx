@@ -6,28 +6,21 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useCampanhas, useCancelarCampanha } from "@/hooks/campanhas/useCampanhas";
 import { lerSettings, statusVisual } from "@/lib/campanhas/settings";
-import { rotuloStatusCampanha } from "@/lib/campanhas/rotulos";
+import { rotuloStatusCampanha, tomStatusCampanha } from "@/lib/campanhas/rotulos";
 import { faixaDaCampanha, type FaixaDaCampanha } from "@/lib/campanhas/faixa";
-import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
-import { PainelDeAjuda } from "@/components/ajuda/PainelDeAjuda";
 import { AppCard } from "@/components/ds/AppCard";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { StatusBadge } from "@/components/ds/StatusBadge";
 import { Megaphone } from "@/lib/ui/icons";
 import { CompararCampanhas } from "./comparar";
 
 const FAIXAS: Array<{ id: FaixaDaCampanha; titulo: string; ajuda: string }> = [
-  { id: "no_ar", titulo: "No ar", ajuda: "Enviando agora ou já com hora marcada." },
-  { id: "preparando", titulo: "Preparando", ajuda: "Rascunho ou fila ainda montando." },
-  { id: "encerradas", titulo: "Encerradas", ajuda: "Concluída, cancelada ou que falhou." },
+  { id: "no_ar", titulo: "Saindo agora", ajuda: "Enviando ou com hora marcada." },
+  { id: "preparando", titulo: "Ainda não saiu", ajuda: "Guardada ou montando a lista." },
+  { id: "encerradas", titulo: "Já terminou", ajuda: "Concluída, cancelada ou que não saiu." },
 ];
 
-export function CampanhasClient({
-  podeEnviar,
-  podeInstagram,
-}: {
-  podeEnviar: boolean;
-  podeInstagram: boolean;
-}) {
+export function CampanhasClient({ podeEnviar }: { podeEnviar: boolean }) {
   const lista = useCampanhas();
   const cancelar = useCancelarCampanha();
   const items = lista.data ?? [];
@@ -61,89 +54,46 @@ export function CampanhasClient({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex justify-end">
-        <AjudaDaTela
-          testid="ajuda-campanhas"
-          titulo="Como funciona uma campanha"
-          texto="É um recado para várias pessoas. O cartão colorido filtra o que está no ar, o que ainda prepara e o que já encerrou. A lista mostra o canal, o ritmo, quantas saíram e se pausou."
-          passos={[
-            "Criar campanha — escolha o motivo.",
-            "Marque o público e escreva o texto. O nome da pessoa entra no rascunho.",
-            "Celular só fala com quem já conversou. Número com modelo aprovado avisa a base.",
-            "Abra a campanha para ver quem ficou de fora e por quê.",
-          ]}
-          capitulo="campanhas"
-        />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[var(--color-text-muted)]">
-          {podeEnviar
-            ? "Clique numa campanha para ver o que saiu, quem respondeu e o que falhou."
-            : "Você pode consultar campanhas. Envio é de manager/admin."}
-        </p>
-        {podeEnviar ? (
-          <Button asChild data-testid="campanha-nova">
-            <Link href="/app/campanhas/nova">+ Criar campanha</Link>
-          </Button>
-        ) : null}
-      </div>
-
-      <PainelDeAjuda
-        testid="campanha-ajuda"
-        titulo="Como funciona uma campanha"
-        texto="É um recado para várias pessoas. O tipo do número muda o que pode sair: celular só fala com quem já conversou; número com modelo aprovado avisa a base. Os cartões abaixo filtram o que está no ar, o que ainda prepara e o que já encerrou."
-        passos={[
-          "Criar campanha — escolha o motivo.",
-          "Marque o público e escreva o texto. {{nome}} vira o nome no rascunho.",
-          "No canal, escolha o número. Celular: a fila para fora do horário e no teto do dia. Modelo aprovado: escolha o modelo — é ele que o WhatsApp envia.",
-          "Abra a campanha. Quem ficou de fora tem o motivo em português. Se a fila pausou, o motivo fica no topo.",
-        ]}
-        href="/app/manual#campanhas"
-      />
-
-      {podeInstagram ? (
-        <AppCard testid="campanha-instagram">
-          <p className="text-sm font-semibold">Campanha no Instagram é um post, não uma lista</p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-muted)]">
-            Direct em massa não existe. O caminho é: rascunho, aprovação, imagem em https, publicar.
-            Comentário e Direct caem na caixa. A resposta privada sai uma vez, quando alguém pede.
-            Post turbinado fica em Instagram, na aba Anúncios: esta lista não mostra verba de anúncio.
-          </p>
-          <ol className="mt-3 space-y-1 text-sm text-[var(--color-text)]">
-            <li>1. Conecte a conta em Conexões, se ainda não conectou.</li>
-            <li>2. Abra Instagram e guarde o rascunho.</li>
-            <li>3. Aprove e publique. Sem imagem pública, a legenda fica guardada.</li>
-            <li>4. Na caixa, responda o comentário. Se a pessoa deixar o WhatsApp, a campanha daqui segue.</li>
-          </ol>
-          <Button asChild className="mt-4" variant="outline" data-testid="campanha-ir-instagram">
-            <Link href="/app/instagram">Abrir Instagram</Link>
-          </Button>
-        </AppCard>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="campanhas-resumo">
-        {FAIXAS.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            data-testid={`campanha-faixa-${c.id}`}
-            aria-pressed={faixa === c.id}
-            onClick={() => setFaixa((atual) => (atual === c.id ? null : c.id))}
-            className={`rounded-2xl px-4 py-4 text-left text-white shadow-md ${faixa === c.id ? "ring-2 ring-white ring-offset-2 ring-offset-[var(--color-bg)]" : ""}`}
-            style={{ background: COR_FAIXA[c.id] }}
-          >
-            <p className="text-3xl font-bold tabular-nums leading-none">{contagem(c.id)}</p>
-            <p className="mt-2 text-sm font-semibold !text-white">{c.titulo}</p>
-            <p className="mt-1 text-xs !text-white/85">{c.ajuda}</p>
-          </button>
-        ))}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2" data-testid="campanhas-resumo" role="group" aria-label="Filtrar campanhas">
+        <button
+          type="button"
+          aria-pressed={faixa === null}
+          onClick={() => setFaixa(null)}
+          className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${
+            faixa === null
+              ? "!bg-[#1677ff] !text-white"
+              : "bg-[var(--color-surface)] text-[var(--color-text)] ring-1 ring-[var(--color-border)]"
+          }`}
+        >
+          Todas
+          <span className="tabular-nums">{items.length}</span>
+        </button>
+        {FAIXAS.map((c) => {
+          const ativo = faixa === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              data-testid={`campanha-faixa-${c.id}`}
+              aria-pressed={ativo}
+              title={c.ajuda}
+              onClick={() => setFaixa((atual) => (atual === c.id ? null : c.id))}
+              className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${
+                ativo ? "!text-white" : "bg-[var(--color-surface)] text-[var(--color-text)] ring-1 ring-[var(--color-border)]"
+              }`}
+              style={ativo ? { background: COR_FAIXA[c.id] } : undefined}
+            >
+              {c.titulo}
+              <span className="tabular-nums">{contagem(c.id)}</span>
+            </button>
+          );
+        })}
       </div>
 
       {items.length >= 2 ? (
         <p className="text-xs text-[var(--color-text-muted)]" data-testid="campanhas-comparar-ajuda">
-          Marque duas campanhas para ver envio, resposta, ganho e receita lado a
-          lado.
+          Marque duas para comparar o que saiu e quem respondeu.
         </p>
       ) : null}
 
@@ -170,16 +120,16 @@ export function CampanhasClient({
             <EmptyState
               icon={Megaphone}
               tone="violet"
-              titulo={faixa ? "Nada nesta faixa" : "Nenhuma campanha ainda"}
+              titulo={faixa ? "Nada neste filtro" : "Nenhuma campanha ainda"}
               frase={
                 faixa
-                  ? "Troque o cartão ou clique de novo nele para ver todas."
-                  : "Escolha o objetivo, o público e o conteúdo — com preview antes de enviar."
+                  ? "Toque em Todas para ver a lista inteira."
+                  : "Campanha no WhatsApp abre seis passos: o motivo, para quem, a mensagem, por onde, quando, e a conferência."
               }
               acao={
                 podeEnviar ? (
                   <Button asChild data-testid="campanha-nova-empty">
-                    <Link href="/app/campanhas/nova">+ Criar campanha</Link>
+                    <Link href="/app/campanhas/nova">Campanha no WhatsApp</Link>
                   </Button>
                 ) : undefined
               }
@@ -208,13 +158,23 @@ export function CampanhasClient({
                       <p className="truncate text-sm font-semibold text-[var(--color-text)]">
                         {c.name}
                       </p>
-                      <p className="text-sm text-[var(--color-text)]">
+                      <p>
                         <span className="font-semibold md:hidden">Canal · </span>
-                        {canal}
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold !text-white ${
+                            canal === "E-mail"
+                              ? "bg-[#b45309]"
+                              : canal === "WhatsApp + e-mail"
+                                ? "bg-[#5b21b6]"
+                                : "bg-[#0f766e]"
+                          }`}
+                        >
+                          {canal}
+                        </span>
                       </p>
-                      <p className="text-sm text-[var(--color-text)]">
+                      <p>
                         <span className="font-semibold md:hidden">Ritmo · </span>
-                        {rotuloStatusCampanha(vis)}
+                        <StatusBadge tone={tomStatusCampanha(vis)}>{rotuloStatusCampanha(vis)}</StatusBadge>
                       </p>
                       <p className="text-sm tabular-nums text-[var(--color-text)]">
                         <span className="font-semibold md:hidden">Enviadas · </span>

@@ -27,9 +27,8 @@ export function IndicadorDePassos({
               <span
                 className={cn(
                   "flex size-8 items-center justify-center rounded-full text-xs font-semibold",
-                  ativo &&
-                    "bg-[var(--color-accent)] text-white shadow-[var(--shadow-sm)]",
-                  feito && "bg-[var(--moope-primary)] text-white",
+                  ativo && "!bg-[#1677ff] !text-white shadow-[var(--shadow-sm)]",
+                  feito && "!bg-[#0f766e] !text-white",
                   !ativo &&
                     !feito &&
                     "bg-[var(--color-surface)] text-[var(--color-text-muted)] ring-1 ring-[var(--color-border)]",

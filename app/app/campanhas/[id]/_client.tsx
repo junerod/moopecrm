@@ -15,12 +15,11 @@ import {
 import { rotuloDoObjetivo } from "@/lib/campanhas/objetivo";
 import { ROTULO_DA_TEMPERATURA, ROTULO_DO_PAPEL } from "@/lib/crm/papel-e-temperatura";
 import type { SegmentoDaCampanha } from "@/lib/campanhas/tipos";
-import { PainelDeAjuda } from "@/components/ajuda/PainelDeAjuda";
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { AppCard } from "@/components/ds/AppCard";
 import { MetricCard } from "@/components/ds/MetricCard";
 import { PageHeader } from "@/components/ds/PageHeader";
-import { AppIcon } from "@/components/ds/AppIcon";
 import { taxaDeGanhoDaCampanha } from "@/lib/campanhas/metricas";
 import { formatCentsBRL } from "@/lib/money";
 import { ChatCircle, Checks, Megaphone, PaperPlaneTilt, Trophy, Warning } from "@/lib/ui/icons";
@@ -92,19 +91,34 @@ export function CampanhaDetalheClient({ id }: { id: string }) {
   return (
     <div className="space-y-6" data-testid="campanha-resultado">
       <PageHeader
-        icon={<AppIcon icon={Megaphone} tone="violet" size="lg" />}
+        faixa
+        ajuda={
+          <AjudaDaTela
+            tom="faixa"
+            testid="campanha-ajuda-detalhe"
+            titulo="Como ler este resultado"
+            texto="Enviado saiu. Respondeu é resposta depois do envio. Ganho e valor vêm do funil. Ignorado ficou de fora, com o motivo ao lado."
+            passos={[
+              "Os quatro números são o resumo. A lista embaixo é pessoa por pessoa.",
+              "Filtre enviados, respostas, falhas ou quem ficou de fora.",
+              "Se a fila pausou, o motivo fica acima dos números. O envio continua quando o horário liberar.",
+            ]}
+            capitulo="campanhas"
+          />
+        }
         titulo={camp.data.name}
         descricao={`${rotuloDoObjetivo(settings.objective)} · ${canal}`}
         acoes={
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone={tomStatusCampanha(vis)}>{rotuloStatusCampanha(vis)}</StatusBadge>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="sm" asChild className="!bg-white !text-[#0b1f3a]">
               <Link href="/app/campanhas">Voltar</Link>
             </Button>
             {podeCancelar ? (
               <Button
                 variant="outline"
                 size="sm"
+                className="!border-transparent !bg-[#9f1239] !text-white"
                 data-testid="campanha-cancelar"
                 onClick={() => cancelar.mutate(id)}
               >
@@ -119,7 +133,7 @@ export function CampanhaDetalheClient({ id }: { id: string }) {
       </p>
       {settings.preparing ? (
         <p className="text-sm" data-testid="campanha-preparando">
-          Preparando a fila de destinatários…
+          Montando a lista de pessoas…
         </p>
       ) : null}
       {linhas.some((d) => d.error === "mock_nao_enviou") ? (
@@ -149,14 +163,6 @@ export function CampanhaDetalheClient({ id }: { id: string }) {
           </p>
         </AppCard>
       ) : null}
-
-      <PainelDeAjuda
-        testid="campanha-ajuda-detalhe"
-        titulo="Como ler este resultado"
-        texto="Enviado saiu. No número com modelo, o WhatsApp mandou o modelo aprovado. Respondeu é resposta depois do envio. Ganho e valor vêm do funil. Ignorado ficou de fora, com o motivo ao lado. Se a fila pausou, o motivo está no topo — a campanha continua sozinha quando o horário ou o teto do dia liberar."
-        href="/app/manual#campanhas"
-        rotuloDoLink="Guia de campanhas"
-      />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="campanha-metricas">
         <MetricCard

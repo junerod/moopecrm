@@ -1,8 +1,7 @@
+import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { PageHeader } from "@/components/ds/PageHeader";
-import { AppIcon } from "@/components/ds/AppIcon";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { Megaphone } from "@/lib/ui/icons";
 import { redirect } from "next/navigation";
 
 import { NovaCampanhaClient } from "./_client";
@@ -18,9 +17,23 @@ export default async function NovaCampanhaPage() {
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-6">
       <PageHeader
-        icon={<AppIcon icon={Megaphone} tone="violet" size="lg" />}
-        titulo="Criar campanha"
-        descricao="Escolha o público certo, veja a mensagem como o contato vê, e só então dispare."
+        faixa
+        ajuda={
+          <AjudaDaTela
+            tom="faixa"
+            testid="campanha-ajuda-wizard"
+            titulo="Seis passos, nesta ordem"
+            texto="Motivo, público, texto, por onde envia, quando, e a revisão. Celular conectado só fala com quem já conversou. Número com modelo aprovado avisa quem nunca falou, e o WhatsApp recebe o modelo. Instagram não entra nesta fila: o post fica na tela Instagram."
+            passos={[
+              "Escolha o motivo. Ele só sugere o texto.",
+              "Marque o público. O número de pessoas aparece antes de seguir.",
+              "No canal, escolha o número. Sem modelo aprovado, a campanha não abre conversa fria.",
+            ]}
+            capitulo="campanhas"
+          />
+        }
+        titulo="Campanha no WhatsApp"
+        descricao="Seis passos. O texto que a pessoa vai ler aparece antes de enviar."
       />
       <NovaCampanhaClient />
     </div>

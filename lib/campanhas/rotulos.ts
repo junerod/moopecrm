@@ -6,13 +6,13 @@ import type {
 import type { TomDs } from "@/lib/design-system/tones";
 
 export const ROTULO_STATUS_CAMPANHA: Record<StatusVisualDaCampanha, string> = {
-  draft: "Rascunho",
-  preparing: "Preparando",
-  scheduled: "Agendada",
-  running: "Enviando",
+  draft: "Ainda não enviada",
+  preparing: "Montando a lista",
+  scheduled: "Com hora marcada",
+  running: "Enviando agora",
   completed: "Concluída",
   cancelled: "Cancelada",
-  failed: "Falhou",
+  failed: "Não saiu",
 };
 
 export const TOM_STATUS_CAMPANHA: Record<StatusVisualDaCampanha, TomDs> = {
@@ -27,7 +27,7 @@ export const TOM_STATUS_CAMPANHA: Record<StatusVisualDaCampanha, TomDs> = {
 
 export const ROTULO_STATUS_DESTINATARIO: Record<StatusDoDestinatario, string> = {
   pending: "Na fila",
-  skipped: "Ignorado",
+  skipped: "Ficou de fora",
   sent: "Enviado",
   delivered: "Entregue",
   read: "Lido",
@@ -37,12 +37,12 @@ export const ROTULO_STATUS_DESTINATARIO: Record<StatusDoDestinatario, string> = 
 };
 
 export const ROTULO_MOTIVO_PULO: Record<string, string> = {
-  contact_blocked: "Bloqueado",
-  consent_declined: "Opt-out",
-  no_phone: "Sem WhatsApp",
-  no_email: "Sem e-mail",
-  no_contact: "Contato ausente",
-  no_channel: "Sem canal",
+  contact_blocked: "Esta pessoa está bloqueada",
+  consent_declined: "Pediu para não receber mais",
+  no_phone: "Não tem WhatsApp",
+  no_email: "Não tem e-mail",
+  no_contact: "O contato não existe mais",
+  no_channel: "Não tem WhatsApp nem e-mail",
   provider_indisponivel: "Canal não dispara este tipo de campanha",
   email_nao_configurado: "E-mail não configurado",
   template_oficial_obrigatorio: "Falta modelo oficial",

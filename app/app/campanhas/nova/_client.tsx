@@ -35,14 +35,13 @@ import type {
   SettingsDaCampanha,
 } from "@/lib/campanhas/tipos";
 import { ROTULO_DA_TEMPERATURA, ROTULO_DO_PAPEL } from "@/lib/crm/papel-e-temperatura";
-import { PainelDeAjuda } from "@/components/ajuda/PainelDeAjuda";
 import { AppCard } from "@/components/ds/AppCard";
 
 import { AjudaCampo } from "./ajuda-campo";
 import { IndicadorDePassos } from "./indicador-passos";
 import { PreviewMensagem } from "./preview-mensagem";
 
-const PASSOS = ["Objetivo", "Público", "Conteúdo", "Canal", "Quando", "Revisar"] as const;
+const PASSOS = ["O motivo", "Para quem", "A mensagem", "Por onde", "Quando", "Conferir"] as const;
 
 const AJUDAS = {
   tag: "Etiqueta que você já colou no contato — vip, locadora, inadimplente. Só listamos o que já existe na base.",
@@ -234,18 +233,11 @@ export function NovaCampanhaClient() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4" data-testid="campanha-wizard">
-      <PainelDeAjuda
-        testid="campanha-ajuda-wizard"
-        titulo="Seis passos, nesta ordem"
-        texto="Objetivo, público, texto, por onde envia, quando, e a revisão. Celular conectado só fala com quem já conversou, e a fila para de madrugada ou quando o teto do dia enche. Número com modelo aprovado — da empresa ou comprado num parceiro — avisa quem nunca falou, e o WhatsApp recebe o modelo, não o rascunho. Instagram não entra nesta fila: publicar é outra tela, com aprovação."
-        href="/app/manual#campanhas"
-        rotuloDoLink="Ler o guia completo de campanhas"
-      />
       <IndicadorDePassos passos={PASSOS} atual={passo} onIr={setPasso} />
 
       {passo === 0 ? (
         <div className="grid gap-3 sm:grid-cols-2" data-testid="campanha-passo-objetivo">
-          <p className="sm:col-span-2 text-sm font-medium">O que esta campanha precisa resolver?</p>
+          <p className="sm:col-span-2 text-sm font-medium">Para que serve esta mensagem?</p>
           {CARDS_DE_OBJETIVO.map((c) => (
             <button
               key={c.id}
@@ -477,7 +469,7 @@ export function NovaCampanhaClient() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" data-testid="campanha-passo-mensagem">
           <div className="space-y-4">
             <div>
-              <Label htmlFor="camp-nome">Nome interno da campanha</Label>
+              <Label htmlFor="camp-nome">Nome da campanha</Label>
               <Input id="camp-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
               <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
                 Só a equipe vê. O contato recebe a mensagem abaixo.
@@ -490,7 +482,7 @@ export function NovaCampanhaClient() {
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setBody(rascunhoDoObjetivo(objetivo))}>
-                  Texto do objetivo
+                  Usar a sugestão
                 </Button>
                 <Button type="button" variant="outline" size="sm" onClick={() => setBody("")}>
                   Em branco
@@ -549,7 +541,7 @@ export function NovaCampanhaClient() {
               </p>
             </div>
             <div className="rounded-[14px] bg-[var(--color-bg)] p-3">
-              <p className="text-sm font-medium">Ajustar o rascunho</p>
+              <p className="text-sm font-medium">Melhorar o texto</p>
               <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
                 Só reescreve o texto desta tela. Não escolhe destinatário e não envia para ninguém.
               </p>
@@ -808,7 +800,7 @@ export function NovaCampanhaClient() {
               <p className="text-sm font-medium">Este número avisa com modelo aprovado.</p>
               <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
                 Vale para o número da empresa e para o número comprado num parceiro. Quem nunca
-                falou pode receber. O WhatsApp manda o modelo, não o rascunho do passo anterior. Se
+                falou pode receber. O WhatsApp manda o modelo aprovado, não o texto escrito no passo anterior. Se
                 o modelo tem um campo de nome, ele recebe o nome do contato. Sem modelo escolhido,
                 o envio não arma.
               </p>
@@ -1007,11 +999,11 @@ export function NovaCampanhaClient() {
             disabled={criar.isPending}
             onClick={() => void salvarRascunho()}
           >
-            Salvar rascunho
+            Guardar para depois
           </Button>
         ) : null}
         {salvoEm ? (
-          <span className="text-xs text-[var(--color-text-muted)]">Rascunho salvo às {salvoEm}</span>
+          <span className="text-xs text-[var(--color-text-muted)]">Guardada às {salvoEm}</span>
         ) : null}
         {passo < 5 ? (
           <Button data-testid="campanha-proximo" onClick={() => setPasso(passo + 1)}>
