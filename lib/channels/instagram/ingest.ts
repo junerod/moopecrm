@@ -88,7 +88,8 @@ async function sessaoDaConta(admin: Admin, organizationId: string, accountId: st
     );
   }
   const linhas = (lista.data ?? []) as { id: string; organization_id: string }[];
-  return linhas.length === 1 ? linhas[0] : null;
+  const unica = linhas[0];
+  return linhas.length === 1 && unica ? unica : null;
 }
 
 async function acharOuCriarContato(
