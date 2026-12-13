@@ -10,6 +10,11 @@ import { CHANNEL_PROVIDER_INSTAGRAM } from "../capabilities";
 import { resolveDirectCreds } from "../instagram/credentials";
 import type { ChannelAdapter, OutboundEnvelope, RecipientInput } from "../types";
 
+/** O token desta conta nasce no login do Instagram. O host do Facebook recusa esse token. */
+export function urlDeEnvioDoDirect(graphVersion: string, accountId: string): string {
+  return `https://graph.instagram.com/${graphVersion}/${encodeURIComponent(accountId)}/messages`;
+}
+
 function igsidDe(input: RecipientInput, envelope?: OutboundEnvelope): string | null {
   if (envelope?.providerConversationId) return envelope.providerConversationId;
   const id = input.waIdentity ?? "";
@@ -57,7 +62,7 @@ export const instagramAdapter: ChannelAdapter = {
           : { text: envelope.body ?? "" };
 
     const res = await fetch(
-      `https://graph.facebook.com/${creds.graphVersion}/${encodeURIComponent(creds.accountId)}/messages`,
+      urlDeEnvioDoDirect(creds.graphVersion, creds.accountId),
       {
         method: "POST",
         headers: {
