@@ -1104,6 +1104,41 @@ describe("pedidos do balcão: dia, natal, van e o que libera primeiro", () => {
     );
   });
 
+  it("já viram o valor não é um carro chamado viram", async () => {
+    expect(lerPerguntaDeFrota("já viram o valor?", SABADO)).toBeNull();
+    const { fala } = await falaDe("já viram o valor?");
+    expect(fala).toBeNull();
+  });
+
+  it("estou vendo aqui e retirar no dia não viram modelo", async () => {
+    expect(lerPerguntaDeFrota("Estou vendo qui", SABADO)).toBeNull();
+    const vendo = await falaDe("Estou vendo qui");
+    expect(vendo.fala).toBeNull();
+    const { fala } = await falaDe("quero retirar no dia 14/12");
+    expect(fala).not.toMatch(/Não temos retirar/);
+    expect(fala).toMatch(/14\/12\/2026/);
+    expect(fala).toMatch(/Mobi/);
+  });
+
+  it("o aviso de mídia não vira modelo, e a legenda com a Saveiro continua", () => {
+    const quadro =
+      "[Mídia do cliente: ele enviou uma imagem e o sistema já processou o conteúdo pra você. " +
+      "Trate o texto abaixo como se você mesma tivesse visto/ouvido — NUNCA responda que não consegue ver/ouvir mídia. " +
+      "Comente ou use o conteúdo naturalmente.]\nLegenda do cliente: a Saveiro está livre de 28/11 a 30/11?";
+    expect(lerPerguntaDeFrota(quadro, HOJE)).toMatchObject({
+      q: "Saveiro",
+      inicio: "2026-11-28",
+      fim: "2026-11-30",
+    });
+    expect(lerPerguntaDeFrota(quadro, HOJE)?.q).not.toMatch(/Mídia|cliente|enviou/i);
+  });
+
+  it("Parati nomeada continua fora da frota, sem a palavra vou", async () => {
+    const { fala } = await falaDe("vou Parati, qual o valor?");
+    expect(fala).toMatch(/^Não temos Parati na frota\./);
+    expect(fala).not.toMatch(/\bvou\b/i);
+  });
+
   it("vcs é vocês: não vira modelo, e a lista não começa com Não temos vcs", async () => {
     const lida = lerPerguntaDeFrota("Qual carro vcs tem disponível", SABADO);
     expect(lida?.q).toBeNull();

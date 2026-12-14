@@ -55,6 +55,24 @@ const PARADA = new Set([
   // "vcs" é vocês. Sem isto, "qual carro vcs tem" vira um modelo chamado vcs.
   "vcs", "faz", "passa", "passar", "orcamento", "orcamentos",
   "manda", "mandar", "mande", "envia", "enviar", "envie", "pfv",
+  // Conjugação e resto de conversa. Sem isto, "já viram o valor?" vira
+  // um modelo chamado viram, e a frase pronta diz "não temos viram".
+  "viram", "viu", "visto", "vendo", "vejo", "vemos", "veem",
+  "vou", "vai", "vamos", "vao", "foram", "indo",
+  "estou", "estamos", "estava", "estavam",
+  "qui", "aqui", "ali",
+  "retirar", "retira", "retiro", "retiram", "retirou",
+  "midia", "cliente", "enviou", "enviaram",
+  "total", "olha", "olhou", "olharam", "olhando",
+  "pagou", "pagaram", "pagar", "pago",
+  "recebi", "recebeu", "receberam", "receber",
+  "confirma", "confirmei", "confirmaram", "confirmar",
+  "disse", "disseram", "falou", "falaram",
+  "posso", "podemos", "consigo", "consegue", "conseguem",
+  "aguardo", "aguarda", "aguardando",
+  "entendi", "entendido", "combinado", "perfeito", "beleza", "valeu",
+  "obrigado", "obrigada", "ainda", "agora", "tambem", "entao", "momento",
+  "legenda", "conteudo", "naturalmente", "trate", "sistema", "processou",
 ]);
 
 export interface PerguntaDeFrota {
@@ -231,8 +249,45 @@ function noitesDaMensagem(texto: string): number | null {
   return noites;
 }
 
+/** O enquadramento da mídia não é fala do cliente. O nome do carro sai da legenda. */
+function semInstrucaoDeMidia(texto: string): string {
+  return texto
+    .replace(/\[[^\]]*M[ií]dia do cliente:[\s\S]*?\]/gi, " ")
+    .replace(/\bLegenda do cliente:\s*/gi, " ")
+    .replace(/\bConte[uú]do:\s*/gi, " ");
+}
+
+/**
+ * Sobrou uma palavra que a frota não tem. Ela só vira "não temos X" se a
+ * pessoa nomeou um carro: maiúscula no meio da frase, número, artigo
+ * ("a saveiro") ou pedido de aluguel. "já viram o valor?" não nomeia carro.
+ */
+function pareceModeloPedido(texto: string, q: string): boolean {
+  const tokens = tokensDoNome(q);
+  if (tokens.length === 0) return false;
+  const n = semAcento(texto);
+  const originais = texto.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const primeiro = semAcento(originais[0] ?? "");
+  const maiusculos = originais.filter((p) => /\p{Lu}/u.test(p));
+  const pede =
+    pedeCarroNaMensagem(texto) || /disponiv|livre|alugad|alocad|reserv/.test(n);
+  for (const t of tokens) {
+    if (/\d/.test(t)) return true;
+    const cru = originais.find((p) => semAcento(p) === t);
+    const maiusculoNoMeio = cru != null && /\p{Lu}/u.test(cru) && t !== primeiro;
+    if (maiusculoNoMeio) return true;
+    if (maiusculos.length >= 2 && cru != null && /\p{Lu}/u.test(cru)) return true;
+    if (new RegExp(`\\b(?:a|o|um|uma)\\s+${t}\\b`).test(n)) return true;
+    if (pede) return true;
+  }
+  return false;
+}
+
 function nomeDoCarro(texto: string): string | null {
-  const semDatas = texto.replace(/\b\d{1,2}\s*[/\-.]\s*\d{1,2}(?:\s*[/\-.]\s*\d{2,4})?\b/g, " ");
+  const semDatas = semInstrucaoDeMidia(texto).replace(
+    /\b\d{1,2}\s*[/\-.]\s*\d{1,2}(?:\s*[/\-.]\s*\d{2,4})?\b/g,
+    " ",
+  );
   const tokens = semDatas.match(/[\p{L}\p{N}]+/gu) ?? [];
   const nomes: string[] = [];
   for (const token of tokens) {
@@ -1091,10 +1146,16 @@ export async function resolverPerguntaDeFrota(
 ): Promise<ResolucaoDaFrota> {
   let pergunta = lerPerguntaDeFrota(texto, hoje);
   if (!pergunta) return { instrucao: "", fala: null, jaConsultadas: [] };
-  // "qual carro vcs tem": a frase já disse carro. O que sobrou e não está
-  // na frota não é modelo. A data e os lugares do diálogo seguem; a IA não
-  // é substituída por "não temos vcs".
-  if (pergunta.q && /\b(?:carro|carros|veiculo|veiculos)\b/.test(semAcento(texto))) {
+  // "qual carro vcs tem" e "já viram o valor?": o que sobrou e não está na
+  // frota não é modelo. A data e os lugares seguem. A IA responde o resto.
+  // Um nome de verdade ("Fita ARGO", "a saveiro", "tem van") continua
+  // "não temos" quando a lista não tem esse carro.
+  const limpo = semInstrucaoDeMidia(texto);
+  const sobra =
+    pergunta.q != null &&
+    (/\b(?:carro|carros|veiculo|veiculos)\b/.test(semAcento(limpo)) ||
+      !pareceModeloPedido(limpo, pergunta.q));
+  if (sobra && pergunta.q) {
     const checada = await conferirNaFrota(admin, orgId, pergunta.q, deps);
     if (checada.ok && checada.itens.length === 0) {
       pergunta = { ...pergunta, q: null, citaCarro: false };
