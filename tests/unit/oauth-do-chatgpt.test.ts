@@ -5,6 +5,7 @@ import {
   cabecalhoDeDesafio,
   CLIENTE_PUBLICO,
   desafioBate,
+  documentoDoChatGpt,
   metadadosDoRecurso,
   metadadosDoServidor,
   retornoAceito,
@@ -26,6 +27,17 @@ describe("login do ChatGPT", () => {
     expect(desafioBate(verifier, challenge)).toBe(true);
     expect(desafioBate(verifier, `${challenge}x`)).toBe(false);
     expect(desafioBate("curto", challenge)).toBe(false);
+  });
+
+  it("aceita o documento que o ChatGPT envia no lugar do ID crm", () => {
+    const id = "https://chatgpt.com/oauth/client.json";
+    const doc = { client_id: id, redirect_uris: ["https://chatgpt.com/connector_platform_oauth_redirect"] };
+    expect(documentoDoChatGpt(id, "https://chatgpt.com/connector_platform_oauth_redirect", doc)).toBe(true);
+    expect(documentoDoChatGpt(id, "https://chatgpt.com/connector/oauth/abc", doc)).toBe(true);
+    expect(documentoDoChatGpt("https://evil.example/client.json", "https://chatgpt.com/connector/oauth/abc", doc)).toBe(
+      false,
+    );
+    expect(documentoDoChatGpt(id, "https://evil.example/callback", { client_id: id })).toBe(false);
   });
 
   it("anuncia a porta e o login, com o cliente fixo crm", () => {

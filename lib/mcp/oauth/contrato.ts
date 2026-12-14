@@ -17,6 +17,31 @@ export const ESCOPO_OAUTH = "mcp:read";
 const HOSTS = new Set(["chatgpt.com", "chat.openai.com"]);
 
 /** Só o retorno do ChatGPT. Qualquer outro endereço é recusado antes do login. */
+const HOSTS_DO_DOCUMENTO = new Set(["chatgpt.com", "chat.openai.com"]);
+
+/**
+ * O ChatGPT não manda o ID `crm`. Ele manda o endereço do próprio documento
+ * (`https://chatgpt.com/oauth/client.json`). Só vale se o documento confirma
+ * esse ID e o retorno já é um endereço do ChatGPT.
+ */
+export function documentoDoChatGpt(
+  clientId: string,
+  redirectUri: string,
+  doc: { client_id?: unknown; redirect_uris?: unknown },
+): boolean {
+  if (!retornoAceito(redirectUri)) return false;
+  let url: URL;
+  try {
+    url = new URL(clientId);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  if (!HOSTS_DO_DOCUMENTO.has(url.hostname)) return false;
+  if (doc.client_id !== clientId) return false;
+  return true;
+}
+
 export function retornoAceito(uri: string): boolean {
   let url: URL;
   try {

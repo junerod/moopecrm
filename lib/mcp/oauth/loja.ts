@@ -10,7 +10,7 @@ import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import type { Role } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { CLIENTE_PUBLICO } from "./contrato";
+import { CLIENTE_PUBLICO, documentoDoChatGpt, retornoAceito } from "./contrato";
 
 const ACESSO_SEGUNDOS = 60 * 60;
 const REFRESH_DIAS = 30;
@@ -24,8 +24,26 @@ export interface SessaoDoCodigo {
   role: Role;
 }
 
+async function documentoRemoto(clientId: string, redirectUri: string): Promise<boolean> {
+  if (!retornoAceito(redirectUri)) return false;
+  let url: URL;
+  try {
+    url = new URL(clientId);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || (url.hostname !== "chatgpt.com" && url.hostname !== "chat.openai.com")) {
+    return false;
+  }
+  const resposta = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  if (!resposta.ok) return false;
+  const doc = (await resposta.json()) as { client_id?: unknown; redirect_uris?: unknown };
+  return documentoDoChatGpt(clientId, redirectUri, doc);
+}
+
 export async function clienteConhecido(clientId: string, redirectUri: string): Promise<boolean> {
   if (clientId === CLIENTE_PUBLICO) return true;
+  if (await documentoRemoto(clientId, redirectUri).catch(() => false)) return true;
   const { rows } = await getRequestPool().query<{ ok: boolean }>(
     `select true as ok
        from mcp_oauth_clients
