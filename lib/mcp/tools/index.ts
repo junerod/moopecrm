@@ -45,6 +45,7 @@ import {
   crmSaveOrgMemory,
 } from "./evolucao";
 import { crmListContactOrders, crmSearchProducts } from "./comercio";
+import { crmConsultarCatalogo } from "./oferta-da-casa";
 import { crmListPrivacyRequests } from "./privacidade";
 import {
   moopeConsultarCliente,
@@ -124,6 +125,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmSaveOrgMemory,
   crmListContactOrders,
   crmSearchProducts,
+  crmConsultarCatalogo,
   crmListPrivacyRequests,
   moopeLookupLocatario,
   moopeGetRetrato,

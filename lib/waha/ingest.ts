@@ -12,6 +12,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { audit } from "@/lib/audit";
+import {
+  invalidarJobsConversacionaisSupabase,
+  MOTIVO_ABORT_CELULAR,
+} from "@/lib/ai/execucao/invalidar-jobs";
 import { sincronizarSaudeDaConexao } from "@/lib/channels/health";
 import { aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
 import { estamparAtribuicaoDoContato } from "@/lib/leads/atribuicao-de-anuncio";
@@ -833,6 +837,22 @@ async function handleOutboundFromUserPhone(
   }
 
   await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), now);
+
+  // O turno da IA já pode estar gerando a resposta desta mesma fala do
+  // cliente. Sem isto, o aparelho responde e, segundos depois, a IA manda
+  // outra. Medido: dezenas de respostas da IA saindo até 30s depois de uma
+  // mensagem do aparelho, na mesma conversa. O eco do nosso próprio envio
+  // não chega aqui (saiu em envioJaRegistrado). Não grava silêncio durável:
+  // a próxima mensagem do cliente ainda pode ser da IA.
+  await invalidarJobsConversacionaisSupabase(
+    {
+      organizationId: session.organization_id,
+      contactId,
+      conversationId,
+      reason: MOTIVO_ABORT_CELULAR,
+    },
+    admin,
+  );
 
   await audit({
     action: "message.sent",

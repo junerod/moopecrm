@@ -310,7 +310,7 @@ export const EXEMPLOS_DE_PERGUNTA: readonly ExemploDePergunta[] = [
     tom: "violet",
     passo: PASSO_BOT,
     limite:
-      `O bloco lê a última mensagem. Entende 28/11, hoje, amanhã, depois de amanhã e semana que vem (a segunda a domingo seguintes; se hoje já é segunda, é a outra semana). A data escrita ganha da palavra. Sem o nome do carro ou sem sim ou não, o fluxo segue por «Não encontrou». Este bloco manda a frase mesmo com o interruptor da conversa livre desligado: quem colocou o bloco já escolheu. A conversa livre só manda a frase sozinha com «${ROTULO_MODO_MISTO}» marcado. O que não fechou continua na IA, com o fato já consultado.`,
+      `O bloco lê a última mensagem. Entende 28/11, hoje, amanhã, depois de amanhã e semana que vem (a segunda a domingo seguintes; se hoje já é segunda, é a outra semana). A data escrita ganha da palavra. Sem o nome do carro ou sem sim ou não, o fluxo segue por «Não encontrou». Este bloco manda a frase mesmo com o interruptor da conversa livre desligado: quem colocou o bloco já escolheu. Na conversa livre, ter o carro, estar alugado e ficar livre num período também saem na frase da gestão, com ou sem «${ROTULO_MODO_MISTO}». Preço sem número continua na IA, com o fato já consultado.`,
   },
   {
     id: "documentos",
@@ -406,7 +406,7 @@ export const CHAMADAS_DA_GESTAO: readonly ChamadaDaGestao[] = [
     id: "disponibilidade",
     nome: "Carro nestas datas",
     quando:
-      `Bloco «Carro nestas datas» lê a última mensagem e manda a frase mesmo com o interruptor desligado. Na conversa livre, a frase só sai sozinha com «${ROTULO_MODO_MISTO}» marcado. Senão a IA escreve em cima do que a gestão devolveu, sem consultar de novo.`,
+      `Bloco «Carro nestas datas» lê a última mensagem e manda a frase mesmo com o interruptor desligado. Na conversa livre, ter o carro, estar alugado e ficar livre num período também saem nessa frase, com ou sem «${ROTULO_MODO_MISTO}». Sem o modelo na lista, a frase diz que não temos — não pede data e não troca o nome. «2 dias» é duração, não é calendário: sem dia de início e fim, a frase não diz que está livre.`,
     caminho: "GET /api/crm/disponibilidade — q, inicio e fim. A data pode ser 28/11, hoje, amanhã, depois de amanhã ou semana que vem. A data escrita ganha da palavra.",
     campos: "situacao (disponivel ou indisponivel), valor_diario, valor_semanal, valor_mensal, preco sem nome de período, alternativas e volta_em.",
     frase: "Saveiro está disponível de 28/11/2026 a 30/11/2026. Diária R$ 210,00. Semanal e mensal entram na mesma frase só quando o número veio.",

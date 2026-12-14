@@ -73,6 +73,8 @@ const POR_CAMINHO: ReadonlyArray<readonly [string, string]> = [
   ["/app/settings/api-tokens", "tokens"],
   ["/app/lgpd", "lgpd"],
   ["/app/audit", "auditoria"],
+  ["/app/analise", "analise"],
+  ["/app/conectar", "conectar"],
   ["/app/metrics", "desempenho"],
   ["/app/team/invite", "convite"],
   ["/app/team", "equipe"],

@@ -968,6 +968,21 @@ export function HomeDashboard({
         </p>
       ) : (
         <>
+          {manager ? (
+            <Link
+              href="/app/analise"
+              data-testid="home-analise"
+              className="flex items-center justify-between gap-3 rounded-xl bg-[var(--color-surface)] px-4 py-3 ring-1 ring-[var(--color-border)] hover:bg-[var(--color-surface-elevated)]"
+            >
+              <span className="min-w-0">
+                <span className="block text-[14px] font-medium">Pergunte o que está acontecendo</span>
+                <span className="mt-0.5 block text-[13px] text-[var(--color-text-muted)]">
+                  Retrato da operação e conversa com o modelo que esta empresa já conectou.
+                </span>
+              </span>
+              <ChatCircle size={22} weight="duotone" className="shrink-0 text-[var(--moope-primary)]" />
+            </Link>
+          ) : null}
           {manager && snap ? <KpiRow snap={snap} /> : null}
           {manager && snap ? <OrigemEPerda snap={snap} /> : null}
 

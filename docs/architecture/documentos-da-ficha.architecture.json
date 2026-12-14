@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Documentos e proposta fechada",
+    "subtitle": "O byte fica no R2. A ficha só guarda o caminho.",
+    "output": "documentos-da-ficha.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "O que a equipe vê" },
+    { "id": "app", "label": "App / API" },
+    { "id": "dado", "label": "O que fica gravado" }
+  ],
+  "mainPath": ["ficha", "modelo", "pdf", "r2"],
+  "nodes": [
+    { "id": "ficha", "lane": "humano", "col": 0, "type": "frontend", "label": "Ficha do cliente", "sublabel": "texto, Word ou arquivo" },
+    { "id": "modelo", "lane": "app", "col": 1, "type": "api", "label": "Modelo", "sublabel": "chaves preenchidas" },
+    { "id": "pdf", "lane": "app", "col": 2, "type": "api", "label": "PDF fechado", "sublabel": "não envia sozinho" },
+    { "id": "r2", "lane": "dado", "col": 3, "type": "lib", "label": "R2 moope-crm", "sublabel": "um prefixo por empresa" },
+    { "id": "linha", "lane": "dado", "col": 2, "type": "lib", "label": "contact_documents", "sublabel": "só o caminho" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "ficha", "to": "modelo", "label": "equipe escolhe" },
+    { "id": "e2", "from": "modelo", "to": "pdf", "label": "texto ajustado" },
+    { "id": "e3", "from": "pdf", "to": "r2", "label": "grava o byte" },
+    { "id": "e4", "from": "ficha", "to": "linha", "label": "qualquer arquivo" },
+    { "id": "e5", "from": "linha", "to": "r2", "label": "empresa da sessão" }
+  ]
+}

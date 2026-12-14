@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
+import { apiClient } from "@/lib/api/client";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -82,13 +84,23 @@ export function ActionForm({
     config.mode === "ai_message" ? (config.fallback_template_id ?? "") : "",
   );
   const [templateId, setTemplateId] = useState(config.mode === "template" ? config.template_id : "");
+  const [itemId, setItemId] = useState(config.mode === "catalogo" ? config.item_id : "");
   const [error, setError] = useState<string | null>(null);
+  const catalogo = useQuery({
+    queryKey: ["catalogo-itens-fluxo"],
+    queryFn: () =>
+      apiClient.get<{ data: { ligado: boolean; itens: { id: string; name: string; active: boolean }[] } }>(
+        "/api/v1/catalogo/itens",
+      ),
+    enabled: mode === "catalogo",
+  });
 
   const commit = (next: {
     mode: ModoDaAcao;
     promptHint: string;
     fallbackTemplateId: string;
     templateId: string;
+    itemId: string;
   }) => {
     const candidate =
       next.mode === "ai_message"
@@ -97,7 +109,9 @@ export function ActionForm({
             prompt_hint: next.promptHint,
             ...(next.fallbackTemplateId.trim() ? { fallback_template_id: next.fallbackTemplateId } : {}),
           }
-        : { mode: "template" as const, template_id: next.templateId };
+        : next.mode === "catalogo"
+          ? { mode: "catalogo" as const, item_id: next.itemId }
+          : { mode: "template" as const, template_id: next.templateId };
     const parsed = actionConfigSchema.safeParse(candidate);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Configuração inválida.");
@@ -116,7 +130,7 @@ export function ActionForm({
           onValueChange={(v) => {
             const next = v as ModoDaAcao;
             setMode(next);
-            commit({ mode: next, promptHint, fallbackTemplateId, templateId });
+            commit({ mode: next, promptHint, fallbackTemplateId, templateId, itemId });
           }}
         >
           <SelectTrigger id="action-mode">
@@ -142,7 +156,7 @@ export function ActionForm({
               value={promptHint}
               onChange={(e) => {
                 setPromptHint(e.target.value);
-                commit({ mode, promptHint: e.target.value, fallbackTemplateId, templateId });
+                commit({ mode, promptHint: e.target.value, fallbackTemplateId, templateId, itemId });
               }}
             />
           </div>
@@ -154,11 +168,44 @@ export function ActionForm({
               permiteVazio
               onChange={(v) => {
                 setFallbackTemplateId(v);
-                commit({ mode, promptHint, fallbackTemplateId: v, templateId });
+                commit({ mode, promptHint, fallbackTemplateId: v, templateId, itemId });
               }}
             />
           </div>
         </>
+      ) : mode === "catalogo" ? (
+        <div className="space-y-2">
+          <Label htmlFor="action-catalogo-item">Item do catálogo</Label>
+          {catalogo.data?.data.ligado !== true ? (
+            <p className="text-xs text-text-muted">
+              O catálogo está desligado. Um administrador liga em Módulos. Sem isso, este passo não envia preço.
+            </p>
+          ) : (
+            <Select
+              value={itemId}
+              onValueChange={(v) => {
+                setItemId(v);
+                commit({ mode, promptHint, fallbackTemplateId, templateId, itemId: v });
+              }}
+            >
+              <SelectTrigger id="action-catalogo-item">
+                <SelectValue placeholder="Escolha um item" />
+              </SelectTrigger>
+              <SelectContent>
+                {catalogo.data.data.itens
+                  .filter((item) => item.active)
+                  .map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          )}
+          <p className="text-xs text-text-muted">
+            A mensagem leva o valor gravado. Sob consulta sai escrito assim. A foto não vai junto.
+          </p>
+        </div>
       ) : (
         <div className="space-y-2">
           <Label htmlFor="action-template-id">Modelo de mensagem</Label>
@@ -168,7 +215,7 @@ export function ActionForm({
             permiteVazio={false}
             onChange={(v) => {
               setTemplateId(v);
-              commit({ mode, promptHint, fallbackTemplateId, templateId: v });
+              commit({ mode, promptHint, fallbackTemplateId, templateId: v, itemId });
             }}
           />
         </div>

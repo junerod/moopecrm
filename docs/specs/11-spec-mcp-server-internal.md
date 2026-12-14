@@ -357,7 +357,7 @@ import { allTools } from './tools'
 
 export function createMcpServer() {
   const server = new McpServer({
-    name: 'deskcomm-crm',
+    name: 'crm',
     version: '0.1.0'
   })
 

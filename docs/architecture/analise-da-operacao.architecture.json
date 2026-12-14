@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Análise da operação — retrato e conversa, com o MCP como porta de fora",
+    "subtitle": "o gestor pergunta por dentro; ChatGPT e Cursor entram pelo mesmo catálogo",
+    "output": "analise-da-operacao.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    {
+      "id": "humano",
+      "label": "Quem pergunta"
+    },
+    {
+      "id": "tela",
+      "label": "O que a pessoa vê"
+    },
+    {
+      "id": "motor",
+      "label": "O que calcula e responde"
+    },
+    {
+      "id": "fora",
+      "label": "Quem está fora"
+    }
+  ],
+  "mainPath": ["gestor", "tela", "conversa", "catalogo"],
+  "nodes": [
+    {
+      "id": "gestor",
+      "lane": "humano",
+      "col": 0,
+      "type": "person",
+      "label": "Gestor",
+      "sublabel": "sessão, papel manager ou acima"
+    },
+    {
+      "id": "inicio",
+      "lane": "tela",
+      "col": 1,
+      "type": "screen",
+      "label": "Início",
+      "sublabel": "atalho Pergunte o que está acontecendo"
+    },
+    {
+      "id": "tela",
+      "lane": "tela",
+      "col": 1,
+      "type": "screen",
+      "label": "/app/analise",
+      "sublabel": "retrato + chat"
+    },
+    {
+      "id": "menu",
+      "lane": "tela",
+      "col": 1,
+      "type": "screen",
+      "label": "Menu Análise",
+      "sublabel": "lib/navigation/registry.ts"
+    },
+    {
+      "id": "retrato",
+      "lane": "motor",
+      "col": 2,
+      "type": "function",
+      "label": "carregarKpisDeSupervisao",
+      "sublabel": "fila, funil aberto, período — sem modelo"
+    },
+    {
+      "id": "conversa",
+      "lane": "motor",
+      "col": 2,
+      "type": "route",
+      "label": "POST /api/v1/analise/conversa",
+      "sublabel": "ponto analise_da_operacao"
+    },
+    {
+      "id": "catalogo",
+      "lane": "motor",
+      "col": 3,
+      "type": "module",
+      "label": "lib/mcp/tools",
+      "sublabel": "leituras só — pickToolsFromMcp"
+    },
+    {
+      "id": "audit",
+      "lane": "motor",
+      "col": 3,
+      "type": "table",
+      "label": "api_audit_log",
+      "sublabel": "mcp.tool_called na pessoa, não num token"
+    },
+    {
+      "id": "mcp",
+      "lane": "fora",
+      "col": 4,
+      "type": "route",
+      "label": "POST /api/mcp",
+      "sublabel": "bearer tok, escopos mcp:read"
+    },
+    {
+      "id": "conectar",
+      "lane": "tela",
+      "col": 1,
+      "type": "screen",
+      "label": "/app/conectar",
+      "sublabel": "endereço, chave de leitura, recado"
+    },
+    {
+      "id": "externo",
+      "lane": "fora",
+      "col": 4,
+      "type": "person",
+      "label": "Cursor",
+      "sublabel": "bloco com o endereço e a chave"
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "gestor", "to": "inicio", "label": "abre o dia" },
+    { "id": "e2", "from": "inicio", "to": "tela", "label": "atalho" },
+    { "id": "e3", "from": "menu", "to": "tela", "label": "porta" },
+    { "id": "e4", "from": "gestor", "to": "menu", "label": "grupo Análise" },
+    { "id": "e5", "from": "tela", "to": "retrato", "label": "números" },
+    { "id": "e6", "from": "tela", "to": "conversa", "label": "pergunta" },
+    { "id": "e7", "from": "conversa", "to": "retrato", "label": "fatos travados no prompt" },
+    { "id": "e8", "from": "conversa", "to": "catalogo", "label": "leituras" },
+    { "id": "e9", "from": "catalogo", "to": "audit", "label": "cada chamada" },
+    { "id": "e10", "from": "externo", "to": "mcp", "label": "chave de leitura" },
+    { "id": "e12", "from": "gestor", "to": "conectar", "label": "admin abre Conectar" },
+    { "id": "e13", "from": "conectar", "to": "externo", "label": "recado e bloco" },
+    { "id": "e11", "from": "mcp", "to": "catalogo", "label": "o mesmo catálogo" }
+  ]
+}

@@ -36,6 +36,7 @@ export async function PATCH(
     titulo: parsed.data.titulo,
     corpo: parsed.data.corpo,
     status: parsed.data.status,
+    itens: parsed.data.itens,
   });
   if (!salva.ok) {
     return fail(

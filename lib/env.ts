@@ -201,6 +201,8 @@ const schema = z.object({
   R2_ACCESS_KEY_ID: z.string().optional().default(""),
   R2_SECRET_ACCESS_KEY: z.string().optional().default(""),
   R2_BUCKET_KNOWLEDGE: z.string().optional().default("moope-knowledge"),
+  /** Arquivo da ficha, proposta e foto do catálogo. Não mistura com o bucket do Knowledge. */
+  R2_BUCKET_CRM: z.string().optional().default("moope-crm"),
   R2_ENDPOINT: z.string().optional().default(""),
   /**
    * OCR só como fallback de PDF sem texto. `none` (default) não gasta nada.

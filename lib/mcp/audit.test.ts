@@ -57,6 +57,19 @@ describe("auditMcpToolCall", () => {
     expect(e.metadata.success).toBe(false);
   });
 
+  it("sessão da Análise audita a pessoa, não um token", async () => {
+    await auditMcpToolCall({
+      ctx: { ...ctx, sessionUserId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" },
+      toolName: "crm_get_queue_status",
+      args: {},
+      durationMs: 4,
+      success: true,
+    });
+    const e = auditSpy.mock.calls[0]![0];
+    expect(e.actorUserId).toBe("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
+    expect(e.actorApiTokenId).toBeNull();
+  });
+
   it("redige segredos nos argumentos", async () => {
     await auditMcpToolCall({
       ctx, toolName: "crm_get_contact", args: { cpf: "12345678900", query: "joana" },

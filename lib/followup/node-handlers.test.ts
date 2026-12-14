@@ -586,6 +586,32 @@ describe("processNode — ai_classify / action", () => {
     expect(result).toEqual({ kind: "enqueue_turn", purpose: "classify", wake_status: "waiting_reply" });
   });
 
+  it("ação de catálogo manda o texto resolvido e não inventa quando falta o item", () => {
+    const node: FlowNode = {
+      id: "a-cat",
+      type: "action",
+      label: "Item",
+      position: { x: 0, y: 0 },
+      config: { mode: "catalogo", item_id: "550e8400-e29b-41d4-a716-446655440000" },
+    };
+    const comTexto = processNode({
+      node,
+      edges: [],
+      enrollment: enrollment(),
+      lead: lead(),
+      clock,
+      catalogoTexto: "Cadeira — produto\nR$ 10,00.",
+    });
+    expect(comTexto).toEqual({
+      kind: "enqueue_turn",
+      purpose: "send_message",
+      wake_status: "active",
+      fixed_body: "Cadeira — produto\nR$ 10,00.",
+    });
+    const semTexto = processNode({ node, edges: [], enrollment: enrollment(), lead: lead(), clock });
+    expect(semTexto).toEqual({ kind: "dead", reason: "O item do catálogo não está disponível." });
+  });
+
   it("action enqueues a send_message turn and keeps status active", () => {
     const node: FlowNode = {
       id: "a1",

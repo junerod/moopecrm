@@ -16,6 +16,12 @@ export interface McpContext {
   role: Role;
   actor: Actor;
   apiTokenId: string;
+  /**
+   * Sessão de uma pessoa logada (a tela de Análise). O audit grava este
+   * usuário e NÃO manda `apiTokenId` para a FK de token — esse id, aqui, não
+   * é um `api_tokens`. Ausente = chamada de fora, pelo bearer.
+   */
+  sessionUserId?: string;
   requestId: string;
   /** Service-role admin client. Tools devem filtrar `organization_id` em toda query. */
   supabase: SupabaseClient;

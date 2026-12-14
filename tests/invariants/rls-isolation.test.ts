@@ -238,6 +238,23 @@ beforeAll(() => {
           insert into public.contact_proposals (organization_id, contact_id, titulo, corpo)
           values (v_org, v_contact, 'RLS', 'texto');
         end if;
+        if not exists (select 1 from public.catalog_items where organization_id = v_org) then
+          insert into public.catalog_items (organization_id, kind, name, price_mode, price_cents)
+          values (v_org, 'servico', 'RLS', 'fixo', 100);
+        end if;
+        if not exists (select 1 from public.contact_proposal_items where organization_id = v_org) then
+          insert into public.contact_proposal_items
+            (organization_id, proposal_id, name, kind, price_mode, price_cents)
+          select v_org, p.id, 'RLS', 'servico', 'fixo', 100
+            from public.contact_proposals p
+           where p.organization_id = v_org
+           limit 1;
+        end if;
+        if not exists (select 1 from public.contact_documents where organization_id = v_org) then
+          insert into public.contact_documents
+            (organization_id, contact_id, title, mime, byte_size)
+          values (v_org, v_contact, 'RLS', 'application/pdf', 12);
+        end if;
       end loop;
     end
     $seed$;
@@ -285,6 +302,9 @@ const TABLES = [
   "contact_addresses",
   "proposal_templates",
   "contact_proposals",
+  "catalog_items",
+  "contact_proposal_items",
+  "contact_documents",
   // ⚠️ `webhook_lead_captures` (migration 0174) NÃO entra nesta lista, e a
   // ausência é deliberada: a policy dela exige `manager`, e o usuário semeado
   // aqui é `agent` — o controle positivo falharia por ACERTO, e a "correção"

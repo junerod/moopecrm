@@ -36,6 +36,7 @@ import { withFields, type Logger } from '../obs/logger';
 import { getLeadContext, type LeadContext, type LeadContextResult } from '../edge/crm/get-lead-context';
 import { citationsFromHits, searchKnowledge } from './search-knowledge';
 import { fontePermitidaNaColecao, idsDeColecaoDoMeta } from '@/lib/ai/knowledge/colecoes';
+import { comCatalogoNoTurno } from '@/lib/catalogo/modulos';
 import { embrulharComoConteudo } from '@/lib/ai/knowledge/injecao';
 import type { CrmEdgeConfig } from '../edge/crm/mcp-client';
 import { WahaChannelAdapter } from '../edge/channel/waha-adapter';
@@ -132,7 +133,7 @@ import { classifyPromise } from '../guardrails/promise/semantic';
 import { expectativaDeAtendimento } from '@/lib/escalacao/disponibilidade';
 import { aplicarFatoJaConsultado } from '@/lib/moope/fato-ja-consultado';
 import { resolverPerguntaDeCadastro } from '@/lib/moope/pergunta-cadastro';
-import { resolverPerguntaDeFrota } from '@/lib/moope/pergunta-frota';
+import { resolverPerguntaDeFrota, textoParaFrota } from '@/lib/moope/pergunta-frota';
 import { diffCheckpoint } from '@/lib/leads/checkpoint-diff';
 import { emitAgentActivityForContact } from '@/lib/leads/agent-activity';
 import { resolveActiveLeadForContact, type LeadCandidate } from '@/lib/leads/active-lead';
@@ -2534,7 +2535,7 @@ async function executarTurnoDoAgente(
   // role/scope da ponte nativa; envio e handoff do catálogo são bloqueados —
   // ver edge/crm/mcp-tools.ts). As 8 tools do engine têm precedência de nome.
   let mcpCleanup: (() => Promise<void>) | null = null;
-  if (agentConfig !== null && agentConfig.toolIds.length > 0) {
+  if (agentConfig !== null) {
     try {
       // As de OPERAÇÃO saem antes de serem montadas, quando o Operador as tem.
       // Medido: são elas que carregavam 2 dos 3 vazamentos (o DADO que devolvem),
@@ -2544,21 +2545,35 @@ async function executarTurnoDoAgente(
         ferramentasDoOperador: agentConfig.operatorToolIds,
         ferramentasDoConversador: agentConfig.toolIds,
       });
-      const configDoTurno =
+      let idsDoTurno =
         catalogoEntregue.length === 0
-          ? agentConfig
-          : { ...agentConfig, toolIds: agentConfig.toolIds.filter((t) => !catalogoEntregue.includes(t)) };
+          ? [...agentConfig.toolIds]
+          : agentConfig.toolIds.filter((t) => !catalogoEntregue.includes(t));
       if (catalogoEntregue.length > 0) {
         runLog.info('capacidades de catálogo entregues ao operador', { entregues: catalogoEntregue });
       }
-      const mcp = await buildMcpTurnTools(deps.crmCfg, { organizationId: tenantId, jobId: job.id }, configDoTurno, runLog);
-      if (mcp !== null) {
-        mcpCleanup = mcp.cleanup;
-        for (const [name, mcpTool] of Object.entries(mcp.tools)) {
-          if (!(name in rawTools)) rawTools[name] = mcpTool;
+      try {
+        const { rows } = await pool.query<{ settings: unknown }>(
+          `select settings from organizations where id = $1`,
+          [tenantId],
+        );
+        idsDoTurno = comCatalogoNoTurno(idsDoTurno, rows[0]?.settings);
+      } catch (err) {
+        runLog.warn('catálogo da casa ficou fora do turno', {
+          error: err instanceof Error ? err.message.slice(0, 120) : 'unknown',
+        });
+      }
+      if (idsDoTurno.length > 0) {
+        const configDoTurno = { ...agentConfig, toolIds: idsDoTurno };
+        const mcp = await buildMcpTurnTools(deps.crmCfg, { organizationId: tenantId, jobId: job.id }, configDoTurno, runLog);
+        if (mcp !== null) {
+          mcpCleanup = mcp.cleanup;
+          for (const [name, mcpTool] of Object.entries(mcp.tools)) {
+            if (!(name in rawTools)) rawTools[name] = mcpTool;
+          }
+          mcpToolIdsDoTurno.push(...mcp.toolIds);
+          runLog.info('tools MCP da tela montadas no turno', { mcp_tool_ids: mcp.toolIds });
         }
-        mcpToolIdsDoTurno.push(...mcp.toolIds);
-        runLog.info('tools MCP da tela montadas no turno', { mcp_tool_ids: mcp.toolIds });
       }
     } catch (err) {
       // Tool extra é privilégio, não invariante: falha no mint/montagem NÃO
@@ -2695,10 +2710,10 @@ async function executarTurnoDoAgente(
         `Se a mensagem dele responde a isso, chame provide_case_update com este case_id e a informação recebida — ` +
         `NÃO diga que já repassou/avisou o responsável sem chamar a tool.`
       : '';
-  // Modo misto. A frase pronta só sai se a locadora ligou o interruptor e o
-  // fato fechou. Nos outros casos a IA continua e recebe o fato já consultado,
-  // sem a ferramenta correspondente. Facejus não entra neste caminho.
-  // Fora do prefixo cacheável.
+  // Fato de frota (temos, não temos, alugado, disponível no período) sai na
+  // frase da gestão mesmo com o modo misto desligado — a IA não reescreve.
+  // Preço sem número e cadastro continuam no interruptor. Facejus não entra.
+  // A data sozinha no turno seguinte carrega o carro dito antes. Fora do prefixo cacheável.
   let frotaBlock = '';
   let cadastroBlock = '';
   let jaConsultadas: string[] = [];
@@ -2712,7 +2727,7 @@ async function executarTurnoDoAgente(
       const resolucao = await resolverPerguntaDeFrota(
         deps.crmCfg.supabase,
         tenantId,
-        skillSignal,
+        textoParaFrota(effectiveContext.messages, clock()),
         clock(),
       );
       if (resolucao.fala) falaDaGestao = resolucao.fala;

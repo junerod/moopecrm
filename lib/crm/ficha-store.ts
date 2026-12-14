@@ -4,6 +4,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { substituirItensDaProposta } from "@/lib/catalogo/store";
+
 import {
   enderecosSchema,
   montarProposta,
@@ -111,13 +113,31 @@ export async function gravarEnderecos(
 }
 
 export async function listarModelos(db: Db, organizationId: string) {
-  const { data, error } = await db
+  const cheio = await db
     .from("proposal_templates")
-    .select("id, nome, corpo, updated_at")
+    .select("id, nome, corpo, updated_at, origem, escopo, arquivo_key")
     .eq("organization_id", organizationId)
     .order("created_at", { ascending: false });
-  if (error) return { ok: false as const, motivo: tabelaAusente(error) ? "ausente" : "erro" };
-  return { ok: true as const, itens: data ?? [] };
+  if (cheio.error && cheio.error.code === "42703") {
+    const antigo = await db
+      .from("proposal_templates")
+      .select("id, nome, corpo, updated_at")
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false });
+    if (antigo.error) return { ok: false as const, motivo: tabelaAusente(antigo.error) ? "ausente" : "erro" };
+    return { ok: true as const, itens: antigo.data ?? [] };
+  }
+  if (cheio.error) return { ok: false as const, motivo: tabelaAusente(cheio.error) ? "ausente" : "erro" };
+  const itens = ((cheio.data ?? []) as Record<string, unknown>[]).map((row) => ({
+    id: row.id,
+    nome: row.nome,
+    corpo: row.corpo,
+    updated_at: row.updated_at,
+    origem: row.origem ?? "texto",
+    escopo: row.escopo ?? "geral",
+    tem_arquivo: Boolean(row.arquivo_key),
+  }));
+  return { ok: true as const, itens };
 }
 
 export async function criarModelo(
@@ -151,12 +171,32 @@ export async function listarPropostas(db: Db, organizationId: string, contactId:
   if (dono !== "ok") return { ok: false as const, motivo: dono };
   const { data, error } = await db
     .from("contact_proposals")
-    .select("id, titulo, corpo, status, template_id, updated_at")
+    .select("id, titulo, corpo, status, template_id, updated_at, arquivo_docx_key, arquivo_pdf_key")
     .eq("organization_id", organizationId)
     .eq("contact_id", contactId)
     .order("created_at", { ascending: false });
+  if (error && error.code === "42703") {
+    const antigo = await db
+      .from("contact_proposals")
+      .select("id, titulo, corpo, status, template_id, updated_at")
+      .eq("organization_id", organizationId)
+      .eq("contact_id", contactId)
+      .order("created_at", { ascending: false });
+    if (antigo.error) return { ok: false as const, motivo: tabelaAusente(antigo.error) ? "ausente" : "erro" };
+    return { ok: true as const, itens: antigo.data ?? [] };
+  }
   if (error) return { ok: false as const, motivo: tabelaAusente(error) ? "ausente" : "erro" };
-  return { ok: true as const, itens: data ?? [] };
+  const itens = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    id: row.id,
+    titulo: row.titulo,
+    corpo: row.corpo,
+    status: row.status,
+    template_id: row.template_id,
+    updated_at: row.updated_at,
+    tem_pdf: Boolean(row.arquivo_pdf_key),
+    tem_docx: Boolean(row.arquivo_docx_key),
+  }));
+  return { ok: true as const, itens };
 }
 
 export async function criarProposta(
@@ -168,6 +208,7 @@ export async function criarProposta(
     titulo?: string;
     corpo?: string;
     pessoa: { nome?: string | null; telefone?: string | null; email?: string | null };
+    itens?: { catalog_item_id: string; quantity: number }[];
   },
 ) {
   const dono = await contatoDaEmpresa(db, organizationId, contactId);
@@ -182,12 +223,14 @@ export async function criarProposta(
       .eq("id", input.templateId)
       .maybeSingle();
     if (error || !modelo) return { ok: false as const, motivo: "modelo" as const };
-    const enderecos = await listarEnderecos(db, organizationId, contactId);
-    corpo = montarProposta(
-      (modelo as { corpo: string }).corpo,
-      input.pessoa,
-      enderecos.ok ? enderecos.itens : [],
-    );
+    if (!corpo.trim()) {
+      const enderecos = await listarEnderecos(db, organizationId, contactId);
+      corpo = montarProposta(
+        (modelo as { corpo: string }).corpo,
+        input.pessoa,
+        enderecos.ok ? enderecos.itens : [],
+      );
+    }
     titulo = titulo || (modelo as { nome: string }).nome;
   }
   const { data, error } = await db
@@ -203,6 +246,15 @@ export async function criarProposta(
     .select("id, titulo, corpo, status")
     .maybeSingle();
   if (error || !data) return { ok: false as const, motivo: "erro" as const };
+  if (input.itens && input.itens.length > 0) {
+    const linhas = await substituirItensDaProposta(
+      db,
+      organizationId,
+      (data as { id: string }).id,
+      input.itens,
+    );
+    if (!linhas.ok) return { ok: false as const, motivo: "erro" as const };
+  }
   return { ok: true as const, item: data };
 }
 
@@ -211,8 +263,32 @@ export async function atualizarProposta(
   organizationId: string,
   contactId: string,
   propostaId: string,
-  input: { titulo?: string; corpo?: string; status?: StatusDaProposta },
+  input: {
+    titulo?: string;
+    corpo?: string;
+    status?: StatusDaProposta;
+    itens?: { catalog_item_id: string; quantity: number }[];
+  },
 ) {
+  if (input.itens) {
+    const { data: atual } = await db
+      .from("contact_proposals")
+      .select("status")
+      .eq("organization_id", organizationId)
+      .eq("contact_id", contactId)
+      .eq("id", propostaId)
+      .maybeSingle();
+    const statusAtual = (atual as { status?: string } | null)?.status;
+    const congela =
+      statusAtual === "enviada" ||
+      statusAtual === "recusada" ||
+      input.status === "enviada" ||
+      input.status === "recusada";
+    if (!congela) {
+      const linhas = await substituirItensDaProposta(db, organizationId, propostaId, input.itens);
+      if (!linhas.ok) return { ok: false as const, motivo: "erro" as const };
+    }
+  }
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (input.titulo !== undefined) patch.titulo = input.titulo;
   if (input.corpo !== undefined) patch.corpo = input.corpo;

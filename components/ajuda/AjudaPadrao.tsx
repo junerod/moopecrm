@@ -183,6 +183,26 @@ export const TELAS = {
     ],
     capitulo: "webhooks",
   },
+  analise: {
+    titulo: "Como usar a análise",
+    texto: "O retrato é contado pelo sistema. O chat explica, com o modelo que você conectou, e não mexe na operação.",
+    passos: [
+      "Hoje, 7 dias ou 30 dias mudam os cartões do período. A fila e o funil aberto são de agora.",
+      "Pergunte em conversa. Embaixo da resposta aparece o que foi consultado.",
+      "Para o Cursor ler de fora, o endereço e a chave ficam em Conectar.",
+    ],
+    capitulo: "analise",
+  },
+  conectar: {
+    titulo: "Como conectar o Cursor",
+    texto: "O endereço é deste site. A chave de leitura aparece uma vez e só lê. O recado no fim da tela vai para o cliente sem a chave.",
+    passos: [
+      "Copie o endereço. Cada instalação tem o seu.",
+      "Crie a chave e cole no Cursor, em Configurações, MCP.",
+      "Em Tokens de API, o último uso deixa de ser Nunca quando o Cursor pergunta de verdade.",
+    ],
+    capitulo: "conectar",
+  },
   desempenho: {
     titulo: "Como ler o desempenho",
     texto: "Os números são desta empresa, no período que você escolher. Não comparam com outra empresa.",

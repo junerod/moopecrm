@@ -55,6 +55,7 @@ export async function POST(
     templateId: parsed.data.template_id,
     titulo: parsed.data.titulo,
     corpo: parsed.data.corpo,
+    itens: parsed.data.itens,
     pessoa: {
       nome: pessoa?.nome,
       telefone: pessoa?.telefone,

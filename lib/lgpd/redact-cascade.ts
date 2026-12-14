@@ -16,6 +16,7 @@
  * organization_id check). The admin client bypasses RLS.
  */
 
+import { apagarArquivosDoContato } from "@/lib/crm/documentos-store";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface CascadeResult {
@@ -38,6 +39,10 @@ export interface CascadeArgs {
 
 export async function cascadeRedactContact(args: CascadeArgs): Promise<CascadeResult> {
   const admin = createAdminClient();
+
+  // O byte sai ANTES de a cascata zerar a chave. Sem isto, o PDF com o nome
+  // da pessoa fica no R2 e ninguém mais sabe o caminho para apagar.
+  await apagarArquivosDoContato(admin, args.organizationId, args.contactId);
 
   // FOTO DE PERFIL — enfileirada ANTES da cascata, e a ordem importa.
   //

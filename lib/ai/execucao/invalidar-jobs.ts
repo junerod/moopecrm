@@ -27,6 +27,14 @@ export { jobFoiInvalidado, ABORT_REQUESTED_PREFIX };
 
 export const MOTIVO_ABORT_TAKEOVER = `${ABORT_REQUESTED_PREFIX}human_takeover`;
 
+/**
+ * Alguém já falou por este número fora do composer (celular ou outro
+ * aparelho ligado na mesma conta). Cobre SÓ o turno que está no ar —
+ * a próxima mensagem do cliente abre turno novo. Silêncio durável
+ * continua sendo o Assumir do Inbox, que tem um usuário.
+ */
+export const MOTIVO_ABORT_CELULAR = `${ABORT_REQUESTED_PREFIX}phone_reply`;
+
 export interface AlvoDeInvalidacao {
   organizationId: string;
   contactId: string | null;

@@ -312,6 +312,8 @@ export function processNode(input: {
    * `actionSent` no segundo tick significa que o texto de "encontrou" já saiu.
    */
   consulta?: { achou: boolean; texto: string };
+  /** Ação de catálogo: texto já resolvido. Vazio = o item não pode sair. */
+  catalogoTexto?: string;
 }): NodeResult {
   const {
     node,
@@ -331,6 +333,7 @@ export function processNode(input: {
     menuRetryCount,
     actionSent,
     consulta,
+    catalogoTexto,
   } = input;
 
   switch (node.type) {
@@ -431,6 +434,18 @@ export function processNode(input: {
     }
 
     case "action": {
+      if (node.config.mode === "catalogo" && !actionEnqueued) {
+        const texto = catalogoTexto?.trim() ?? "";
+        if (!texto) {
+          return { kind: "dead", reason: "O item do catálogo não está disponível." };
+        }
+        return {
+          kind: "enqueue_turn",
+          purpose: "send_message",
+          wake_status: "active",
+          fixed_body: texto,
+        };
+      }
       // At-most-once send: enqueue the turn EXACTLY ONCE per occupancy. First entry
       // (no prior occupancy event) enqueues; a recheck fired while the turn is still in
       // flight — completeTurnForEnrollment (turn-bridge) hasn't advanced the enrollment

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
-<title>MOOPE CRM × Squad — briefing para Tatiana</title>
+<title>MOOPE CRM — benchmark comercial</title>
 <style>
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
@@ -441,6 +441,60 @@
   }
   table.bench td.nos { color: #506d48; font-weight: 700; }
   table.bench td.deles { color: #334155; }
+  table.bench td.quem { width: 16mm; font-weight: 700; white-space: nowrap; }
+  table.bench td.quem.nos { color: #506d48; }
+  table.bench td.quem.perto { color: #8a6a12; }
+  table.bench td.quem.eles { color: #c4513a; }
+  .legend { margin-top: 3mm; font-size: 11px; color: #3d4d62; }
+
+  table.matriz { width: 100%; border-collapse: collapse; background: #fff; margin-top: 4mm; }
+  table.matriz th, table.matriz td {
+    border: 1px solid #e4ddd0;
+    padding: 4px 6px;
+    font-size: 10.5px;
+    line-height: 1.25;
+    text-align: center;
+    vertical-align: middle;
+  }
+  table.matriz th {
+    background: #f3efe6;
+    color: #0b1f3a;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  table.matriz th.ours, table.matriz td.ours { background: #e5f6ec; }
+  table.matriz th.ours { background: #1e9d57; color: #fff; font-size: 11px; letter-spacing: 0.08em; }
+  table.matriz td.fn { text-align: left; font-weight: 650; color: #0b1f3a; width: 62mm; }
+  .mark {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%;
+    color: #fff; font-size: 11px; font-weight: 700; line-height: 1;
+  }
+  .mark.ok { background: #1e9d57; }
+  .mark.no { background: #e23d3d; }
+  table.precos { width: 100%; border-collapse: collapse; background: #fff; margin-top: 4mm; }
+  table.precos th, table.precos td {
+    border: 1px solid #e4ddd0; padding: 7px 8px; text-align: left;
+    vertical-align: top; font-size: 11px; line-height: 1.3;
+  }
+  table.precos th { background: #0b1f3a; color: #fff; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
+  table.precos th.ours, table.precos td.ours { background: #e5f6ec; }
+  table.precos th.ours { background: #1e9d57; }
+  table.precos td.consulte {
+    font-family: Didot, "Bodoni 72", Palatino, serif;
+    font-size: 18px; color: #1e9d57; text-align: center; vertical-align: middle;
+  }
+  .nota { margin-top: 4mm; font-size: 11px; line-height: 1.4; color: #3d4d62; }
+  table.matriz td.banda {
+    background: #0b1f3a;
+    color: #fff;
+    text-align: left;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
 </style>
 </head>
 <body>
@@ -451,286 +505,107 @@
     <div class="pill">Uso interno · dez 2026</div>
   </div>
   <div class="gold-rule"></div>
-  <div class="kicker" style="color:#9fd9c8;">Briefing comercial para Tatiana</div>
-  <h1 style="margin-top:5mm;">O Squad vende<br>um funcionário.<br><em>O MOOPE CRM já<br>é o sistema.</em></h1>
-  <p class="lede">Eles cobram de R$ 1.500 a R$ 7.500 por mês para um time de agentes com cara de gente. O Waz compete no WhatsApp. O Maky anuncia o marketing. O Instagram está na página 4. A ficha, a proposta e o placar contra RD Station, Squad e Kommo estão na página 5. Este material é interno. Preço de concorrente não vai para a página comercial.</p>
-  <p class="for-line">Para usar numa conversa com cliente que chegou citando o Squad.</p>
+  <div class="kicker" style="color:#9fd9c8;">Benchmark comercial</div>
+  <h1 style="margin-top:5mm;">O mercado cobra<br>licença.<br><em>O MOOPE CRM<br>é o sistema.</em></h1>
+  <p class="lede">RD Station, Squad e Kommo vendem nuvem, com conta por usuário, por agente ou por pacote. O MOOPE CRM fica na máquina de quem opera, veste a marca de quem revende e entra no WhatsApp, no Instagram, na locadora, no escritório e no Meu Assessor. Este material é interno. Não vai para a página comercial.</p>
   <div class="price-row">
-    <div class="price">
-      <div class="plan">Starter</div>
-      <div class="val">R$ 1.500</div>
-      <div class="meta">por mês · 1 agente<br>1 licença de acesso</div>
-    </div>
     <div class="price hot">
-      <div class="badge">Mais escolhido no site</div>
-      <div class="plan">Business</div>
-      <div class="val">R$ 3.000</div>
-      <div class="meta">por mês · 2 agentes<br>3 licenças · mentoria ilimitada</div>
+      <div class="badge">O nosso</div>
+      <div class="plan">MOOPE CRM</div>
+      <div class="val">Consulte</div>
+      <div class="meta">Sem mensalidade de licença publicada.<br>O cliente paga a máquina e o uso.</div>
     </div>
     <div class="price">
-      <div class="plan">Enterprise</div>
-      <div class="val">R$ 7.500</div>
-      <div class="meta">por mês · 6 agentes<br>10 licenças · garantia de 90 dias</div>
+      <div class="plan">Como eles cobram</div>
+      <div class="val" style="font-size:22px;">Usuário, agente ou pacote</div>
+      <div class="meta">Os números deles estão na página 4. O nosso quadro de preço fica em branco, de propósito.</div>
+    </div>
+    <div class="price">
+      <div class="plan">Como ler o quadro</div>
+      <div class="val" style="font-size:22px;">Check e X</div>
+      <div class="meta">Check nos quatro: todo mundo tem. Check só no nosso: a diferença. Onde eles têm, o quadro marca check.</div>
     </div>
   </div>
-  <p class="cover-note">Contrato de 12 meses. No ano: R$ 18 mil, R$ 36 mil e R$ 90 mil — antes da conta da Meta por mensagem. Fonte: squad.com, lido em 11 de dezembro de 2026.</p>
+  <p class="cover-note">Fontes lidas em 11 de dezembro de 2026: rdstation.com, squad.com e kommo.com/buy/tariff. Kommo cobra em dólar.</p>
 </section>
 
 <section class="page sheet">
   <div class="sheet-head">
     <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 02</div>
+    <div class="who">Benchmark · 02</div>
   </div>
-  <div class="kicker" style="color:#506d48;">O adversário</div>
-  <h2>Não é um CRM melhor.<br>É implantação empacotada.</h2>
-  <p class="intro">O Squad se apresenta como um time inteiro: Waz nas vendas, Maky no marketing, Fin no financeiro, Juri no jurídico, Opy na operação, Pipo no RH. Na prática comercial, o cliente compra o Waz e uma pessoa do lado dele. Mentorias ao vivo, gerente de conta e grupo de WhatsApp entram em todos os planos. O preço alto se sustenta porque o dono não configura nada — alguém implanta com ele.</p>
-
-  <div class="split">
-    <div class="panel navy">
-      <h3>O que o dinheiro deles compra</h3>
-      <ul>
-        <li>Um agente com nome e rosto, pronto para “trabalhar esta noite”.</li>
-        <li>Onboarding por pergunta, feito para quem toca a loja, não para quem mexe em servidor.</li>
-        <li>Acompanhamento humano: mentoria, gerente e grupo. Isso é serviço, e é o que o cliente sente que pagou.</li>
-        <li>A frase de ataque: WhatsApp só pela API oficial da Meta, e qualquer caminho não oficial “bloqueia o número”.</li>
-      </ul>
-    </div>
-    <div class="panel gold">
-      <h3>O que a gente responde</h3>
-      <ul>
-        <li>O software não tem mensalidade nem licença por pessoa.</li>
-        <li>Os dados ficam na máquina do cliente.</li>
-        <li>A API oficial a gente também tem.</li>
-        <li>Grupo, conversa aberta e quem ainda não tem conta comercial continuam no WhatsApp por QR — a oficial não cobre isso direito.</li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="year">
-    <div class="cell">
-      <div class="n">R$ 18 mil</div>
-      <div class="l">Starter no ano, um agente e uma pessoa na ferramenta.</div>
-    </div>
-    <div class="cell g">
-      <div class="n">R$ 36 mil</div>
-      <div class="l">Business no ano. É o plano que o site empurra.</div>
-    </div>
-    <div class="cell">
-      <div class="n">R$ 90 mil</div>
-      <div class="l">Enterprise no ano, seis agentes e dez acessos.</div>
-    </div>
-    <div class="cell s">
-      <div class="n">R$ 0</div>
-      <div class="l">Licença do MOOPE CRM. O cliente paga a VPS e o uso da IA.</div>
-    </div>
-  </div>
-
-  <div class="call">
-    <strong>Não entre na briga de mascote.</strong>
-    <p>Financeiro, jurídico, RH e blog não são o nosso jogo — e no site deles boa parte ainda está marcada como “em breve”. O cliente que compara os dois está comprando atendimento e venda no WhatsApp. É aí que a conversa tem que ficar.</p>
-  </div>
-  <div class="foot" style="color:#8a8175;">
-    <span>MOOPE CRM · briefing interno</span>
-    <span>Não enviar ao cliente final</span>
-  </div>
-</section>
-
-<section class="page sheet">
-  <div class="sheet-head">
-    <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 03</div>
-  </div>
-  <div class="kicker" style="color:#c4513a;">O Waz, peça por peça</div>
-  <h2>Quatro promessas.<br>Três já são nossas.</h2>
-  <p class="intro">A página do Waz cabe numa frase: fala com a base no WhatsApp, monta a proposta e atende sozinho. Abaixo, o que dá para afirmar hoje numa reunião — e o que ainda não.</p>
-
-  <div class="rows">
-    <div class="row">
-      <div class="rowhead">
-        <h3>Funil do primeiro contato ao pós-venda</h3>
-        <div class="tag ok">Ganhamos</div>
-      </div>
-      <p>Caixa, quadro, agenda, equipe, permissão e histórico. O CRM deles é um quadro dentro do app. O nosso é a operação.</p>
-    </div>
-    <div class="row">
-      <div class="rowhead">
-        <h3>Resposta na hora, também fora do expediente</h3>
-        <div class="tag ok">Já atendemos</div>
-      </div>
-      <p>O agente atende com a base de conhecimento do negócio, passa para uma pessoa quando precisa e já consegue marcar horário. O Instagram inteiro — Direct, comentário, ranking e rascunho — está na página seguinte.</p>
-    </div>
-    <div class="row">
-      <div class="rowhead">
-        <h3>Disparo para a base, sem queimar o número</h3>
-        <div class="tag ok">Já atendemos</div>
-      </div>
-      <p>Campanha no wizard: o celular só fala com quem já conversou, e a fila para no horário e no teto do dia. Quem nunca falou recebe modelo aprovado — no número da empresa e no número comprado num parceiro. Instagram não dispara lista: é post com aprovação, e o comentário cai na caixa.</p>
-    </div>
-    <div class="row">
-      <div class="rowhead">
-        <h3>Proposta comercial em minutos</h3>
-        <div class="tag ok">No ar</div>
-      </div>
-      <p>A equipe escolhe um modelo. A ficha preenche nome, telefone, e-mail e endereço. A pessoa ajusta e manda na conversa. Não sai sozinha, não leva desconto calculado e não vira nota. A tela antiga de “propostas” da IA continua sendo outra coisa: é a fila de melhoria do assistente, não este documento.</p>
-    </div>
-  </div>
-
-  <div class="soon">
-    <h3>Coach de vendas e busca de leads — eles ainda não entregaram</h3>
-    <p>Na página do Waz, dois botões dizem “em breve”. Garimpar contato na internet, para um produto que leva a sério a privacidade do cliente, é passivo. Não prometa isso. Não copie isso.</p>
-  </div>
-
-  <div class="foot" style="color:#8a8175;">
-    <span>MOOPE CRM · briefing interno</span>
-    <span>squad.com/waz · 11 dez 2026</span>
-  </div>
-</section>
-
-<section class="page sheet">
-  <div class="sheet-head">
-    <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 04</div>
-  </div>
-  <div class="kicker" style="color:#c4513a;">O diferencial · Instagram</div>
-  <h2>O Maky anuncia o post.<br>O nosso abre a conversa.</h2>
-  <p class="intro">Uso interno. O Maky é o agente de marketing da vitrine deles. O que está no ar aqui não é um mascote: é a mesma caixa em que o vendedor já trabalha. A página comercial mostra isto, sem preço e sem o nome deles.</p>
-
-  <div class="rows">
-    <div class="row">
-      <div class="rowhead">
-        <h3>Três origens na caixa</h3>
-        <div class="tag ok">No ar</div>
-      </div>
-      <p>WhatsApp, Direct e comentário de post, cada um com o seu ícone. Direct antigo continua Direct. O botão de conectar o Direct não pediu permissão nova — quem já estava ligado não quebrou.</p>
-    </div>
-    <div class="row">
-      <div class="rowhead">
-        <h3>Comentário vira conversa</h3>
-        <div class="tag ok">No ar</div>
-      </div>
-      <p>Depois de uma autorização a mais, o comentário abre um card e não acorda o agente sozinho. A resposta no Direct sai uma vez, e só quando uma pessoa aperta. Não é envio automático.</p>
-    </div>
-    <div class="row">
-      <div class="rowhead">
-        <h3>Qual post gerou conversa</h3>
-        <div class="tag ok">No ar</div>
-      </div>
-      <p>Curtida, comentário e quantas conversas da caixa aquele post abriu. Não é alcance de anúncio. Conta com menos de cem seguidores a Meta devolve incompleto — não inventamos o número.</p>
-    </div>
-    <div class="row">
-      <div class="rowhead">
-        <h3>Rascunho e concorrente</h3>
-        <div class="tag mid">Com ok</div>
-      </div>
-      <p>O rascunho nasce do material da empresa e do post que já gerou conversa. Publicar pede uma pessoa e uma imagem pública. O concorrente entra pelo texto que o cliente cola, mais os nossos números. A conta fechada dele não é lida.</p>
-    </div>
-  </div>
-
-  <div class="soon">
-    <h3>O que a Tatiana pode dizer — e o que não</h3>
-    <p><b>Pode dizer:</b> Direct e comentário caem na mesma caixa do WhatsApp, e a gente vê qual post puxou conversa. <b>Ainda não diga:</b> que lemos anúncio, que publicamos sozinhos, ou que a conta do concorrente abre para a gente. Anúncio pago continua fora.</p>
-  </div>
-
-  <div class="foot" style="color:#8a8175;">
-    <span>MOOPE CRM · briefing interno</span>
-    <span>Não vai para a página comercial com preço</span>
-  </div>
-</section>
-
-<section class="page sheet">
-  <div class="sheet-head">
-    <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 05</div>
-  </div>
-  <div class="kicker" style="color:#506d48;">O placar</div>
-  <h2>Três concorrentes.<br>O nosso lado é o que vende.</h2>
-  <p class="intro">RD Station é nuvem de marketing e vendas. O Squad vende um agente implantado. O Kommo é um CRM de mensagem, também na nuvem, cobrado por pessoa. Nenhum dos três deixa o histórico na máquina do cliente. Preço de concorrente fica nesta página. A página comercial não leva nome nem valor.</p>
-  <table class="bench">
+  <div class="kicker" style="color:#1e9d57;">Onde somos iguais</div>
+  <h2>Tão bons quanto<br>os melhores.</h2>
+  <p class="intro">Eles fazem o básico que um CRM de mensagem precisa fazer. Nessas linhas o check é de todo mundo. A diferença vem na página seguinte.</p>
+  <table class="matriz">
     <thead>
       <tr>
-        <th>O que o cliente pergunta</th>
-        <th>MOOPE CRM</th>
+        <th style="text-align:left;">Função</th>
+        <th class="ours">MOOPE CRM</th>
         <th>RD Station</th>
         <th>Squad</th>
         <th>Kommo</th>
       </tr>
     </thead>
     <tbody>
-      <tr>
-        <td>Onde fica o histórico</td>
-        <td class="nos">Na máquina dele</td>
-        <td class="deles">Nuvem da RD</td>
-        <td class="deles">Nuvem deles</td>
-        <td class="deles">Nuvem deles</td>
-      </tr>
-      <tr>
-        <td>Licença do sistema</td>
-        <td class="nos">Sem mensalidade de licença</td>
-        <td class="deles">CRM por usuário e atendimento com franquia</td>
-        <td class="deles">Plano com teto de acessos</td>
-        <td class="deles">Por usuário, com mínimo de meses</td>
-      </tr>
-      <tr>
-        <td>WhatsApp</td>
-        <td class="nos">QR, API oficial e número de parceiro</td>
-        <td class="deles">API oficial no atendimento; no CRM, extensão do WhatsApp Web</td>
-        <td class="deles">API oficial, e tratam o resto como risco</td>
-        <td class="deles">API oficial</td>
-      </tr>
-      <tr>
-        <td>Grupo</td>
-        <td class="nos">No celular</td>
-        <td class="deles">A API oficial não cobre</td>
-        <td class="deles">A API oficial não cobre</td>
-        <td class="deles">A API oficial não cobre</td>
-      </tr>
-      <tr>
-        <td>Instagram na caixa</td>
-        <td class="nos">Direct e comentário, com ícone</td>
-        <td class="deles">No produto de atendimento, junto de outros canais</td>
-        <td class="deles">O Maky anuncia o post</td>
-        <td class="deles">Conta comercial, pela Meta</td>
-      </tr>
-      <tr>
-        <td>Campanha</td>
-        <td class="nos">Modelo aprovado no oficial e no parceiro. Celular só para quem já conversou, com pausa e horário</td>
-        <td class="deles">Disparo em massa no atendimento</td>
-        <td class="deles">Promessa pela API oficial</td>
-        <td class="deles">Disparo no plano mais alto</td>
-      </tr>
-      <tr>
-        <td>Ficha</td>
-        <td class="nos">Pessoa, endereço com CEP, qualificado ou não. Nada obrigatório</td>
-        <td class="deles">Contato e negociação na nuvem</td>
-        <td class="deles">Quadro dentro do app</td>
-        <td class="deles">Lead e campos</td>
-      </tr>
-      <tr>
-        <td>Proposta</td>
-        <td class="nos">Modelo da casa. A pessoa ajusta e envia</td>
-        <td class="deles">Não é o centro</td>
-        <td class="deles">Anunciam orçamento com revisão humana</td>
-        <td class="deles">Mensagem e tarefa</td>
-      </tr>
-      <tr>
-        <td>Marca de quem revende</td>
-        <td class="nos">A instalação veste a marca de quem opera</td>
-        <td class="deles">A marca é a RD</td>
-        <td class="deles">A marca é o Squad</td>
-        <td class="deles">A marca é o Kommo</td>
-      </tr>
-      <tr>
-        <td>Onde eles ganham</td>
-        <td class="nos">Não dispute e-mail, anúncio e landing</td>
-        <td class="deles">Marketing, formulário e anúncio são o forte</td>
-        <td class="deles">Mentoria e implantação feitas por eles</td>
-        <td class="deles">Vários mensageiros numa nuvem pronta, sem servidor</td>
-      </tr>
+      <tr><td class="banda" colspan="5">Os quatro têm</td></tr>
+      <tr><td class="fn">Funil de vendas</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="fn">Cadastro do contato</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="fn">WhatsApp</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="fn">Caixa de mensagens</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="fn">Histórico da conversa</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="fn">Vários usuários na equipe</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="fn">Campanha ou disparo</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="banda" colspan="5">Empate com quem é forte nisso</td></tr>
+      <tr><td class="fn">Instagram na caixa de atendimento</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="fn">Agente de IA no atendimento</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark ok">✓</span></td><td><span class="mark ok">✓</span></td></tr>
+      <tr><td class="fn">Proposta revisada por uma pessoa</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td></tr>
     </tbody>
   </table>
-  <p class="src">Fontes lidas em 11 de dezembro de 2026. RD Atendimento: rdstation.com/planos/conversas — Basic R$ 989/mês até 500 clientes, Pro R$ 2.699/mês até 3.000, no plano anual. RD Vendas: rdstation.com/planos/crm — Basic a partir de R$ 65,70 por usuário/mês no anual. Squad: squad.com, planos da capa. Kommo: nuvem, sem versão na máquina do cliente; o valor por usuário muda e não entra aqui sem a página oficial aberta no dia. A Meta cobra a conversa à parte, nos quatro.</p>
+  <p class="nota">O check aqui não é elogio. É o piso. RD, Squad e Kommo atendem, guardam conversa e disparam. Instagram da RD fica no atendimento. O Kommo inclui conta de Instagram no plano. O Squad é um time de agentes; o Kommo também vende agente de IA. O Squad anuncia orçamento com revisão humana. A Meta cobra a conversa à parte, nos quatro.</p>
   <div class="foot" style="color:#8a8175;">
-    <span>MOOPE CRM · briefing interno</span>
+    <span>MOOPE CRM · benchmark interno</span>
+    <span>A diferença é a página 3</span>
+  </div>
+</section>
+
+<section class="page sheet">
+  <div class="sheet-head">
+    <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
+    <div class="who">Benchmark · 03</div>
+  </div>
+  <div class="kicker" style="color:#1e9d57;">Onde a gente passa</div>
+  <h2>O mesmo jogo.<br>Um sistema melhor.</h2>
+  <table class="matriz">
+    <thead>
+      <tr>
+        <th style="text-align:left;">A diferença</th>
+        <th class="ours">MOOPE CRM</th>
+        <th>RD Station</th>
+        <th>Squad</th>
+        <th>Kommo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="fn">Histórico na máquina do cliente</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Sem mensalidade de licença</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">A instalação veste a marca de quem opera</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">WhatsApp: QR, API oficial e número de parceiro</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Grupo no celular conectado</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Campanha com pausa. Celular só para quem já conversou</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Ficha com CEP, na máquina. Nada obrigatório</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Catálogo na máquina: valor, sob consulta ou fora</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Proposta em Word com chaves e PDF na ficha</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Documentos do cliente, fora do disco do servidor</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Meu Assessor no WhatsApp de quem opera</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">API da locadora MOOPE</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Facejus jurídico no mesmo CRM</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+      <tr><td class="fn">Guarda da IA: não inventa preço nem promessa</td><td class="ours"><span class="mark ok">✓</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td><td><span class="mark no">✕</span></td></tr>
+    </tbody>
+  </table>
+  <p class="nota">O X desta página é a função a mais, não a função inteira. Eles têm WhatsApp, campanha, ficha e, no caso do Squad, proposta com pessoa. Não têm estes jeitos. Boleto da locadora é lido na locadora; este CRM não emite boleto próprio. Meu Assessor, locadora, Facejus e a guarda da IA já estão no ar. Catálogo, Word e documentos entram na instalação quando esta versão for publicada.</p>
+  <div class="foot" style="color:#8a8175;">
+    <span>MOOPE CRM · benchmark interno</span>
     <span>Não vai para /comercial</span>
   </div>
 </section>
@@ -738,156 +613,94 @@
 <section class="page sheet">
   <div class="sheet-head">
     <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 06</div>
+    <div class="who">Benchmark · 04</div>
   </div>
-  <div class="kicker" style="color:#0b1f3a;">O que muda o placar</div>
-  <h2>Três movimentos.<br>Nesta ordem.</h2>
-  <p class="intro">O dono que paga R$ 3.000 não quer mais uma tela. Quer acordar com conversa andando e um orçamento pronto para ele só dizer sim. É isso que falta empacotar.</p>
-
-  <div class="moves">
-    <div class="move">
-      <div class="num n1">1</div>
-      <div>
-        <h3>Um vendedor ligado no primeiro dia</h3>
-        <p>Os modelos prontos já trazem assistentes, quadro e rascunho de campanha — e nascem com a automação desligada. O cliente compara com o Waz e sente que “não funciona”. O próximo passo é um nicho (clínica ou serviço) em que, ao ativar, exista um assistente respondendo a partir de uma tabela de preço, um tipo de horário e uma conversa de teste.</p>
-        <div class="say"><b>Pode dizer hoje:</b> o atendimento com a cara do negócio já existe, e a gente liga junto com você. <b>Ainda não diga:</b> que na primeira noite ele vende sozinho sem ninguém ter alimentado preço e regra.</div>
-      </div>
-    </div>
-    <div class="move">
-      <div class="num n2">2</div>
-      <div>
-        <h3>Proposta na ficha, com o ok de uma pessoa</h3>
-        <p>A ficha guarda a pessoa, o endereço (CEP sugere a rua; número e complemento ficam com quem confere) e o que ainda falta fazer. A proposta nasce de um modelo, entra com o que a ficha já tem, e uma pessoa manda. Clínica, estética e serviço fecham assim. Desconto em linha, nota e contrato continuam fora.</p>
-        <div class="say"><b>Pode dizer hoje:</b> a equipe escolhe o modelo, ajusta e envia. Nada na ficha é obrigatório. <b>Ainda não diga:</b> que o desconto, a nota ou o contrato saem sozinhos.</div>
-      </div>
-    </div>
-    <div class="move">
-      <div class="num n3">3</div>
-      <div>
-        <h3>Disparo frio só pelo canal oficial</h3>
-        <p>A objeção do Squad é esta, e ela cola quando o cliente já levou bloqueio. A resposta verdadeira: campanha para quem nunca falou sai com modelo aprovado, no número da empresa e no número comprado num parceiro. No celular, só quem já tem conversa, com horário e teto do dia — a fila pausa, não marca falha. Grupo segue no celular. A API oficial cobra, recusa texto livre depois de 24 horas e pode baixar a qualidade. Não diga que o número nunca cai. Não diga que o Instagram manda Direct para uma lista.</p>
-        <div class="say"><b>Pode dizer hoje:</b> os três caminhos estão na tela de campanha — celular, número da empresa e número de parceiro — e o post do Instagram publica com aprovação. <b>Ainda não diga:</b> que o celular avisa desconhecido, ou que anúncio pago sai daqui.</div>
-      </div>
-    </div>
-  </div>
-
+  <div class="kicker" style="color:#1e9d57;">Como cobram</div>
+  <h2>O nosso fica<br>em branco. Consulte.</h2>
+  <p class="intro">Três jeitos de cobrar do outro lado: por usuário, por agente e por pacote do mês. O MOOPE CRM não entra nessa conta neste material.</p>
+  <table class="precos">
+    <thead>
+      <tr>
+        <th>Como cobra</th>
+        <th class="ours">MOOPE CRM</th>
+        <th>RD Station</th>
+        <th>Squad</th>
+        <th>Kommo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Licença do sistema</td>
+        <td class="consulte">Consulte</td>
+        <td>CRM por usuário. Atendimento com franquia de clientes.</td>
+        <td>Pacote mensal, com teto de acessos e de agentes.</td>
+        <td>Por usuário. Todo mundo no mesmo plano. Mínimo de 6 meses.</td>
+      </tr>
+      <tr>
+        <td>Por usuário</td>
+        <td class="consulte">Consulte</td>
+        <td>Vendas Basic a partir de R$ 65,70 por usuário/mês, no anual.</td>
+        <td>O acesso entra no pacote. Não é uma conta aberta por pessoa.</td>
+        <td>Base US$ 25, Advanced US$ 35, Pro US$ 45 por usuário/mês.</td>
+      </tr>
+      <tr>
+        <td>Por agente</td>
+        <td class="consulte">Consulte</td>
+        <td>Não é o centro do preço.</td>
+        <td>R$ 1.500, R$ 3.000 e R$ 7.500 por mês, para 1, 2 e 6 agentes.</td>
+        <td>Agente de IA entra no plano, com teto. Não é uma linha avulsa.</td>
+      </tr>
+      <tr>
+        <td>Pacote do mês</td>
+        <td class="consulte">Consulte</td>
+        <td>Atendimento Basic R$ 989/mês até 500 clientes. Pro R$ 2.699/mês até 3.000. Preço do plano anual.</td>
+        <td>Os três pacotes acima. Contrato de 12 meses: R$ 18 mil, R$ 36 mil e R$ 90 mil no ano.</td>
+        <td>Não vende o mês avulso. A conta mínima é 6 meses: US$ 150, US$ 210 ou US$ 270 por usuário.</td>
+      </tr>
+      <tr>
+        <td>Onde o histórico fica</td>
+        <td class="consulte">Na máquina dele</td>
+        <td>Nuvem da RD</td>
+        <td>Nuvem do Squad</td>
+        <td>Nuvem do Kommo</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="nota">RD: rdstation.com/planos/conversas e rdstation.com/planos/crm. Squad: squad.com, planos da capa, lidos em 11 de dezembro de 2026. Kommo: kommo.com/buy/tariff, em dólar, sem conversão para real. Enterprise do Kommo é sob consulta, no site deles. O preço do MOOPE CRM não está nesta página de propósito.</p>
   <div class="foot" style="color:#8a8175;">
-    <span>MOOPE CRM · briefing interno</span>
-    <span>Ordem de produto, não de slide</span>
+    <span>MOOPE CRM · benchmark interno</span>
+    <span>Página 5 é a fala</span>
   </div>
 </section>
 
 <section class="page sheet">
   <div class="sheet-head">
     <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 07</div>
+    <div class="who">Benchmark · 05</div>
   </div>
-  <div class="kicker" style="color:#506d48;">Onde a conversa vira venda</div>
-  <h2>O que a gente já ganha,<br>se for dito em voz alta.</h2>
-  <p class="intro">O cliente do Squad está comprando tranquilidade. O nosso argumento é o mesmo resultado, com o negócio no comando e sem aluguel do sistema.</p>
-
-  <div class="wins">
-    <div class="win">
-      <div class="ic"></div>
-      <h3>Sem aluguel de licença</h3>
-      <p>Dez pessoas no Business deles já estouram o plano de 3 acessos. Aqui a equipe entra sem taxa por cadeira.</p>
+  <div class="kicker" style="color:#0b1f3a;">A fala</div>
+  <h2>Três frases.<br>Sem ler o quadro inteiro.</h2>
+  <div class="rows">
+    <div class="row">
+      <div class="rowhead"><h3>1. O preço</h3><div class="tag ok">Consulte</div></div>
+      <p>“O plano que eles mostram cobra por pessoa, por agente ou por pacote, e ainda vem a conta da Meta. O MOOPE CRM não publica mensalidade de licença. O que se paga é a máquina e o uso. A equipe entra sem taxa por cadeira. O valor da implantação a gente combina: consulte.”</p>
     </div>
-    <div class="win">
-      <div class="ic"></div>
-      <h3>Os dados ficam com ele</h3>
-      <p>Servidor do próprio cliente, histórico, permissão por papel e pedido de exclusão previsto desde o desenho. Não é um extra de enterprise.</p>
+    <div class="row">
+      <div class="rowhead"><h3>2. O que só o nosso quadro marca</h3><div class="tag ok">Check</div></div>
+      <p>“No básico a gente empata com eles: funil, contato, WhatsApp, caixa, histórico, equipe e disparo. Instagram a gente empata com a RD e com o Kommo. Agente de IA, com o Squad e com o Kommo. Proposta revista por uma pessoa, com o Squad. A diferença é o resto: a máquina do cliente, a marca de quem opera, QR mais API oficial mais parceiro, grupo no celular, campanha com pausa, ficha com CEP, catálogo, Word com PDF, Meu Assessor, locadora MOOPE, Facejus e a guarda que não deixa a IA inventar preço.”</p>
     </div>
-    <div class="win">
-      <div class="ic"></div>
-      <h3>Grupo de WhatsApp</h3>
-      <p>Condomínio, turma, família, fornecedor. A API oficial, que eles usam como bandeira, não atende grupo do jeito que o comércio brasileiro usa.</p>
-    </div>
-    <div class="win">
-      <div class="ic"></div>
-      <h3>A pessoa no comando</h3>
-      <p>O agente atende, qualifica, marca e prepara. O que importa — desconto, promessa, saída do automático — passa por alguém. Isso é argumento de confiança, não de limitação.</p>
-    </div>
-    <div class="win">
-      <div class="ic"></div>
-      <h3>Teto de gasto da IA</h3>
-      <p>O mês não estoura em silêncio. Quando o teto chega, a conversa não some: ela volta para uma pessoa, com aviso.</p>
-    </div>
-    <div class="win">
-      <div class="ic"></div>
-      <h3>Marca de quem revende</h3>
-      <p>Quem implanta para vários clientes coloca a própria marca. O Squad é a marca deles. O MOOPE CRM pode vestir a marca de quem opera.</p>
+    <div class="row">
+      <div class="rowhead"><h3>3. Onde a gente não discute</h3><div class="tag mid">Deles</div></div>
+      <p>“E-mail, formulário, anúncio e landing são o forte da RD. Mentoria e implantação feitas por eles são o forte do Squad. Vários mensageiros numa nuvem pronta, sem servidor, são o forte do Kommo. A gente não finge que ganha essas três.”</p>
     </div>
   </div>
-
-  <div class="two">
-    <div class="panel coral">
-      <h3>Não construir para “alcançar”</h3>
-      <ul>
-        <li>Nota fiscal, fluxo de caixa, contrato, RH e blog.</li>
-        <li>Lista de leads garimpada na internet.</li>
-        <li>Aplicativo nas quatro lojas. O que o dono precisa no celular é aprovar o orçamento e assumir a conversa.</li>
-        <li>Mentoria como feature. A mentoria deles vira, para a gente, o modelo que chega funcionando.</li>
-      </ul>
-    </div>
-    <div class="panel ice">
-      <h3 style="color:#0b1f3a;">Um detalhe que o cliente vai citar</h3>
-      <ul style="color:#0b1f3a;">
-        <li>Comentário de post cai na caixa depois de uma autorização a mais. O ranking mostra curtida, comentário e quantas conversas o post abriu. Alcance de anúncio e a conta privada do concorrente não entram. O rascunho só publica com ok de uma pessoa e uma imagem pública.</li>
-        <li>Preço precisa estar em linha (serviço, unidade, valor), não só num PDF jogado na base. PDF a IA inventa número.</li>
-        <li>A proposta que está no ar preenche o que a ficha tem. Preço em linha ainda não mora nela. Sem tabela de preço no conhecimento, a IA continua sem número para citar.</li>
-      </ul>
-    </div>
+  <div class="soon">
+    <h3>O que ainda não sai daqui</h3>
+    <p>Boleto e PIX do catálogo não são emitidos por este CRM. Estoque contado também não: o catálogo diz disponível, sob encomenda ou fora de linha. A proposta não dispara sozinha. Quem envia é uma pessoa.</p>
   </div>
-
   <div class="foot" style="color:#8a8175;">
-    <span>MOOPE CRM · briefing interno</span>
-    <span>07</span>
-  </div>
-</section>
-
-<section class="page sheet">
-  <div class="sheet-head">
-    <div class="logo-chip"><img src="../public/marca/moope-crm.png" alt="MOOPE CRM" /></div>
-    <div class="who">Para Tatiana · 08</div>
-  </div>
-  <div class="kicker" style="color:#c4513a;">Roteiro de boca</div>
-  <h2>Três falas prontas.</h2>
-  <p class="intro">Curtas de propósito. Se a reunião pedir preço de concorrente, o placar está na página 5. Desconto em linha e nota fiscal continuam fora — não improvise.</p>
-
-  <div class="talks">
-    <div class="talk">
-      <div class="q">1</div>
-      <div>
-        <h3>Quando o assunto é preço</h3>
-        <p>“O plano que eles mais mostram custa R$ 36 mil no ano, para dois agentes e três acessos, e ainda vem a conta da Meta. O MOOPE CRM não cobra licença. O que você paga é o servidor e o uso da inteligência. A equipe inteira entra, sem taxa por pessoa.”</p>
-      </div>
-    </div>
-    <div class="talk">
-      <div class="q">2</div>
-      <div>
-        <h3>Quando o assunto é bloqueio de número</h3>
-        <p>“Eles dizem que só a API oficial existe. A gente também tem a oficial: o número da empresa na Meta, ou um número comprado num parceiro. Campanha para quem nunca falou sai com modelo aprovado nos dois. Grupo e conversa já aberta continuam no celular, com horário e teto do dia, e esse caminho não é a API. A Meta cobra e pode baixar a qualidade. Ninguém sério promete que número nenhum cai.”</p>
-      </div>
-    </div>
-    <div class="talk">
-      <div class="q">3</div>
-      <div>
-        <h3>Quando o assunto é “a IA vende sozinha”</h3>
-        <p>“O agente atende de madrugada, qualifica e marca horário. A proposta nasce de um modelo, na ficha do cliente, e uma pessoa manda. O histórico, a equipe e o funil ficam no servidor dele, não alugados.”</p>
-      </div>
-    </div>
-  </div>
-
-  <div class="closebox">
-    <h3>O pedido, se for priorizar uma coisa.</h3>
-    <p>Empacotar o vendedor do primeiro dia e o orçamento com aprovação. Sem isso, a Tatiana ganha a reunião de preço e perde a de “me mostra a proposta saindo no WhatsApp”. Com isso, o Squad volta a ser o funcionário caro — e o MOOPE CRM, o lugar onde a venda acontece.</p>
-  </div>
-
-  <p class="src">Fontes lidas em 11 de dezembro de 2026: squad.com (planos Starter, Business e Enterprise, todos com a marca “plano anual · 12 meses”) e squad.com/waz (disparo, atendimento, proposta, funil; coach e busca de leads em “em breve”). A imprensa que o próprio site linka fala em investimento e em loja na Paulista — útil para saber que há time comercial do outro lado, não para citar número de valuation numa reunião. Este material é interno. Não é proposta para o cliente final.</p>
-
-  <div class="foot" style="color:#8a8175;">
-    <span>MOOPE CRM · preparado localmente</span>
-    <span>Para Tatiana</span>
+    <span>MOOPE CRM · benchmark interno</span>
+    <span>Para a Tatiana</span>
   </div>
 </section>
 

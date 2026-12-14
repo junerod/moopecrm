@@ -172,7 +172,9 @@ export function resumoDoNo(node: FlowNode): NoDoDossie {
         resumo:
           node.config.mode === "ai_message"
             ? "o agente escreve e envia a mensagem"
-            : "envia uma mensagem de modelo pronto",
+            : node.config.mode === "catalogo"
+              ? "envia o item do catálogo, com o valor gravado"
+              : "envia uma mensagem de modelo pronto",
       };
     case "end":
       return { ...base, resumo: `encerra — ${DESFECHO[node.config.outcome] ?? node.config.outcome}` };

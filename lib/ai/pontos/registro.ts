@@ -435,6 +435,18 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "analise_da_operacao",
+    rotulo: "Explicar a operação",
+    oQueFaz:
+      "Responde ao gestor, na tela de Análise, sobre a fila, o funil e o que está parado — lendo a operação, sem falar com o cliente.",
+    papel: "melhorar",
+    exige: { tools: true },
+    emissor: "app/api/v1/analise/conversa/route.ts",
+    sintomaDeFalha:
+      "A tela de Análise mostra os números, mas a conversa não responde. O retrato continua visível.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "connection_test",
     rotulo: "Testar a conexão com o provedor",
     oQueFaz:

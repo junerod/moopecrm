@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -73,6 +74,7 @@ export function ApiTokensClient() {
   const [scopes, setScopes] = useState<string[]>([]);
   const [expiresOn, setExpiresOn] = useState("");
   const [created, setCreated] = useState<CreatedApiToken | null>(null);
+  const [agora] = useState(() => Date.now());
 
   const tokens = data?.data ?? [];
 
@@ -104,15 +106,33 @@ export function ApiTokensClient() {
 
   return (
     <>
+      <section
+        data-testid="mcp-atalho"
+        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-4"
+      >
+        <h2 className="text-[15px] font-medium">Conectar o Cursor</h2>
+        <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[var(--color-text-muted)]">
+          O endereço, a chave de leitura e o recado para o cliente ficam em Conectar. Aqui a tabela
+          mostra se a chave já foi usada: &quot;Nunca&quot; significa que ninguém conectou.
+        </p>
+        <div className="mt-3">
+          <Button asChild>
+            <Link href="/app/conectar">Abrir Conectar</Link>
+          </Button>
+        </div>
+      </section>
+
       <div className="flex sm:justify-end">
         <Button
           onClick={() => {
+            setName("");
             setScopes(["integrations:read", "integrations:write"]);
             setCreateOpen(true);
           }}
           className="w-full sm:w-auto"
+          variant="secondary"
         >
-          Criar token
+          Criar outro token
         </Button>
       </div>
 
@@ -155,7 +175,7 @@ export function ApiTokensClient() {
                   <TableCell>
                     {t.revoked_at ? (
                       <Badge variant="destructive">Revogado</Badge>
-                    ) : t.expires_at && new Date(t.expires_at).getTime() <= Date.now() ? (
+                    ) : t.expires_at && new Date(t.expires_at).getTime() <= agora ? (
                       <Badge variant="secondary">Vencido</Badge>
                     ) : (
                       <Badge variant="default">Ativo</Badge>

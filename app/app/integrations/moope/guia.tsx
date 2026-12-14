@@ -312,10 +312,10 @@ export function GuiaIntegracaoMoope() {
           <h2 className="text-base font-semibold">O que vem da gestão, e o que o cliente ouve</h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
             Toda frase abaixo nasce de um GET na API da locadora. O CRM não inventa o campo
-            que não veio. O bot manda o texto pronto. Na conversa livre o modo é misto: com
-            «{ROTULO_MODO_MISTO}» marcado na aba Conexão, o fato fechado sai sozinho e o que
-            não fechou a IA escreve. Desmarcado, a IA escreve todas as mensagens, já com o
-            que a gestão devolveu, sem consultar de novo.
+            que não veio. O bot manda o texto pronto. Na conversa livre, carro — se está na
+            frota, se está alugado, se fica livre num período — sai na frase da gestão mesmo
+            sem «{ROTULO_MODO_MISTO}». O resto segue o interruptor: marcado, o fato fechado
+            sai sozinho; desmarcado, a IA escreve em cima do que a gestão devolveu.
           </p>
         </div>
         <div className="grid gap-3">

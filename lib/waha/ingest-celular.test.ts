@@ -1,8 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 
 // ingest.ts importa @/lib/audit (→ supabase/server → validação de env);
 // o mock corta a cadeia sem tocar no que está sob teste.
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
+
+const invalidarJobs = vi.hoisted(() => vi.fn(async () => ({ pending: 0, running: 0 })));
+vi.mock("@/lib/ai/execucao/invalidar-jobs", () => ({
+  invalidarJobsConversacionaisSupabase: invalidarJobs,
+  MOTIVO_ABORT_CELULAR: "abort_requested:phone_reply",
+}));
 
 import { dispatchWahaEvent, ingerirMensagemHistorica, parseChatId, type WahaEnvelope, type WahaPayload } from "@/lib/waha/ingest";
 
@@ -130,6 +136,10 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
 
 const SESSION = { id: "sessao-1", organization_id: "org-1" };
 
+beforeEach(() => {
+  invalidarJobs.mockClear();
+});
+
 function envelope(payload: WahaPayload): WahaEnvelope {
   return { event: "message.any", session: "default", payload };
 }
@@ -157,6 +167,15 @@ describe("mensagem digitada no celular do dono (fromMe)", () => {
     expect(messages[0]!.direction).toBe("outbound");
     expect(messages[0]!.body).toBe("respondi por aqui mesmo");
     expect(messages[0]!.sent_via).toBe("external_device");
+    expect(invalidarJobs).toHaveBeenCalledWith(
+      {
+        organizationId: "org-1",
+        contactId: "contato-1",
+        conversationId: "conversa-1",
+        reason: "abort_requested:phone_reply",
+      },
+      expect.anything(),
+    );
 
     // O contato tem que ser o CHAT (o cliente), com a identidade @lid preservada.
     const contato = rpcs.find((c) => c.fn === "fn_upsert_wa_contact");
@@ -230,6 +249,7 @@ describe("controles — o que tem que continuar sendo descartado", () => {
     );
 
     expect(messages, "grupo não faz binding CRM").toHaveLength(0);
+    expect(invalidarJobs).not.toHaveBeenCalled();
   });
 
   it("id de 4 segmentos (grupo, formato documentado do WAHA) não cria contato", async () => {
@@ -297,6 +317,7 @@ describe("eco do próprio envio", () => {
 
     expect(messages, "a mesma frase apareceu duas vezes na conversa").toHaveLength(1);
     expect(messages[0]!.external_id).toBe("2A1B890FB8AA87730CBC");
+    expect(invalidarJobs, "o eco do nosso envio não pode calar o turno que acabou de falar").not.toHaveBeenCalled();
   });
 
   it("controle: mensagem DIFERENTE no mesmo chat continua entrando", async () => {

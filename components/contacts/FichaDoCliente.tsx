@@ -23,6 +23,8 @@ import {
   type StatusDaProposta,
 } from "@/lib/crm/ficha";
 import type { Contact } from "@/lib/types/contacts";
+import { DocumentosDoCliente } from "@/components/contacts/DocumentosDoCliente";
+import { LinhasDaProposta, type LinhaEscolhida } from "@/components/contacts/LinhasDaProposta";
 
 const PASSOS = ["Quem é", "Endereços", "Proposta"] as const;
 
@@ -68,7 +70,9 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
   const [corpo, setCorpo] = useState("");
   const [titulo, setTitulo] = useState("");
   const [propostaId, setPropostaId] = useState<string | null>(null);
+  const [modeloId, setModeloId] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusDaProposta>("rascunho");
+  const [linhas, setLinhas] = useState<LinhaEscolhida[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [buscandoCep, setBuscandoCep] = useState<PapelDeEndereco | null>(null);
 
@@ -193,26 +197,32 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
     }
   }
 
-  function aplicarModelo(nomeModelo: string, texto: string) {
+  function aplicarModelo(nomeModelo: string, texto: string, id?: string) {
     const lista = PAPEIS_DE_ENDERECO.map((papel) => enderecos[papel]);
     setTitulo(nomeModelo);
     setCorpo(montarProposta(texto, pessoa, lista));
+    setModeloId(id ?? null);
     setPropostaId(null);
     setStatus("rascunho");
   }
 
   async function salvarProposta(proximo: StatusDaProposta) {
+    const itens = linhas.map((linha) => ({
+      catalog_item_id: linha.catalog_item_id,
+      quantity: linha.quantity,
+    }));
+    const levaItens = proximo === "rascunho" || proximo === "pronta";
     try {
       if (propostaId) {
         const res = await apiClient.patch<{ data: { item: Proposta } }>(
           `/api/v1/contacts/${contact.id}/propostas/${propostaId}`,
-          { titulo, corpo, status: proximo },
+          { titulo, corpo, status: proximo, template_id: modeloId, ...(levaItens ? { itens } : {}) },
         );
         setStatus(res.data.item.status);
       } else {
         const res = await apiClient.post<{ data: { item: Proposta } }>(
           `/api/v1/contacts/${contact.id}/propostas`,
-          { titulo, corpo, pessoa },
+          { titulo, corpo, pessoa, template_id: modeloId, ...(levaItens ? { itens } : {}) },
         );
         setPropostaId(res.data.item.id);
         setCorpo(res.data.item.corpo);
@@ -250,6 +260,39 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
     }
   }
 
+  async function enviarWord(arquivo: File) {
+    const nome = titulo.trim() || arquivo.name.replace(/\.docx$/i, "");
+    const body = new FormData();
+    body.set("arquivo", arquivo);
+    body.set("nome", nome);
+    try {
+      const res = await fetch("/api/v1/ficha/modelos/arquivo", { method: "POST", body });
+      if (!res.ok) {
+        toast.error("O Word precisa ser .docx e o repositório precisa estar configurado.");
+        return;
+      }
+      const json = (await res.json()) as { data: { item: Modelo } };
+      setModelos((atual) => [json.data.item, ...atual]);
+      aplicarModelo(json.data.item.nome, json.data.item.corpo);
+      toast.success("Modelo Word disponível para o time.");
+    } catch (err) {
+      showApiError(err);
+    }
+  }
+
+  async function fecharPdf() {
+    if (!propostaId) {
+      toast.error("Guarde a proposta antes de gerar o PDF.");
+      return;
+    }
+    try {
+      await apiClient.post(`/api/v1/contacts/${contact.id}/propostas/${propostaId}/pdf`, { pessoa });
+      toast.success("PDF fechado. Ele fica nesta ficha. A mensagem não saiu.");
+    } catch (err) {
+      showApiError(err);
+    }
+  }
+
   const faltando = camposEmAberto(corpo);
   const pergunta = perguntaDoQueFalta(faltando);
 
@@ -266,33 +309,31 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
           Grave o que já souber. Qualificado ou não, a pessoa continua na lista. A proposta
           abre para a equipe ajustar e só sai quando alguém manda na conversa.
         </p>
-        <ol className="mt-4 flex flex-wrap gap-2">
-          {PASSOS.map((rotulo, i) => {
-            const cores = ["#0b1f3a", "#0f766e", "#1677ff"] as const;
-            const cor = cores[i] ?? "#0b1f3a";
-            return (
-            <li key={rotulo}>
+        <ol className="mt-4 flex flex-wrap items-center gap-2">
+          {PASSOS.map((rotulo, i) => (
+            <li key={rotulo} className="flex items-center gap-2">
               <button
                 type="button"
-                className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-xs font-semibold"
-                style={
+                className={
                   i === passo
-                    ? { background: cor, color: "#fff" }
-                    : { background: "#fff", color: cor, border: `1px solid ${cor}` }
+                    ? "inline-flex h-8 items-center gap-2 rounded-full bg-[var(--moope-navy)] px-3 text-xs font-semibold text-white"
+                    : "inline-flex h-8 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs text-[var(--color-text-muted)]"
                 }
                 onClick={() => setPasso(i)}
               >
                 <span
-                  className="grid h-5 w-5 place-items-center rounded-full text-[11px]"
-                  style={i === passo ? { background: "#fff", color: cor } : { background: cor, color: "#fff" }}
+                  className={
+                    i === passo
+                      ? "grid h-5 w-5 place-items-center rounded-full bg-white text-[11px] text-[var(--moope-navy)]"
+                      : "grid h-5 w-5 place-items-center rounded-full bg-[var(--color-border)] text-[11px]"
+                  }
                 >
                   {i + 1}
                 </span>
                 {rotulo}
               </button>
             </li>
-            );
-          })}
+          ))}
         </ol>
       </div>
 
@@ -324,19 +365,19 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
               aria-pressed={qualificado}
               className={
                 qualificado
-                  ? "h-11 rounded-full bg-[#0f766e] px-4 text-sm font-semibold text-white"
-                  : "h-11 rounded-full bg-[#b45309] px-4 text-sm font-semibold text-white"
+                  ? "rounded-full bg-[var(--color-teal)] px-4 py-2 text-sm font-medium text-white"
+                  : "rounded-full border border-[var(--color-border)] px-4 py-2 text-sm"
               }
               onClick={() => setQualificado((v) => !v)}
             >
               {qualificado ? "Qualificado" : "Ainda não qualificado"}
             </button>
           </div>
-          <div className="flex flex-col gap-2 border-t border-[var(--color-border)] pt-3 sm:flex-row sm:justify-end md:col-span-2">
-            <Button type="button" variant="ghost" className="h-11" onClick={() => setPasso(1)}>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border)] pt-3 md:col-span-2">
+            <Button type="button" variant="ghost" onClick={() => setPasso(1)}>
               Pular
             </Button>
-            <Button type="button" className="h-11" disabled={!podeEditar || atualizar.isPending} onClick={() => void salvarPessoa()}>
+            <Button type="button" disabled={!podeEditar || atualizar.isPending} onClick={() => void salvarPessoa()}>
               Salvar e ver endereços
             </Button>
           </div>
@@ -456,14 +497,14 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
               </div>
             );
           })}
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="ghost" className="h-11" onClick={() => setPasso(0)}>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border)] pt-3">
+            <Button type="button" variant="ghost" onClick={() => setPasso(0)}>
               Voltar
             </Button>
-            <Button type="button" variant="ghost" className="h-11" onClick={() => setPasso(2)}>
+            <Button type="button" variant="ghost" onClick={() => setPasso(2)}>
               Pular
             </Button>
-            <Button type="button" className="h-11" disabled={!podeEditar} onClick={() => void salvarEnderecos()}>
+            <Button type="button" disabled={!podeEditar} onClick={() => void salvarEnderecos()}>
               Salvar endereços
             </Button>
           </div>
@@ -496,7 +537,7 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
                 size="sm"
                 variant="outline"
                 disabled={!podeEditar}
-                onClick={() => aplicarModelo(modelo.nome, modelo.corpo)}
+                onClick={() => aplicarModelo(modelo.nome, modelo.corpo, modelo.id)}
               >
                 {modelo.nome}
               </Button>
@@ -537,6 +578,7 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
             placeholder="Escreva ou escolha um modelo. Pode ficar em branco."
             disabled={!podeEditar}
           />
+          <LinhasDaProposta linhas={linhas} onChange={setLinhas} podeEditar={podeEditar} />
           {faltando.length > 0 ? (
             <div className="rounded-xl bg-[var(--color-teal-bg)] p-3 text-sm">
               <p>Ainda no texto: {faltando.map((c) => `{{${c}}}`).join(", ")}</p>
@@ -580,18 +622,50 @@ export function FichaDoCliente({ contact, podeEditar }: Props) {
             <Button type="button" variant="ghost" disabled={!podeEditar || !titulo.trim()} onClick={() => void guardarModelo()}>
               Salvar como modelo do time
             </Button>
-            {contact.conversa ? (
-              <Button asChild type="button" variant="outline">
-                <Link href={`/app/inbox?id=${contact.conversa.id}`}>Abrir a conversa para enviar</Link>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!podeEditar || !propostaId}
+              onClick={() => void fecharPdf()}
+            >
+              Gerar PDF fechado
+            </Button>
+            {propostaId ? (
+              <Button asChild type="button" variant="ghost">
+                <a href={`/api/v1/contacts/${contact.id}/propostas/${propostaId}/pdf`}>Baixar PDF</a>
               </Button>
             ) : null}
           </div>
+          {contact.conversa ? (
+            <p className="text-sm">
+              <Link href={`/app/inbox?id=${contact.conversa.id}`} className="font-medium text-[var(--moope-primary)]">
+                Abrir a conversa para enviar
+              </Link>
+              <span className="text-[var(--color-text-muted)]"> — esta tela não manda a mensagem.</span>
+            </p>
+          ) : null}
+          <label className="grid gap-1 text-sm">
+            Ou envie um Word com as chaves, como {`{{nome}}`}
+            <input
+              type="file"
+              accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              disabled={!podeEditar}
+              className="text-sm"
+              onChange={(e) => {
+                const arquivo = e.target.files?.[0];
+                e.target.value = "";
+                if (arquivo) void enviarWord(arquivo);
+              }}
+            />
+          </label>
           <p className="text-xs text-[var(--color-text-muted)]">
-            Situação atual: {status}. Nome, e-mail e telefone ditos na conversa continuam na fila
-            de confirmação acima das abas. CPF e endereço só entram quando alguém grava nesta ficha.
+            Situação atual: {status}. O texto acima é o que você ajusta. O Word preenchido e o PDF
+            fechado ficam nesta ficha. Esta tela não envia a mensagem. CPF e endereço só entram
+            quando alguém grava aqui.
           </p>
         </div>
       ) : null}
+      <DocumentosDoCliente contactId={contact.id} podeEditar={podeEditar} />
     </section>
   );
 }

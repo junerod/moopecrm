@@ -611,6 +611,48 @@ export const TELAS_EXTRAS: readonly Capitulo[] = [
     ],
   ),
   cap(
+    "analise",
+    "Como usar a análise",
+    "O retrato da operação e uma conversa que só lê.",
+    ["análise", "analise", "diagnóstico", "diagnostico", "perguntar", "fila", "funil"],
+    [
+      {
+        tipo: "p",
+        texto: "Os cartões e as barras são contados pelo sistema. O chat usa o modelo que a empresa já conectou para explicar. Ele não manda mensagem e não move o funil.",
+      },
+      {
+        tipo: "passos",
+        itens: [
+          "Hoje, 7 dias ou 30 dias mudam leads novos, ganhos, perdidos, atrasos e quem está sem próximo passo.",
+          "A fila e o funil aberto são de agora. O período não os refiltra.",
+          "Embaixo da resposta aparece o que foi consultado. Sem modelo conectado, o retrato continua.",
+        ],
+      },
+      atalho("Abrir a análise", "/app/analise", "Análise"),
+    ],
+  ),
+  cap(
+    "conectar",
+    "Como conectar o Cursor",
+    "O endereço desta instalação, a chave de leitura e um recado para mandar.",
+    ["conectar", "mcp", "cursor", "chatgpt", "chave", "recado", "endereço"],
+    [
+      {
+        tipo: "p",
+        texto: "O endereço é deste site. A chave de leitura aparece uma vez e só lê. Quem pergunta aqui dentro usa Análise e não precisa da chave.",
+      },
+      {
+        tipo: "passos",
+        itens: [
+          "Copie o endereço. Cada instalação tem o seu.",
+          "Crie a chave de leitura e cole no Cursor, em Configurações, MCP.",
+          "O recado no fim da tela vai para o cliente sem a chave. No diretório do ChatGPT a pessoa entra com a conta dela.",
+        ],
+      },
+      atalho("Abrir Conectar", "/app/conectar", "Conectar"),
+    ],
+  ),
+  cap(
     "desempenho",
     "Como ler o desempenho",
     "Números desta empresa, no período que você escolher.",

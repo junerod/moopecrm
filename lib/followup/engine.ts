@@ -11,6 +11,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { textoDoItemParaEnvio } from "@/lib/catalogo/store";
 import { logger } from "@/lib/logger";
 import { gravarAvisoDePessoa, type PedidoDePessoa } from "@/lib/followup/aviso-de-pessoa";
 
@@ -100,6 +101,11 @@ export interface AdminClient {
     fonte: FonteDeConsulta,
     texto?: string | null,
   ): Promise<ResultadoDaConsulta>;
+  /**
+   * Ação «item do catálogo». Ausente, módulo desligado ou item inativo = null.
+   * O motor não inventa preço.
+   */
+  textoDoItemDeCatalogo?(orgId: string, itemId: string): Promise<string | null>;
   /** Nó Humano: pede pessoa (inbox + force_human). O segundo argumento é quem recebe. */
   requestBotHandoff?(enrollment: EnrollmentRow, pedido?: PedidoDePessoa): Promise<void>;
   /** Nó Assistente: a próxima mensagem desta conversa cai neste agente publicado. */
@@ -561,6 +567,25 @@ async function processEnrollment(deps: TickDeps, enrollment: EnrollmentRow, summ
     dentroDoHorario = estaDentroDoHorario(cfg, clock());
   }
 
+  let catalogoTexto: string | undefined;
+  if (
+    node.type === "action" &&
+    node.config.mode === "catalogo" &&
+    !actionEnqueued &&
+    db.textoDoItemDeCatalogo
+  ) {
+    try {
+      catalogoTexto =
+        (await db.textoDoItemDeCatalogo(enrollment.organization_id, node.config.item_id)) ?? undefined;
+    } catch (err) {
+      logger.warn("item do catálogo não entrou no envio", {
+        organization_id: enrollment.organization_id,
+        err: err instanceof Error ? err.name : "unknown",
+      });
+      catalogoTexto = undefined;
+    }
+  }
+
   let consulta: ResultadoDaConsulta | undefined;
   if (node.type === "consulta" && !actionSent && !actionEnqueued) {
     if (!db.consultarGestao) {
@@ -606,6 +631,7 @@ async function processEnrollment(deps: TickDeps, enrollment: EnrollmentRow, summ
     menuRetryCount,
     actionSent,
     consulta,
+    catalogoTexto,
   });
   await applyResult(deps, enrollment, node, result, summary, smartWaits);
 }
@@ -726,6 +752,9 @@ export function createSupabaseAdminClient(admin: SupabaseClient): AdminClient {
         .maybeSingle();
       if (vErr) throw new Error(vErr.message);
       return version?.trigger_config ?? null;
+    },
+    async textoDoItemDeCatalogo(orgId, itemId) {
+      return textoDoItemParaEnvio(admin, orgId, itemId);
     },
     async consultarGestao(orgId, contactId, fonte, texto) {
       const { data, error } = await admin

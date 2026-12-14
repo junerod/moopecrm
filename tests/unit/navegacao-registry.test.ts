@@ -114,6 +114,8 @@ describe("sidebarGroups", () => {
       "/app/inbox",
       "/app/kanban",
       "/app/contacts",
+      "/app/catalogo",
+      "/app/casa",
       "/app/agenda",
       "/app/campanhas",
       "/app/radar",

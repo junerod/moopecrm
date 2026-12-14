@@ -60,14 +60,16 @@ export async function auditMcpToolCall(input: AuditMcpToolCallInput): Promise<vo
     metadata.actor_api_token_id = ctx.actor.api_token_id;
   }
 
+  // Sessão humana (Análise): o ator é auth.users. Mandar o id da pessoa em
+  // actor_api_token_id estoura a FK do token, e mandar o id do token em
+  // actor_user_id estoura a de usuário — os dois buracos já medidos. Fora
+  // da sessão, o comportamento antigo permanece: token, nunca user.
+  const sessaoHumana = ctx.sessionUserId ?? null;
+
   await audit({
     action: "mcp.tool_called",
-    // Quem age via MCP é um TOKEN, nunca uma linha de auth.users: para um token
-    // comum, ctx.actor.id é o id do próprio token (lib/mcp/auth.ts), e mandá-lo
-    // como actorUserId estourava a FK api_audit_log_actor_user_id_fkey. O ator
-    // já fica registrado em actorApiTokenId e em metadata.actor_id.
-    actorUserId: null,
-    actorApiTokenId: ctx.apiTokenId,
+    actorUserId: sessaoHumana,
+    actorApiTokenId: sessaoHumana ? null : ctx.apiTokenId,
     organizationId: ctx.organizationId,
     resourceType: "mcp_tool",
     // `resource_id` é uuid no banco; o nome da tool ia aqui como texto e o

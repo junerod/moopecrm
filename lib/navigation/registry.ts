@@ -39,6 +39,7 @@ import {
   ShieldCheck,
   Signpost,
   Storefront,
+  Tag,
   UserCircle,
   Users,
   UsersThree,
@@ -230,6 +231,24 @@ export const NAV_DESTINATIONS: NavDestination[] = [
     description: "Pessoas da operação, com ficha, endereço e proposta.",
     aliases: ["clientes", "pessoas", "360", "ficha"],
     icon: Users,
+    group: "atendimento",
+    sidebar: true,
+  },
+  {
+    href: "/app/catalogo",
+    label: "Produtos e serviços",
+    description: "O que a empresa oferece, com foto, descrição e valor ou sob consulta.",
+    aliases: ["catálogo", "preço", "sob consulta"],
+    icon: Tag,
+    group: "atendimento",
+    sidebar: true,
+  },
+  {
+    href: "/app/casa",
+    label: "Clientes e oferta",
+    description: "Clientes, produtos e serviços, e o interruptor do catálogo.",
+    aliases: ["catálogo", "catalogo", "produtos", "serviços", "módulos"],
+    icon: Storefront,
     group: "atendimento",
     sidebar: true,
   },
@@ -533,6 +552,26 @@ export const NAV_DESTINATIONS: NavDestination[] = [
 
   // ---- Análise — olhar o sistema funcionando ----
   {
+    href: "/app/analise",
+    label: "Análise",
+    description: "O retrato da operação e um chat para perguntar o que os números significam.",
+    aliases: ["diagnóstico", "diagnostico", "perguntar", "chat", "operação", "operacao"],
+    icon: ChartLineUp,
+    group: "analise",
+    sidebar: true,
+    minRole: "manager",
+  },
+  {
+    href: "/app/conectar",
+    label: "Conectar",
+    description: "O endereço e a chave para o Cursor ler esta operação, e o recado para mandar ao cliente.",
+    aliases: ["mcp", "chatgpt", "cursor", "plugin", "chave", "comercial", "recado"],
+    icon: PlugsConnected,
+    group: "analise",
+    sidebar: true,
+    minRole: "admin",
+  },
+  {
     href: "/app/metrics",
     label: "Desempenho",
     description: "Fila, funil, próxima ação e campanhas — Hoje, 7 ou 30 dias.",
@@ -684,6 +723,16 @@ export const NAV_DESTINATIONS: NavDestination[] = [
     // SEM `sidebar`: fica só no hub. Trocar a marca é tarefa de uma vez, e
     // agrupar o menu já o fez crescer — duas telas a mais estouraram a dobra em
     // 900px, medido pelo e2e `navegacao.spec.ts`.
+  },
+  {
+    href: "/app/settings/modulos",
+    label: "Módulos",
+    description: "Liga o catálogo. A cobrança ainda não emite boleto.",
+    aliases: ["catálogo", "ligar módulo"],
+    icon: PuzzlePiece,
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "admin",
   },
   {
     href: "/app/settings/billing",

@@ -11,6 +11,12 @@ export type PapelDeEndereco = (typeof PAPEIS_DE_ENDERECO)[number];
 export const STATUS_DA_PROPOSTA = ["rascunho", "pronta", "enviada", "recusada"] as const;
 export type StatusDaProposta = (typeof STATUS_DA_PROPOSTA)[number];
 
+export const ESCOPOS_DO_MODELO = ["geral", "produto", "servico"] as const;
+export type EscopoDoModelo = (typeof ESCOPOS_DO_MODELO)[number];
+
+export const ORIGENS_DO_MODELO = ["texto", "docx"] as const;
+export type OrigemDoModelo = (typeof ORIGENS_DO_MODELO)[number];
+
 export const ROTULO_DO_ENDERECO: Record<PapelDeEndereco, string> = {
   residencial: "Residencial",
   empresa: "Empresa",
@@ -62,6 +68,15 @@ export const propostaSchema = z.object({
   titulo: texto(140),
   corpo: z.string().max(8000).optional(),
   status: z.enum(STATUS_DA_PROPOSTA).optional(),
+  itens: z
+    .array(
+      z.object({
+        catalog_item_id: z.string().uuid(),
+        quantity: z.number().positive().max(9999),
+      }),
+    )
+    .max(30)
+    .optional(),
 });
 
 export interface EnderecoDaFicha {

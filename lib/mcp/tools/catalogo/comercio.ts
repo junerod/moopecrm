@@ -18,6 +18,16 @@ export const TOOLS_COMERCIO = declararTools([
     pacotes: ["vender", "atender"],
   },
   {
+    name: "crm_consultar_catalogo",
+    category: "read",
+    rotulo: "Consultar produtos e serviços",
+    explicacao:
+      "Lê o catálogo que a empresa cadastrou, com valor ou sob consulta, para o assistente responder com a linha e não com um número inventado.",
+    oQueToca: "Catálogo da empresa",
+    risco: "seguro",
+    pacotes: ["vender", "atender"],
+  },
+  {
     name: "crm_search_products",
     category: "read",
     rotulo: "Procurar produto na loja",

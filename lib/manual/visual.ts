@@ -76,6 +76,8 @@ const VISUAL: Record<string, VisualDoCapitulo> = {
   etapas: { icone: Funnel, tom: "blue", grupo: "Atendimento" },
   "campanha-nova": { icone: Megaphone, tom: "violet", grupo: "Atendimento" },
   "campanha-resultado": { icone: ChartBar, tom: "teal", grupo: "Atendimento" },
+  analise: { icone: ChartLineUp, tom: "indigo", grupo: "Atendimento" },
+  conectar: { icone: PlugsConnected, tom: "teal", grupo: "Atendimento" },
   desempenho: { icone: ChartBar, tom: "blue", grupo: "Atendimento" },
   "hub-ia": { icone: Robot, tom: "violet", grupo: "Inteligência" },
   roteadores: { icone: FlowArrow, tom: "cyan", grupo: "Inteligência" },

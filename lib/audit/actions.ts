@@ -454,6 +454,13 @@ export const AUDIT_ACTIONS = [
   "ficha.modelo_salvo",
   "ficha.modelo_apagado",
   "ficha.proposta_salva",
+  "ficha.pdf_fechado",
+  "ficha.documento_salvo",
+  "ficha.documento_apagado",
+  "catalogo.item_salvo",
+  "catalogo.item_apagado",
+  "catalogo.foto_salva",
+  "modulos.catalogo_alterado",
   "ligacoes.abertura_configurada",
 ] as const;
 

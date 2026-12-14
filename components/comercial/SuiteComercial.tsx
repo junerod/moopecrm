@@ -15,6 +15,7 @@ import {
   MessageCircle,
   Radar,
   Scale,
+  FileText,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
@@ -145,7 +146,7 @@ const PERGUNTAS = [
   },
   {
     q: "O assistente inventa preço ou prazo?",
-    a: "Não. Ele responde com o que a empresa ensinou. Sem fonte, pergunta ou passa para uma pessoa. Quem decide o que a IA pode fazer sozinha é a empresa.",
+    a: "Não. Ele responde com o que a empresa ensinou. Se o catálogo estiver ligado, o preço vem da linha cadastrada — valor fixo ou sob consulta. Sem fonte, pergunta ou passa para uma pessoa.",
   },
   {
     q: "Preciso ligar a Moope ou o FaceJus?",
@@ -195,6 +196,18 @@ const FUNCOES_DO_CRM: Array<{ icone: LucideIcon; titulo: string; texto: string }
     titulo: "Agenda e próximo passo",
     texto:
       "O que está marcado, com quem, e o que ainda precisa ser feito. A ficha não esconde a conversa: ela junta o que o time já fazia em telas separadas.",
+  },
+  {
+    icone: Store,
+    titulo: "Catálogo da casa",
+    texto:
+      "Produto e serviço, com foto, descrição e valor — ou sob consulta. Também diz se está disponível, sob encomenda ou fora de linha. Não é estoque contado. Nasce desligado. Quando um administrador liga, a IA cita só a linha, a automação manda o item escolhido e a proposta copia o valor daquele momento. Boleto e PIX ainda não saem daqui.",
+  },
+  {
+    icone: FileText,
+    titulo: "Proposta e documentos",
+    texto:
+      "A equipe escreve o texto com chaves, ou envia um Word com as mesmas chaves. O sistema preenche o que a ficha já tem. A pessoa ajusta e gera um PDF fechado. Outros arquivos do cliente ficam no repositório da instalação, fora do disco do servidor. A mensagem não sai sozinha.",
   },
   {
     icone: ShieldCheck,

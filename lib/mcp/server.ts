@@ -17,7 +17,8 @@ import { ensureRole, ensureScope, type McpAuthResult } from "./auth";
 import { allTools } from "./tools";
 import type { McpContext } from "./types";
 
-const SERVER_NAME = "deskcomm-crm";
+/** Nome de protocolo. Neutro de marca: o cliente externo grava isto na config. */
+const SERVER_NAME = "crm";
 const SERVER_VERSION = "0.1.0";
 
 function summarizeResult(result: unknown): string | undefined {

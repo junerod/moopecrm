@@ -147,9 +147,10 @@ export const aiClassifyConfigSchema = z
 
 /**
  * Action node configuration schema.
- * Supports two modes:
+ * Supports three modes:
  * - ai_message: generate a message using AI with a prompt hint
  * - template: send a predefined template message
+ * - catalogo: send one house-catalog item, with the stored price, no LLM
  */
 export const actionConfigSchema = z.discriminatedUnion('mode', [
   z.strictObject({
@@ -160,6 +161,10 @@ export const actionConfigSchema = z.discriminatedUnion('mode', [
   z.strictObject({
     mode: z.literal('template'),
     template_id: z.string().uuid(),
+  }),
+  z.strictObject({
+    mode: z.literal('catalogo'),
+    item_id: z.string().uuid(),
   }),
 ]);
 
