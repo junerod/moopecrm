@@ -74,6 +74,8 @@ import {
   avisarLeadLendoOContato,
   type DesfechoDoAviso,
 } from './aviso-de-escalacao';
+import { enviarFraseQuandoATravaBarra } from './enviar-frase-quando-a-trava-barra';
+import { deveMandarFraseQuandoATravaBarra } from '../guardrails/frase-quando-a-trava-barra';
 import {
   applyRequestHumanHandoff,
   buildHandoffSummary,
@@ -1671,6 +1673,9 @@ async function executarTurnoDoAgente(
   // (`internal_vocabulary_leak`): 1º veto no turno ensina o modelo a reescrever; persistir
   // solta o envio com registro. Por turno (closure), nunca cross-turno.
   let internalVocabularyVetoCount = 0;
+  // Códigos de veto deste turno. A frase de espera só sai se um deles for de
+  // conteúdo e nenhum for duro (humano no comando, bloqueio, janela).
+  const vetosDoTurno: string[] = [];
   const outcomes: ChannelSendResult[] = [];
   // Citações acumuladas por buscas de conhecimento DESTE turno — anexadas à
   // próxima outbound enviada (shape de lib/ai/citations/types, que a UI já lê).
@@ -2120,8 +2125,11 @@ async function executarTurnoDoAgente(
             });
           }
           if (chain.status === 'vetoed') {
+            vetosDoTurno.push(chain.code);
             // Erro de ENSINO pt-br (mesmo shape de get_lead_context/breaker): o
             // modelo o vê no turno seguinte. NÃO é exceção — não derruba o run.
+            // Se ele desistir, a frase de espera sai no fim do turno — o rascunho
+            // barrado não. Quem assumiu no celular continua na lista dura.
             return { ok: false, error: { code: chain.code, message: chain.message } };
           }
           const outcome = chain.outcome;
@@ -2900,6 +2908,39 @@ async function executarTurnoDoAgente(
     // ponytail: retry re-roda o run inteiro (LLM incluso); seq N re-encontra a
     // linha do ledger — 'accepted' pula, 'failed' rotaciona a key (F2-06).
     throw new Error('envio marcado como failed pelo CRM — run re-tentado pela fila');
+  }
+
+  // O rascunho foi barrado e nada saiu. Só no inbound: follow-up não ganha
+  // uma frase de "já continuo" no meio de uma cadência. A gestão que já
+  // respondeu volta antes daqui e não passa por este ponto.
+  const enviouAlgo = outcomes.some(
+    (o) => o.kind === 'sent' || o.kind === 'already_sent' || o.kind === 'queued',
+  );
+  if (
+    job.kind === 'inbound_turn' &&
+    deveMandarFraseQuandoATravaBarra({ enviou: enviouAlgo, vetos: vetosDoTurno })
+  ) {
+    const frase = await enviarFraseQuandoATravaBarra(
+      pool,
+      {
+        tenantId,
+        leadId,
+        conversationId: input.conversationId,
+        channelSessionId: input.channelSessionId,
+        jobId: job.id,
+      },
+      {
+        channel,
+        optedOutThisTurn,
+        now: clock(),
+        log: runLog,
+        lgpd,
+        agentId: agentConfig?.agentId ?? null,
+        ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
+        ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
+      },
+    );
+    if (frase) outcomes.push(frase);
   }
 
   // F3-10: poda os tool results antigos da fita do run ANTES de reenviá-los no fechamento

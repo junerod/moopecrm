@@ -209,8 +209,9 @@ export interface GateContext {
    * NÚMERO de um banimento. Um default desarmado desligaria a proteção
    * anti-ban em todo chamador que não conhece este campo.
    *
-   * O único que o desarma é o AVISO DE ESCALAÇÃO
-   * (`lib/agent-engine/agent/aviso-de-escalacao.ts`), e a razão é aritmética,
+   * Quem o desarma são o AVISO DE ESCALAÇÃO
+   * (`lib/agent-engine/agent/aviso-de-escalacao.ts`) e a FRASE DE ESPERA
+   * (`lib/agent-engine/agent/enviar-frase-quando-a-trava-barra.ts`). A razão é aritmética,
    * não preferência. `decideSpinning` conta as candidatas idênticas ou
    * quase-idênticas (Jaccard ≥ 0,8) nas últimas `windowSize` (20) mensagens do
    * NÚMERO — janela que cruza leads — e veta a partir da terceira

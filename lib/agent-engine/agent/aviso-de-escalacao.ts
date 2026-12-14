@@ -114,7 +114,8 @@ export async function avisarLeadDaEscalacao(
       optedOutThisTurn: opts.optedOutThisTurn,
       // Ver `GateContext.spinningEnforced`: com o gate armado, a terceira pessoa
       // a ser escalada na mesma janela do número receberia silêncio — pelo
-      // guardrail. Este é o ÚNICO chamador que o desarma.
+      // guardrail. O outro chamador que o desarma é a frase de espera,
+      // quando a trava barra o rascunho. O teste lista os dois arquivos.
       enforceSpinning: false,
       // Mesmo débito declarado no caminho do agente e no da re-entrada: o
       // daily_message_limit do CRM ainda não é lido no runtime.
