@@ -22,6 +22,23 @@ export type Pareamento = "presente" | "ausente" | "desconhecido";
 
 export type AcaoDeReligamento = "ja" | "sonda" | "esperar" | "nao";
 
+/**
+ * O que pedir ao transporte.
+ *
+ * `subir` basta para STOPPED: o objeto nem está na memória.
+ * `parar-e-subir` é obrigatório no FAILED. O motor marca FAILED e
+ * continua com a sessão na memória; POST /start responde "already
+ * running" e não liga de novo. Parar tira o zumbi. Subir reaproveita
+ * a credencial. Logout não entra — é ele que apaga o pareamento.
+ */
+export type PedidoAoTransporte = "subir" | "parar-e-subir" | "nada";
+
+export function pedidoAoTransporte(acao: AcaoDeReligamento): PedidoAoTransporte {
+  if (acao === "ja") return "subir";
+  if (acao === "sonda") return "parar-e-subir";
+  return "nada";
+}
+
 export function pareamentoDoMe(
   me: { id?: string | null } | null | undefined,
 ): Pareamento {

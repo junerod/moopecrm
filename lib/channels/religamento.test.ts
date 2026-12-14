@@ -4,6 +4,7 @@ import {
   INTERVALO_SONDA_MS,
   decidirReligamento,
   pareamentoDoMe,
+  pedidoAoTransporte,
 } from "./religamento";
 
 const AGORA = 1_700_000_000_000;
@@ -73,6 +74,18 @@ describe("decidirReligamento", () => {
       ).toBe("nao");
     },
   );
+});
+
+describe("pedidoAoTransporte", () => {
+  it("FAILED pede parar e subir — start sozinho é no-op com a sessão zumbi", () => {
+    expect(pedidoAoTransporte("sonda")).toBe("parar-e-subir");
+  });
+
+  it("STOPPED só sobe, e o resto não mexe no transporte", () => {
+    expect(pedidoAoTransporte("ja")).toBe("subir");
+    expect(pedidoAoTransporte("esperar")).toBe("nada");
+    expect(pedidoAoTransporte("nao")).toBe("nada");
+  });
 });
 
 describe("pareamentoDoMe", () => {

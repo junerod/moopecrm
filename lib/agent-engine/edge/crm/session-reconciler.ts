@@ -23,7 +23,7 @@
  */
 import type pg from 'pg';
 
-import { decidirReligamento, pareamentoDoMe } from '@/lib/channels/religamento';
+import { decidirReligamento, pareamentoDoMe, pedidoAoTransporte } from '@/lib/channels/religamento';
 import { parseWahaMessageId } from '@/lib/waha/message-id';
 
 import type { Logger } from '../../obs/logger';
@@ -59,22 +59,37 @@ export function deveRetomarSessao(status: string): boolean {
   return status.toUpperCase() === 'STOPPED';
 }
 
-async function startWahaSession(cfg: WatchdogConfig, name: string): Promise<boolean> {
+async function postSessao(
+  cfg: WatchdogConfig,
+  name: string,
+  acao: 'start' | 'stop',
+): Promise<boolean> {
   try {
     const res = await fetch(
-      `${cfg.wahaBaseUrl}/api/sessions/${encodeURIComponent(name)}/start`,
+      `${cfg.wahaBaseUrl}/api/sessions/${encodeURIComponent(name)}/${acao}`,
       {
         method: 'POST',
         headers: { 'X-Api-Key': cfg.wahaApiKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(20_000),
       },
     );
-    // 422/409 = já está subindo ou WORKING — o efeito que queremos.
-    return res.ok || res.status === 422 || res.status === 409;
+    // 422/409 = já está no estado pedido. 404 no stop = já não está na memória.
+    return res.ok || res.status === 422 || res.status === 409 || (acao === 'stop' && res.status === 404);
   } catch {
     return false;
   }
+}
+
+async function startWahaSession(cfg: WatchdogConfig, name: string): Promise<boolean> {
+  return postSessao(cfg, name, 'start');
+}
+
+/** Tira a sessão zumbi (FAILED ainda na memória) e sobe de novo, sem logout. */
+async function pararESubir(cfg: WatchdogConfig, name: string): Promise<boolean> {
+  const parou = await postSessao(cfg, name, 'stop');
+  if (!parou) return false;
+  return postSessao(cfg, name, 'start');
 }
 
 async function fetchWahaSessions(cfg: WatchdogConfig): Promise<WahaSession[] | null> {
@@ -131,8 +146,12 @@ export async function reconcileSessions(
           agoraMs: Date.now(),
           ultimaSondaMs: ultimaSondaMs.get(s.name) ?? null,
         });
-    if (acao === 'ja' || acao === 'sonda') {
-      const started = await startWahaSession(cfg, s.name);
+    const pedido = pedidoAoTransporte(acao);
+    if (pedido !== 'nada') {
+      const started =
+        pedido === 'parar-e-subir'
+          ? await pararESubir(cfg, s.name)
+          : await startWahaSession(cfg, s.name);
       if (started) {
         nextStatus = 'STARTING';
         if (acao === 'sonda') {
