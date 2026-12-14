@@ -1132,4 +1132,40 @@ describe("pedidos do balcão: dia, natal, van e o que libera primeiro", () => {
     expect(fala).toMatch(/Mobi/);
     expect(fala).not.toMatch(/GOL|HB20/);
   });
+
+  it("a data que a resposta já combinou volta, e uma palavra que não é carro não toma o lugar", async () => {
+    const dia = new Date(2026, 11, 14);
+    const texto = textoParaFrota(
+      [
+        {
+          direction: "outbound",
+          body: "Para retirada sexta, 18/12, e devolução quarta, 23/12, serão 5 diárias. Você prefere um carro econômico, automático ou para 7 pessoas?",
+        },
+        { direction: "inbound", body: "Faz favor me passa o orçamento do econômico e do 7 lugares" },
+        { direction: "inbound", body: "Qual carro vcs tem disponível" },
+      ],
+      dia,
+    );
+    const lida = lerPerguntaDeFrota(texto, dia);
+    expect(lida?.q).toBeNull();
+    expect(lida?.lugares).toBe(7);
+    expect(lida?.inicio).toBe("2026-12-18");
+    expect(lida?.fim).toBe("2026-12-23");
+    const urls: string[] = [];
+    const resolucao = await resolverPerguntaDeFrota(adminCom(CONN) as never, "org-1", texto, dia, {
+      fetchFn: gestaoDaFrota(FROTA, urls),
+    });
+    expect(resolucao.fala).toMatch(/18\/12\/2026/);
+    expect(resolucao.fala).toMatch(/23\/12\/2026/);
+    expect(resolucao.fala).toMatch(/Spin/);
+    expect(resolucao.fala).not.toMatch(/vcs/i);
+    expect(resolucao.fala).not.toMatch(/Não temos/);
+  });
+
+  it("palavra solta depois de carro não vira modelo: a lista responde, sem Não temos", async () => {
+    const { fala } = await falaDe("Qual carro blz tem disponível");
+    expect(fala).not.toMatch(/blz/i);
+    expect(fala).not.toMatch(/Não temos/);
+    expect(fala).toMatch(/Mobi/);
+  });
 });

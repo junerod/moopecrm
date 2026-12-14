@@ -1,5 +1,5 @@
 ---
-impacto: corrigido
+impacto: nada_mudou
 secao: corrigido
 titulo: "vcs" deixa de ser lido como nome de carro
 ---

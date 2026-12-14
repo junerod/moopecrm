@@ -1089,8 +1089,17 @@ export async function resolverPerguntaDeFrota(
   hoje: Date,
   deps: { fetchFn?: typeof fetch; exigirInterruptor?: boolean } = {},
 ): Promise<ResolucaoDaFrota> {
-  const pergunta = lerPerguntaDeFrota(texto, hoje);
+  let pergunta = lerPerguntaDeFrota(texto, hoje);
   if (!pergunta) return { instrucao: "", fala: null, jaConsultadas: [] };
+  // "qual carro vcs tem": a frase já disse carro. O que sobrou e não está
+  // na frota não é modelo. A data e os lugares do diálogo seguem; a IA não
+  // é substituída por "não temos vcs".
+  if (pergunta.q && /\b(?:carro|carros|veiculo|veiculos)\b/.test(semAcento(texto))) {
+    const checada = await conferirNaFrota(admin, orgId, pergunta.q, deps);
+    if (checada.ok && checada.itens.length === 0) {
+      pergunta = { ...pergunta, q: null, citaCarro: false };
+    }
+  }
   const partes: ParteDaPergunta[] = [];
   const jaConsultadas: string[] = [];
   let jaFalouPeriodo = false;
@@ -1226,7 +1235,11 @@ export async function resolverPerguntaDeFrota(
       }
     }
   }
-  if (!semEsseCarro && !jaFalouPeriodo && pergunta.lugares != null) {
+  if (!semEsseCarro && !jaFalouPeriodo && pergunta.lugares != null && pergunta.inicio) {
+    const lista = await listarOferta(admin, orgId, deps, { visao: "todos" });
+    partes.push(lista.ok ? parteDoPeriodo(lista.itens, pergunta) : parteFrotaMuda("a lista"));
+    if (lista.ok) jaConsultadas.push("moope_listar_oferta");
+  } else if (!semEsseCarro && !jaFalouPeriodo && pergunta.lugares != null) {
     const oferta = await listarOferta(admin, orgId, deps, {
       q: pergunta.q ?? undefined,
       lugares: pergunta.lugares,
@@ -1255,40 +1268,70 @@ export async function resolverPerguntaDeFrota(
   return devolver(fechado.fala);
 }
 
+function pedeContinuacao(texto: string, hoje: Date): boolean {
+  const n = semAcento(texto);
+  return (
+    datasDaMensagem(texto, hoje).length > 0 ||
+    duracaoDiasDaMensagem(texto) != null ||
+    noitesDaMensagem(texto) != null ||
+    /disponiv|livre|alugad|quanto|valor|preco|volta|liber|segunda|terca|quarta|quinta|sexta|sabado|domingo|noite|em conta|carro|lugares|pessoas/.test(
+      n,
+    ) ||
+    /^(nao|errado|negativo|nada disso)( e hoje| era hoje| era isso)?$/.test(
+      n.replace(/[^\p{L}\p{N}\s]/gu, "").trim(),
+    )
+  );
+}
+
+function dataFalada(isoData: string): string {
+  const [ano, mes, dia] = isoData.split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
 /**
  * A mensagem seguinte pode ser só a data. O carro foi dito no turno anterior.
  * "oi" não puxa o carro de volta.
+ *
+ * A data que a própria resposta já combinou (retirada 18/12, devolução 23/12)
+ * entra de novo quando a pessoa continua sem repetir o dia. Sem isto a frase
+ * pronta esquece o período e tira a conversa da IA.
  */
 export function textoParaFrota(
   mensagens: readonly { direction: string; body: string }[],
   hoje: Date,
 ): string {
-  const entradas: string[] = [];
-  for (let i = mensagens.length - 1; i >= 0 && entradas.length < 3; i -= 1) {
+  const recentes: { direction: string; body: string }[] = [];
+  for (let i = mensagens.length - 1; i >= 0 && recentes.length < 8; i -= 1) {
     const mensagem = mensagens[i];
-    if (mensagem && mensagem.direction === "inbound" && mensagem.body.trim()) {
-      entradas.push(mensagem.body.trim());
-    }
+    if (!mensagem?.body.trim()) continue;
+    if (mensagem.direction !== "inbound" && mensagem.direction !== "outbound") continue;
+    recentes.push({ direction: mensagem.direction, body: mensagem.body.trim() });
   }
-  entradas.reverse();
+  recentes.reverse();
+  const entradas = recentes.filter((m) => m.direction === "inbound").slice(-3).map((m) => m.body);
   const ultima = entradas[entradas.length - 1] ?? "";
   if (!ultima) return "";
   const sozinha = lerPerguntaDeFrota(ultima, hoje);
-  if (sozinha?.q || entradas.length < 2) return ultima;
-  const n = semAcento(ultima);
-  const pedeContinuacao =
-    datasDaMensagem(ultima, hoje).length > 0 ||
-    duracaoDiasDaMensagem(ultima) != null ||
-    noitesDaMensagem(ultima) != null ||
-    /disponiv|livre|alugad|quanto|valor|preco|volta|liber|segunda|terca|quarta|quinta|sexta|sabado|domingo|noite|em conta/.test(n) ||
-    /^(nao|errado|negativo|nada disso)( e hoje| era hoje| era isso)?$/.test(
-      n.replace(/[^\p{L}\p{N}\s]/gu, "").trim(),
-    );
-  if (!pedeContinuacao) return ultima;
-  const junto = entradas.join("\n");
-  const combinada = lerPerguntaDeFrota(junto, hoje);
-  if (combinada?.q || combinada?.maisEmConta || combinada?.inicio) return junto;
-  return ultima;
+  const segue = pedeContinuacao(ultima, hoje);
+  let base = ultima;
+  if (!sozinha?.q && entradas.length >= 2 && segue) {
+    const junto = entradas.join("\n");
+    const combinada = lerPerguntaDeFrota(junto, hoje);
+    if (combinada?.q || combinada?.maisEmConta || combinada?.inicio || combinada?.lugares != null) {
+      base = junto;
+    }
+  }
+  if (sozinha?.q || !segue || datasDaMensagem(base, hoje).length > 0) return base;
+  const saida = [...recentes]
+    .reverse()
+    .find((m) => m.direction === "outbound" && datasDaMensagem(m.body, hoje).length > 0);
+  if (!saida) return base;
+  const datas = [...datasDaMensagem(saida.body, hoje)].sort();
+  const linha =
+    datas.length >= 2
+      ? `de ${dataFalada(datas[0]!)} a ${dataFalada(datas[datas.length - 1]!)}`
+      : dataFalada(datas[0]!);
+  return `${base}\n${linha}`;
 }
 
 export async function blocoDaPerguntaDeFrota(
