@@ -1103,4 +1103,33 @@ describe("pedidos do balcão: dia, natal, van e o que libera primeiro", () => {
       "No dia 15/12/2026, de manhã, nenhum livre na lista. O primeiro a liberar é Mobi, em 16/12/2026; Spin libera em 18/12/2026; Onix libera em 20/12/2026.",
     );
   });
+
+  it("vcs é vocês: não vira modelo, e a lista não começa com Não temos vcs", async () => {
+    const lida = lerPerguntaDeFrota("Qual carro vcs tem disponível", SABADO);
+    expect(lida?.q).toBeNull();
+    const { fala } = await falaDe("Qual carro vcs tem disponível");
+    expect(fala).not.toMatch(/vcs/i);
+    expect(fala).not.toMatch(/Não temos/);
+    expect(fala).toMatch(/Mobi/);
+  });
+
+  it("o 7 lugares pedido antes continua quando a frase seguinte diz vcs", async () => {
+    const texto = textoParaFrota(
+      [
+        { direction: "inbound", body: "Faz favor me passa o orçamento do econômico e do 7 lugares" },
+        { direction: "inbound", body: "Qual carro vcs tem disponível" },
+      ],
+      SABADO,
+    );
+    const lida = lerPerguntaDeFrota(texto, SABADO);
+    expect(lida?.q).toBeNull();
+    expect(lida?.lugares).toBe(7);
+    expect(lida?.maisEmConta).toBe(true);
+    const { fala } = await falaDe(texto);
+    expect(fala).not.toMatch(/vcs/i);
+    expect(fala).not.toMatch(/Não temos/);
+    expect(fala).toMatch(/Spin \(7 lugares\), alugado/);
+    expect(fala).toMatch(/Mobi/);
+    expect(fala).not.toMatch(/GOL|HB20/);
+  });
 });

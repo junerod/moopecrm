@@ -52,6 +52,9 @@ const PARADA = new Set([
   "segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo", "feira",
   "tarde", "manha", "pegaria", "pegar", "pego", "devolveria", "devolver", "devolvo", "devolve",
   "retirada", "devolucao", "horario", "busco", "buscar", "levar",
+  // "vcs" é vocês. Sem isto, "qual carro vcs tem" vira um modelo chamado vcs.
+  "vcs", "faz", "passa", "passar", "orcamento", "orcamentos",
+  "manda", "mandar", "mande", "envia", "enviar", "envie", "pfv",
 ]);
 
 export interface PerguntaDeFrota {
@@ -300,8 +303,13 @@ export function lerPerguntaDeFrota(texto: string, hoje: Date): PerguntaDeFrota |
   const maisEmConta = /\b(?:mais em conta|em conta|mais barat\w*|economic\w*|cotacao|cotar)\b/.test(n);
   const citaCarro = Boolean(q) && (duracaoDias != null || pedeCarroNaMensagem(texto) || maisEmConta);
   const pedeCarro = pedeCarroNaMensagem(texto);
+  const pedeOQueTem = !q && pedeCarro && querDisponibilidade;
   const pedeLista =
-    maisEmConta || noites != null || (!q && diasDaSemana(n, hoje).length > 0) || (!q && datas.length > 0 && pedeCarro);
+    maisEmConta ||
+    noites != null ||
+    pedeOQueTem ||
+    (!q && diasDaSemana(n, hoje).length > 0) ||
+    (!q && datas.length > 0 && pedeCarro);
   const querAr = /\bar-condicionado\b|\bar condicionado\b/.test(n);
   const querManha = /\b(?:de manha|pela manha|periodo da manha)\b/.test(n);
   if (!q && lugares == null && !querVolta && !pedeLista) return null;
@@ -762,6 +770,15 @@ function partePreco(q: string, pedido: string, resultado: ResultadoOferta): Part
   return { instrucao, fala: `Sobre ${q}: ${linhas.join("; ")}.` };
 }
 
+function linhaDeLugar(item: OfertaItem): string {
+  const base = `${item.modelo} (${item.lugares} lugares)`;
+  if (item.status !== "ALUGADO" && item.status !== "RESERVADO") return base;
+  const verbo = item.status === "RESERVADO" ? "reservado" : "alugado";
+  const quando =
+    item.volta_em && item.volta_em < "9999-01-01" ? `, libera em ${diaBr(item.volta_em)}` : "";
+  return `${base}, ${verbo}${quando}`;
+}
+
 function parteLugares(lugares: number, resultado: ResultadoOferta): ParteDaPergunta {
   const instrucao = fraseDosLugares(lugares, resultado);
   if (!resultado.ok || resultado.itens.length === 0) return { instrucao, fala: null };
@@ -772,7 +789,7 @@ function parteLugares(lugares: number, resultado: ResultadoOferta): ParteDaPergu
     const veio = comNumero.map((item) => `${item.modelo} (${item.lugares} lugares)`).join("; ");
     return { instrucao, fala: `Nenhum carro da lista cabe ${lugares} pessoas. Os que vieram: ${veio}.` };
   }
-  const linhas = cabem.slice(0, 4).map((item) => `${item.modelo} (${item.lugares} lugares)`);
+  const linhas = cabem.slice(0, 4).map((item) => linhaDeLugar(item));
   return { instrucao, fala: `Para ${lugares} pessoas: ${linhas.join("; ")}.` };
 }
 
@@ -1086,6 +1103,10 @@ export async function resolverPerguntaDeFrota(
     partes.push(await parteCotacao(admin, orgId, pergunta, deps));
     jaConsultadas.push("moope_listar_oferta");
     if (pergunta.inicio && pergunta.fim) jaConsultadas.push("moope_consultar_disponibilidade");
+  } else if (!pergunta.q && pergunta.querDisponibilidade && pedeCarroNaMensagem(texto)) {
+    const lista = await listarOferta(admin, orgId, deps, { visao: "todos" });
+    partes.push(lista.ok ? parteSemDatasComFrota(lista.itens) : parteFrotaMuda("a lista"));
+    if (lista.ok) jaConsultadas.push("moope_listar_oferta");
   }
   const perguntaOCarro = Boolean(
     pergunta.q && (pergunta.querDisponibilidade || pergunta.citaCarro || pergunta.querPreco || pergunta.querVolta),
