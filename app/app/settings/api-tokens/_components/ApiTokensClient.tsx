@@ -110,14 +110,14 @@ export function ApiTokensClient() {
         data-testid="mcp-atalho"
         className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-4"
       >
-        <h2 className="text-[15px] font-medium">Conectar o Cursor</h2>
+        <h2 className="text-[15px] font-medium">ChatGPT e Claude</h2>
         <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[var(--color-text-muted)]">
-          O endereço, a chave de leitura e o recado para o cliente ficam em Conectar. Aqui a tabela
-          mostra se a chave já foi usada: &quot;Nunca&quot; significa que ninguém conectou.
+          O endereço, a chave de leitura e o passo a passo ficam em MCP, dentro de Configurações. Aqui a tabela
+          mostra se a chave já foi usada: &quot;Nunca&quot; significa que ninguém ligou.
         </p>
         <div className="mt-3">
           <Button asChild>
-            <Link href="/app/conectar">Abrir Conectar</Link>
+            <Link href="/app/settings/mcp">Abrir MCP</Link>
           </Button>
         </div>
       </section>

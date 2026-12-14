@@ -198,6 +198,17 @@ describe("hubSections", () => {
     expect(hrefs).toContain("/app/settings/profile");
   });
 
+  it("MCP fica em Configurações e sai do menu lateral", () => {
+    const lateral = sidebarGroups(true, null).flatMap((g) => g.items.map((i) => i.href));
+    expect(lateral).not.toContain("/app/settings/mcp");
+    expect(lateral).not.toContain("/app/conectar");
+    const hub = hubSections("organizacao", true, null).flatMap((s) => s.items.map((i) => i.href));
+    expect(hub).toContain("/app/settings/mcp");
+    expect(dest("/app/settings/mcp").label).toBe("MCP");
+    expect(dest("/app/settings/mcp").group).toBe("organizacao");
+    expect(dest("/app/settings/mcp").sidebar).toBeUndefined();
+  });
+
   it("some com a seção que ficou vazia pela permissão", () => {
     const secoes = hubSections("organizacao", VIEWER.platform, VIEWER.role).map((s) => s.section);
     expect(secoes).not.toContain("Dados e acesso");

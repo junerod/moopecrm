@@ -74,6 +74,7 @@ const POR_CAMINHO: ReadonlyArray<readonly [string, string]> = [
   ["/app/lgpd", "lgpd"],
   ["/app/audit", "auditoria"],
   ["/app/analise", "analise"],
+  ["/app/settings/mcp", "conectar"],
   ["/app/conectar", "conectar"],
   ["/app/metrics", "desempenho"],
   ["/app/team/invite", "convite"],

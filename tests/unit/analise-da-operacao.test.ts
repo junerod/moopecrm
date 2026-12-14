@@ -5,7 +5,10 @@ import { instrucaoDaAnalise, rotulosDasConsultas, textoDoRetrato } from "@/lib/a
 import {
   blocoDoCursor,
   ESCOPOS_DE_LEITURA,
+  linhaDoCabecalho,
   MARCADOR_DA_CHAVE,
+  passosDoChatGpt,
+  passosDoClaude,
   textoDoRecado,
   urlDoMcp,
 } from "@/lib/mcp/conexao";
@@ -28,10 +31,24 @@ describe("porta MCP para quem está fora", () => {
     const url = "https://crm.exemplo.com/api/mcp";
     const recado = textoDoRecado(url);
     expect(recado).toContain(url);
-    expect(recado).toContain("Conectar");
+    expect(recado).toContain("Configurações");
+    expect(recado).toContain("MCP");
+    expect(recado).not.toMatch(/menu Análise/);
     expect(recado).not.toContain(MARCADOR_DA_CHAVE);
     expect(recado).not.toMatch(/Bearer /);
     expect(recado.toLowerCase()).not.toContain("deskcomm");
+  });
+
+  it("explica ChatGPT e Claude pela chave, sem prometer OAuth", () => {
+    const gpt = passosDoChatGpt().flatMap((p) => p.partes).join(" ");
+    const claude = passosDoClaude().flatMap((p) => p.partes).join(" ");
+    expect(gpt).toMatch(/ChatGPT|chatgpt\.com|conector/i);
+    expect(gpt).toMatch(/Authorization/);
+    expect(gpt).toMatch(/não por OAuth/);
+    expect(claude).toMatch(/Claude/);
+    expect(claude).toMatch(/Authorization|bloco/);
+    expect(`${gpt} ${claude}`.toLowerCase()).not.toContain("deskcomm");
+    expect(linhaDoCabecalho("dsk_teste")).toBe("Authorization: Bearer dsk_teste");
   });
 
   it("o bloco do Cursor pede o endereço e a chave no cabeçalho", () => {

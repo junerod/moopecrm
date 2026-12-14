@@ -633,23 +633,23 @@ export const TELAS_EXTRAS: readonly Capitulo[] = [
   ),
   cap(
     "conectar",
-    "Como conectar o Cursor",
-    "O endereço desta instalação, a chave de leitura e um recado para mandar.",
+    "Como ligar o ChatGPT e o Claude",
+    "A porta MCP, em Configurações. O endereço, a chave de leitura e o passo a passo.",
     ["conectar", "mcp", "cursor", "chatgpt", "chave", "recado", "endereço"],
     [
       {
         tipo: "p",
-        texto: "O endereço é deste site. A chave de leitura aparece uma vez e só lê. Quem pergunta aqui dentro usa Análise e não precisa da chave.",
+        texto: "A porta fica em Configurações e se chama MCP. Não conecta o WhatsApp. A chave de leitura aparece uma vez e só lê. Quem pergunta aqui dentro usa Análise.",
       },
       {
         tipo: "passos",
         itens: [
-          "Copie o endereço. Cada instalação tem o seu.",
-          "Crie a chave de leitura e cole no Cursor, em Configurações, MCP.",
-          "O recado no fim da tela vai para o cliente sem a chave. No diretório do ChatGPT a pessoa entra com a conta dela.",
+          "Copie o endereço. Cada instalação tem o seu e termina em /api/mcp.",
+          "Crie a chave. No Claude e no Cursor, cole o bloco. No ChatGPT, cole o endereço e o cabeçalho Authorization.",
+          "O recado no fim da tela vai para o cliente sem a chave.",
         ],
       },
-      atalho("Abrir Conectar", "/app/conectar", "Conectar"),
+      atalho("Abrir MCP", "/app/settings/mcp", "MCP"),
     ],
   ),
   cap(
