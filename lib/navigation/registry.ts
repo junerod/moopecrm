@@ -95,6 +95,11 @@ export interface NavDestination {
   minRole?: Role;
   /** Ausente = só no hub. `true` = uso diário, sobe para o sidebar. */
   sidebar?: boolean;
+  /**
+   * Porta de um módulo que nasce desligado. Sem isto no objeto de módulos,
+   * o destino sai do menu e da busca. A URL continua existindo.
+   */
+  modulo?: "catalogo" | "diagnostico";
   healthDot?: boolean;
   /**
    * Palavras que a pessoa digita no ⌘K e que NÃO cabem no rótulo.
@@ -242,6 +247,7 @@ export const NAV_DESTINATIONS: NavDestination[] = [
     icon: Tag,
     group: "atendimento",
     sidebar: true,
+    modulo: "catalogo",
   },
   {
     href: "/app/casa",
@@ -251,6 +257,7 @@ export const NAV_DESTINATIONS: NavDestination[] = [
     icon: Storefront,
     group: "atendimento",
     sidebar: true,
+    modulo: "catalogo",
   },
   {
     // Entra em "atendimento", e não em "organizacao", porque a Agenda é onde o
@@ -553,13 +560,14 @@ export const NAV_DESTINATIONS: NavDestination[] = [
   // ---- Análise — olhar o sistema funcionando ----
   {
     href: "/app/analise",
-    label: "Análise",
+    label: "Diagnóstico",
     description: "O retrato da operação e um chat para perguntar o que os números significam.",
-    aliases: ["diagnóstico", "diagnostico", "perguntar", "chat", "operação", "operacao"],
+    aliases: ["análise", "analise", "perguntar", "chat", "operação", "operacao"],
     icon: ChartLineUp,
     group: "analise",
     sidebar: true,
     minRole: "manager",
+    modulo: "diagnostico",
   },
   {
     href: "/app/conectar",
@@ -787,15 +795,29 @@ export function canSee(d: NavDestination, isPlatformAdmin: boolean, role: Role |
   return ROLE_RANK[role] >= ROLE_RANK[d.minRole ?? "viewer"];
 }
 
+export type ModulosNoMenu = { catalogo: boolean; diagnostico: boolean };
+
+const MODULOS_DESLIGADOS: ModulosNoMenu = { catalogo: false, diagnostico: false };
+
+function moduloAberto(d: NavDestination, modulos: ModulosNoMenu): boolean {
+  if (!d.modulo) return true;
+  return modulos[d.modulo] === true;
+}
+
 /** Projeção do sidebar: só o uso diário, agrupado, sem grupo vazio. */
 export function sidebarGroups(
   isPlatformAdmin: boolean,
   role: Role | null,
+  modulos: ModulosNoMenu = MODULOS_DESLIGADOS,
 ): Array<{ group: NavGroup; items: NavDestination[] }> {
   return NAV_GROUPS.map((group) => ({
     group,
     items: NAV_DESTINATIONS.filter(
-      (d) => d.group === group.id && d.sidebar && canSee(d, isPlatformAdmin, role),
+      (d) =>
+        d.group === group.id &&
+        d.sidebar &&
+        canSee(d, isPlatformAdmin, role) &&
+        moduloAberto(d, modulos),
     ),
   })).filter((g) => {
     if (g.items.length > 0) return true;
@@ -830,6 +852,12 @@ export function hubSections(
 }
 
 /** Projeção do ⌘K: todo destino visível, do sidebar ou não. */
-export function searchable(isPlatformAdmin: boolean, role: Role | null): NavDestination[] {
-  return NAV_DESTINATIONS.filter((d) => canSee(d, isPlatformAdmin, role));
+export function searchable(
+  isPlatformAdmin: boolean,
+  role: Role | null,
+  modulos: ModulosNoMenu = MODULOS_DESLIGADOS,
+): NavDestination[] {
+  return NAV_DESTINATIONS.filter(
+    (d) => canSee(d, isPlatformAdmin, role) && moduloAberto(d, modulos),
+  );
 }

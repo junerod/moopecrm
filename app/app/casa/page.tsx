@@ -3,6 +3,9 @@ import Link from "next/link";
 import { AppCard } from "@/components/ds/AppCard";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { lerModulos } from "@/lib/catalogo/store";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Storefront, Tag, Users, PuzzlePiece } from "@/lib/ui/icons";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +34,33 @@ const PORTAS = [
   },
 ];
 
-export default function CasaPage() {
+export default async function CasaPage() {
+  const user = await requireAuth();
+  const activeOrg = await resolveActiveOrg(user);
+  const catalogo = activeOrg
+    ? (await lerModulos(createAdminClient(), activeOrg.orgId)).catalogo
+    : false;
+  if (!catalogo) {
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+        <PageHeader
+          icon={<AppIcon icon={Storefront} tone="teal" size="lg" />}
+          titulo="Clientes e oferta"
+          descricao="O catálogo está desligado. O menu some até um administrador ligar."
+        />
+        <AppCard testid="casa-desligada">
+          <p className="text-sm text-[var(--color-text-muted)]">
+            Quem administra liga em{" "}
+            <Link href="/app/settings/modulos" className="underline">
+              Módulos
+            </Link>
+            . Contatos continua no menu.
+          </p>
+        </AppCard>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
       <PageHeader

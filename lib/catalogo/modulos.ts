@@ -6,11 +6,20 @@
 
 export const TOOL_CONSULTAR_CATALOGO = "crm_consultar_catalogo";
 
-export function catalogoLigado(settings: unknown): boolean {
+function interruptor(settings: unknown, chave: "catalogo" | "diagnostico"): boolean {
   if (!settings || typeof settings !== "object") return false;
   const modulos = (settings as { modulos?: unknown }).modulos;
   if (!modulos || typeof modulos !== "object") return false;
-  return (modulos as { catalogo?: unknown }).catalogo === true;
+  return (modulos as { catalogo?: unknown; diagnostico?: unknown })[chave] === true;
+}
+
+export function catalogoLigado(settings: unknown): boolean {
+  return interruptor(settings, "catalogo");
+}
+
+/** O diagnóstico nasce desligado. Ausente não é ligado. */
+export function diagnosticoLigado(settings: unknown): boolean {
+  return interruptor(settings, "diagnostico");
 }
 
 /**

@@ -14,6 +14,7 @@ import { ConnectionHealthDot } from "@/components/connections/ConnectionHealthDo
 import { VersionFooter } from "@/components/shell/VersionFooter";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import { PORTA_DA_PLATAFORMA } from "@/lib/navigation/porta-da-plataforma";
+import { useModulos } from "@/hooks/modulos/useModulos";
 import {
   canSee,
   GRUPO_NO_RODAPE,
@@ -64,7 +65,11 @@ export function SidebarContent({
   const ajudaAberta = search.get(PARAM_AJUDA) !== null || pathname.startsWith("/app/manual");
   const [isPending, startTransition] = useTransition();
   const { user, activeOrg } = useAuth();
-  const todos = sidebarGroups(user.is_platform_admin, activeOrg?.role ?? null);
+  const modulos = useModulos();
+  const todos = sidebarGroups(user.is_platform_admin, activeOrg?.role ?? null, {
+    catalogo: modulos.data?.data.catalogo === true,
+    diagnostico: modulos.data?.data.diagnostico === true,
+  });
   // Configurações sai da área que rola e vai para o rodapé fixo: medido em
   // 1280x768, ele caía fora da dobra mesmo em telas de 1080px.
   const grupos = todos.filter((g) => g.group.id !== GRUPO_NO_RODAPE);

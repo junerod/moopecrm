@@ -461,6 +461,7 @@ export const AUDIT_ACTIONS = [
   "catalogo.item_apagado",
   "catalogo.foto_salva",
   "modulos.catalogo_alterado",
+  "modulos.diagnostico_alterado",
   "ligacoes.abertura_configurada",
 ] as const;
 

@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { catalogoLigado } from "./modulos";
+import { catalogoLigado, diagnosticoLigado } from "./modulos";
 import {
   textoDoItem,
   type Disponibilidade,
@@ -48,17 +48,32 @@ function linha(row: Record<string, unknown>): ItemDeCatalogo {
 const COLUNAS =
   "id, kind, name, description, unit, price_mode, price_cents, currency, image_path, active, availability";
 
-export async function lerModulo(db: Db, organizationId: string): Promise<boolean> {
+export async function lerModulos(
+  db: Db,
+  organizationId: string,
+): Promise<{ catalogo: boolean; diagnostico: boolean }> {
   const { data, error } = await db
     .from("organizations")
     .select("settings")
     .eq("id", organizationId)
     .maybeSingle();
-  if (error) return false;
-  return catalogoLigado(data?.settings);
+  if (error) return { catalogo: false, diagnostico: false };
+  return {
+    catalogo: catalogoLigado(data?.settings),
+    diagnostico: diagnosticoLigado(data?.settings),
+  };
 }
 
-export async function gravarModulo(db: Db, organizationId: string, ligado: boolean): Promise<boolean> {
+export async function lerModulo(db: Db, organizationId: string): Promise<boolean> {
+  return (await lerModulos(db, organizationId)).catalogo;
+}
+
+export async function gravarInterruptor(
+  db: Db,
+  organizationId: string,
+  chave: "catalogo" | "diagnostico",
+  ligado: boolean,
+): Promise<boolean> {
   const { data, error } = await db
     .from("organizations")
     .select("settings")
@@ -70,12 +85,16 @@ export async function gravarModulo(db: Db, organizationId: string, ligado: boole
     atuais.modulos && typeof atuais.modulos === "object"
       ? { ...(atuais.modulos as Record<string, unknown>) }
       : {};
-  modulos.catalogo = ligado;
+  modulos[chave] = ligado;
   const { error: upd } = await db
     .from("organizations")
     .update({ settings: { ...atuais, modulos } })
     .eq("id", organizationId);
   return !upd;
+}
+
+export async function gravarModulo(db: Db, organizationId: string, ligado: boolean): Promise<boolean> {
+  return gravarInterruptor(db, organizationId, "catalogo", ligado);
 }
 
 export async function listarItens(db: Db, organizationId: string) {

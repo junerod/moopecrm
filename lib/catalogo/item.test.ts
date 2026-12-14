@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { catalogoLigado, comCatalogoNoTurno, TOOL_CONSULTAR_CATALOGO } from "./modulos";
+import { catalogoLigado, comCatalogoNoTurno, diagnosticoLigado, TOOL_CONSULTAR_CATALOGO } from "./modulos";
 import { centavosDeTexto, itemDeCatalogoSchema, textoDoItem } from "./item";
 
 describe("módulo do catálogo", () => {
@@ -9,6 +9,9 @@ describe("módulo do catálogo", () => {
     expect(catalogoLigado({})).toBe(false);
     expect(catalogoLigado({ modulos: { catalogo: "true" } })).toBe(false);
     expect(catalogoLigado({ modulos: { catalogo: true } })).toBe(true);
+    expect(diagnosticoLigado(null)).toBe(false);
+    expect(diagnosticoLigado({ modulos: { diagnostico: true } })).toBe(true);
+    expect(diagnosticoLigado({ modulos: { catalogo: true } })).toBe(false);
   });
 
   it("a consulta só entra no turno com o módulo ligado", () => {

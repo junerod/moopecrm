@@ -108,7 +108,9 @@ describe("sidebarGroups", () => {
   });
 
   it("Funis e Contatos sobem para a operação diária", () => {
-    const operacao = sidebarGroups(true, null).find((g) => g.group.id === "atendimento");
+    const operacao = sidebarGroups(true, null, { catalogo: true, diagnostico: true }).find(
+      (g) => g.group.id === "atendimento",
+    );
     expect(operacao?.items.map((i) => i.href)).toEqual([
       "/app/inicio",
       "/app/inbox",
@@ -120,6 +122,19 @@ describe("sidebarGroups", () => {
       "/app/campanhas",
       "/app/radar",
     ]);
+  });
+
+  it("módulo desligado sai do menu e o diagnóstico entra quando liga", () => {
+    const desligado = sidebarGroups(true, null).flatMap((g) => g.items.map((i) => i.href));
+    expect(desligado).not.toContain("/app/catalogo");
+    expect(desligado).not.toContain("/app/casa");
+    expect(desligado).not.toContain("/app/analise");
+    expect(desligado).toContain("/app/contacts");
+    const soDiagnostico = sidebarGroups(true, null, { catalogo: false, diagnostico: true }).flatMap(
+      (g) => g.items.map((i) => i.href),
+    );
+    expect(soDiagnostico).toContain("/app/analise");
+    expect(soDiagnostico).not.toContain("/app/catalogo");
   });
 
   it("omite o grupo inteiro quando o papel não vê nenhum item dele", () => {

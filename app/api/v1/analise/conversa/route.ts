@@ -23,6 +23,7 @@ import {
 import { pickToolsFromMcp, type RuntimeHandoffSignal } from "@/lib/ai/runtime/tools";
 import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { lerModulos } from "@/lib/catalogo/store";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import type { McpAuthResult } from "@/lib/mcp/auth";
@@ -66,6 +67,10 @@ export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   const authz = await requireRole("manager", { requestId, resource: "analise" });
   if (!authz.ok) return authz.response;
+  const modulos = await lerModulos(createAdminClient(), authz.org.orgId);
+  if (!modulos.diagnostico) {
+    return fail("forbidden", "O diagnóstico está desligado.", 403, { requestId });
+  }
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

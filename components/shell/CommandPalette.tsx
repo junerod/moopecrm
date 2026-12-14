@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/auth/AuthProvider";
+import { useModulos } from "@/hooks/modulos/useModulos";
 import { PORTA_DA_PLATAFORMA } from "@/lib/navigation/porta-da-plataforma";
 import {
   NAV_GROUPS,
@@ -60,8 +61,12 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
   const [busca, setBusca] = useState("");
   const [destacado, setDestacado] = useState(0);
 
+  const modulos = useModulos();
   const visiveis = useMemo(() => {
-    const doTenant = searchable(user.is_platform_admin, activeOrg?.role ?? null);
+    const doTenant = searchable(user.is_platform_admin, activeOrg?.role ?? null, {
+      catalogo: modulos.data?.data.catalogo === true,
+      diagnostico: modulos.data?.data.diagnostico === true,
+    });
     if (!user.is_platform_admin) return doTenant;
     const porta: NavDestination = {
       href: PORTA_DA_PLATAFORMA.href,
@@ -72,7 +77,12 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
       section: "Instalação",
     };
     return [...doTenant, porta];
-  }, [user.is_platform_admin, activeOrg?.role]);
+  }, [
+    user.is_platform_admin,
+    activeOrg?.role,
+    modulos.data?.data.catalogo,
+    modulos.data?.data.diagnostico,
+  ]);
 
   const resultados = useMemo(() => {
     const termo = normalizar(busca.trim());

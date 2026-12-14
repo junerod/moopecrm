@@ -10,6 +10,7 @@ import { AppIcon } from "@/components/ds/AppIcon";
 import { SectionHeader } from "@/components/ds/SectionHeader";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { useHomeSnapshot } from "@/hooks/home/useHomeSnapshot";
+import { useModulos } from "@/hooks/modulos/useModulos";
 import {
   deltaAbsoluto,
   deltaEspera,
@@ -888,6 +889,7 @@ export function HomeDashboard({
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
   const q = useHomeSnapshot(periodo, periodo === "intervalo" ? { de, ate } : null);
+  const modulos = useModulos();
   const snap = q.data;
   const funilHref = snap?.pipeline_href ?? "/app/kanban";
   const manager = snap?.papel === "manager";
@@ -968,7 +970,7 @@ export function HomeDashboard({
         </p>
       ) : (
         <>
-          {manager ? (
+          {manager && modulos.data?.data.diagnostico === true ? (
             <Link
               href="/app/analise"
               data-testid="home-analise"
