@@ -254,7 +254,7 @@ Não coloque 1 minuto em produção “para testar”: o mínimo de silêncio na
 | Terminar a configuração do modelo | Meu modelo |
 | Ler este guia de novo | Como usar, no menu, ou o botão nas telas de modelo |
 
-**Assumir** uma conversa cala o automático naquela conversa. Devolver à IA: o menu da conversa (passar de volta / reativar), quando a situação já está estável.
+**Assumir** uma conversa cala o automático naquela conversa. Escrever pelo WhatsApp do celular da empresa também cala, naquela conversa. A volta é **Devolver ao automático**, no menu da conversa, quando a situação já está estável.
 
 ---
 

@@ -2,7 +2,10 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 // ingest.ts importa @/lib/audit (→ supabase/server → validação de env);
 // o mock corta a cadeia sem tocar no que está sob teste.
-vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
+vi.mock("@/lib/audit", () => ({
+  audit: vi.fn(),
+  isServiceRoleConfigured: () => false,
+}));
 
 const invalidarJobs = vi.hoisted(() => vi.fn(async () => ({ pending: 0, running: 0 })));
 vi.mock("@/lib/ai/execucao/invalidar-jobs", () => ({
@@ -41,10 +44,17 @@ interface LinhaMessage {
   [k: string]: unknown;
 }
 
+interface Atualizacao {
+  tabela: string;
+  patch: Record<string, unknown>;
+  filtros: Record<string, unknown>;
+}
+
 interface Duplo {
   admin: unknown;
   messages: LinhaMessage[];
   rpcs: Array<{ fn: string; args: Record<string, unknown> }>;
+  updates: Atualizacao[];
 }
 
 /** Admin de mentira com um "banco" em memória só de `messages`. */
@@ -56,6 +66,7 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
     ...m,
   }));
   const rpcs: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  const updates: Atualizacao[] = [];
 
   const consulta = () => {
     let org: string | null = null;
@@ -116,7 +127,24 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
         },
       }),
     }),
-    update: () => ({ eq: () => ({ in: async () => ({ error: null }) }) }),
+    update: (patch: Record<string, unknown>) => {
+      const filtros: Record<string, unknown> = {};
+      const chain = {
+        eq(coluna: string, valor: unknown) {
+          filtros[coluna] = valor;
+          return chain;
+        },
+        in(coluna: string, valor: unknown) {
+          filtros[coluna] = valor;
+          return chain;
+        },
+        then(resolve: (v: { error: null; data: null }) => unknown) {
+          updates.push({ tabela: nome, patch, filtros });
+          return Promise.resolve({ error: null, data: null }).then(resolve);
+        },
+      };
+      return chain;
+    },
   });
 
   const admin = {
@@ -131,7 +159,7 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
     },
   };
 
-  return { admin, messages, rpcs };
+  return { admin, messages, rpcs, updates };
 }
 
 const SESSION = { id: "sessao-1", organization_id: "org-1" };
@@ -157,8 +185,8 @@ const CELULAR_NOWEB: WahaPayload = {
 };
 
 describe("mensagem digitada no celular do dono (fromMe)", () => {
-  it("NOWEB sem `to`: a mensagem é gravada como outbound", async () => {
-    const { admin, messages, rpcs } = bancoDeMentira();
+  it("NOWEB sem `to`: a mensagem é gravada como outbound e cala o automático", async () => {
+    const { admin, messages, rpcs, updates } = bancoDeMentira();
 
     await dispatchWahaEvent(admin as never, SESSION as never, envelope(CELULAR_NOWEB), "req-1");
 
@@ -176,6 +204,14 @@ describe("mensagem digitada no celular do dono (fromMe)", () => {
       },
       expect.anything(),
     );
+    expect(updates).toContainEqual({
+      tabela: "conversations",
+      patch: {
+        bot_silenced_until: "infinity",
+        last_handoff_reason: "Pausou o automático ao escrever pelo celular",
+      },
+      filtros: { organization_id: "org-1", id: "conversa-1" },
+    });
 
     // O contato tem que ser o CHAT (o cliente), com a identidade @lid preservada.
     const contato = rpcs.find((c) => c.fn === "fn_upsert_wa_contact");
@@ -309,7 +345,7 @@ describe("eco do próprio envio", () => {
     // NOWEB (`2A1B…`); o mesmo envio volta pelo webhook com o id COMPOSTO
     // (`true_<chat>_2A1B…`). São strings diferentes: o unique não dispara e
     // nasceria uma segunda linha com a mesma frase.
-    const { admin, messages } = bancoDeMentira([
+    const { admin, messages, updates } = bancoDeMentira([
       { organization_id: "org-1", external_id: "2A1B890FB8AA87730CBC", direction: "outbound", body: "respondi por aqui mesmo" },
     ]);
 
@@ -318,6 +354,10 @@ describe("eco do próprio envio", () => {
     expect(messages, "a mesma frase apareceu duas vezes na conversa").toHaveLength(1);
     expect(messages[0]!.external_id).toBe("2A1B890FB8AA87730CBC");
     expect(invalidarJobs, "o eco do nosso envio não pode calar o turno que acabou de falar").not.toHaveBeenCalled();
+    expect(
+      updates.some((u) => u.patch.bot_silenced_until === "infinity"),
+      "o eco do envio da IA não pode pausar a conversa que ela mesma está atendendo",
+    ).toBe(false);
   });
 
   it("controle: mensagem DIFERENTE no mesmo chat continua entrando", async () => {
@@ -392,6 +432,22 @@ describe("eco do próprio envio", () => {
 
     expect(r.kind).toBe("dedup");
     expect(messages).toHaveLength(1);
+  });
+
+  it("histórico importado não cala o automático de conversa antiga", async () => {
+    const { admin, messages, updates } = bancoDeMentira();
+    const r = await ingerirMensagemHistorica(
+      admin as never,
+      SESSION as never,
+      { ...CELULAR_NOWEB, id: "true_250302204792918@lid_HISTORICOANTIGO" },
+      "250302204792918@lid",
+    );
+    expect(r.kind).toBe("gravou");
+    expect(messages).toHaveLength(1);
+    expect(
+      updates.some((u) => u.patch.bot_silenced_until === "infinity"),
+      "puxar o fio antigo pausaria toda conversa que um dia teve mensagem do aparelho",
+    ).toBe(false);
   });
 
   it("o dedup é por organização — o eco de outro tenant não bloqueia o meu", async () => {

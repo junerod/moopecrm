@@ -24,6 +24,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { ackToStatus } from "@/lib/types/messaging";
 import { ehIdentificadorTecnico, ehLixoDeCanal } from "@/lib/contacts/rotulo-do-contato";
 import { nomeDoPayloadWaha, type WahaEnvelope, type WahaPayload } from "@/lib/waha/envelope";
+import { calarAutomaticoPeloCelular } from "@/lib/inbox/calar-pelo-celular";
 import { tentarAberturaDeLigacao } from "@/lib/inbox/enviar-abertura-ligacao";
 import { fraseDaLigacao, idExternoDaLigacao, ligacaoPerdidaEm, metadataDepoisDaLigacao } from "@/lib/waha/ligacao";
 import { bareWaMessageId, chatIdFromWaMessageId, ehOMesmoIdExterno } from "@/lib/waha/message-id";
@@ -838,12 +839,20 @@ async function handleOutboundFromUserPhone(
 
   await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), now);
 
-  // O turno da IA já pode estar gerando a resposta desta mesma fala do
-  // cliente. Sem isto, o aparelho responde e, segundos depois, a IA manda
-  // outra. Medido: dezenas de respostas da IA saindo até 30s depois de uma
-  // mensagem do aparelho, na mesma conversa. O eco do nosso próprio envio
-  // não chega aqui (saiu em envioJaRegistrado). Não grava silêncio durável:
-  // a próxima mensagem do cliente ainda pode ser da IA.
+  // Quem digitou no aparelho assumiu esta conversa. O silêncio é durável —
+  // o mesmo de Assumir na Inbox — porque a mensagem seguinte pode ser a
+  // resposta de quem a empresa procurou, e o automático não pode falar no
+  // lugar dela. A volta é Devolver ao automático. O eco do nosso próprio
+  // envio não chega aqui (saiu em envioJaRegistrado). O cancelamento abaixo
+  // pega a frase que a IA já estava escrevendo neste instante.
+  await calarAutomaticoPeloCelular({
+    supabase: admin,
+    organizationId: session.organization_id,
+    conversationId,
+    contactId,
+    requestId,
+  });
+
   await invalidarJobsConversacionaisSupabase(
     {
       organizationId: session.organization_id,
