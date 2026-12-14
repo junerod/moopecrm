@@ -54,7 +54,7 @@ export function textoDoRecado(url: string): string {
     "",
     `1. Endereço: ${url}`,
     "2. Quem administra abre Configurações, porta MCP, e cria a chave de leitura. Ela aparece uma vez.",
-    "3. No Claude ou no Cursor, cole o bloco que a tela copia. No ChatGPT, cole o endereço e o cabeçalho Authorization com a chave.",
+    "3. No Claude ou no Cursor, cole o bloco que a tela copia. No ChatGPT não há campo para a chave: o formulário pede um cliente OAuth, e esta instalação não cria esse cliente.",
     "",
     "A chave só lê: conversas, funil, agenda e equipe. Não conecta o WhatsApp.",
     "Perguntar aqui dentro, sem chave, é a tela Análise.",
@@ -63,32 +63,37 @@ export function textoDoRecado(url: string): string {
 
 export type PassoDeLigacao = { titulo: string; partes: string[] };
 
-/** O ChatGPT cola o endereço e o cabeçalho. Esta instalação não entra por OAuth. */
+/**
+ * O formulário atual do ChatGPT (Plugins › servidor MCP personalizado) não tem
+ * campo de cabeçalho. A autenticação é OAuth, sem autenticação, ou as duas.
+ * Esta instalação só aceita a chave no cabeçalho Authorization.
+ */
 export function passosDoChatGpt(): PassoDeLigacao[] {
   return [
     {
-      titulo: "Entre no ChatGPT pelo computador",
+      titulo: "Abra Plugins no computador",
       partes: [
-        "Abra chatgpt.com na conta que vai perguntar desta empresa. No celular o botão de criar o conector muitas vezes não aparece.",
+        "Em chatgpt.com, na conta que vai perguntar desta empresa, abra Plugins e escolha Adicionar servidor MCP personalizado. No celular esse botão muitas vezes não aparece.",
       ],
     },
     {
-      titulo: "Crie um conector personalizado",
+      titulo: "Cole só o endereço",
       partes: [
-        "Em Configurações, abra Conectores ou Apps e crie um conector personalizado. Em inglês o botão se chama Add custom MCP server.",
+        "No nome, use o nome desta empresa. Em Conexão, deixe URL do servidor e cole o endereço desta tela, inteiro, terminando em /api/mcp. Túnel não é desta instalação.",
       ],
     },
     {
-      titulo: "Cole o endereço e a chave",
+      titulo: "Não preencha o cliente OAuth",
       partes: [
-        "No nome, use o nome desta empresa. No endereço, cole o quadro desta tela, inteiro, terminando em /api/mcp.",
-        "Onde houver campo de cabeçalho, use Authorization e o valor Bearer seguido da chave. Se a tela só oferecer entrar com uma conta e não tiver esse campo, use o Claude ou o Cursor: esta instalação autentica pela chave, não por OAuth.",
+        "Em Autenticação o menu oferece OAuth, sem autenticação, ou as duas. Não há campo para a chave nem para o cabeçalho Authorization.",
+        "Se ficar em OAuth, o campo ID do cliente OAuth pede um cliente. Esta instalação não cria esse cliente: não há o que colar, e um ID inventado não entra na empresa. O segredo, a URL de callback e o método de registro (cliente definido por você, registro dinâmico ou documento de metadados) também não ligam, porque a porta não publica um endereço de autorização.",
+        "Sem autenticação o ChatGPT alcança o endereço e a porta recusa a leitura, porque toda chamada exige a chave.",
       ],
     },
     {
-      titulo: "Pergunte num chat novo",
+      titulo: "Onde a chave entra",
       partes: [
-        "Abra um chat novo e pergunte da operação. Um chat antigo, em branco, responde sem olhar esta empresa.",
+        "Crie a chave de leitura nesta tela. Ela entra no Claude e no Cursor, no cabeçalho. Para perguntar sem sair daqui, use Diagnóstico: ele usa o modelo já conectado e não pede esta chave.",
       ],
     },
   ];

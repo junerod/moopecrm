@@ -155,7 +155,7 @@ export function McpClient() {
           icone={ChatsCircle}
           tom="indigo"
           titulo="ChatGPT"
-          intro="Cole o endereço e o cabeçalho. Esta instalação não entra pelo botão de entrar com conta."
+          intro="O formulário pede um cliente OAuth. Esta instalação não cria esse cliente, e não há campo para a chave."
           passos={passosGpt}
         />
         <ListaDePassos
@@ -173,7 +173,7 @@ export function McpClient() {
           <h2 className="text-[15px] font-medium">Cabeçalho e bloco</h2>
         </div>
         <p className="text-[13px] leading-relaxed text-[var(--color-text-muted)]">
-          No ChatGPT, onde pedir cabeçalho, cole a linha. No Claude e no Cursor, cole o bloco em Configurações, MCP.
+          A linha e o bloco são para o Claude e o Cursor. O ChatGPT não tem campo de cabeçalho.
           Sem a chave criada nesta visita, os dois trazem um marcador no lugar dela.
         </p>
         <code className="mt-3 block break-all rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-3 font-mono text-[13px]">
