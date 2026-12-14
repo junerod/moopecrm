@@ -105,6 +105,27 @@ export function llmEdgeConfigFromEnv(env: {
 
 const NAO_E_CONVERSA = /embed|whisper|moderation|tts|dall-e|transcri|audio|image|realtime/i;
 
+/**
+ * A lista `models_available` é o catálogo inteiro do provedor. O primeiro
+ * nome que parece conversa costuma ser um modelo antigo que a conta já não
+ * aceita (gpt-3.5-turbo devolve 404). A ordem abaixo é a que já responde
+ * nesta instalação.
+ */
+const CONVERSA_OPENAI = [
+  "gpt-4o",
+  "gpt-4.1",
+  "gpt-4o-mini",
+  "gpt-4.1-mini",
+  "gpt-5.4-mini",
+  "gpt-5-mini",
+  "gpt-5.4",
+  "gpt-5.1",
+  "gpt-5",
+] as const;
+
+const CATALOGO_MORTO =
+  /gpt-3\.5|instruct|davinci|babbage|search|codex|sora|omni|diarize|-\d{4}-\d{2}-\d{2}/i;
+
 function modeloCabe(provider: string, model: string): boolean {
   if (provider === "anthropic") return model.startsWith("claude-");
   if (provider === "openai") return /^(gpt-|o\d|chatgpt-)/.test(model);
@@ -131,9 +152,15 @@ export function modeloCompativel(
   ) {
     return preferido;
   }
-  const conversa = lista.find((m) => modeloCabe(provider, m) && !NAO_E_CONVERSA.test(m));
+  if (provider === "openai") {
+    const ranked = CONVERSA_OPENAI.find((m) => lista.includes(m));
+    if (ranked) return ranked;
+  }
+  const conversa = lista.find(
+    (m) => modeloCabe(provider, m) && !NAO_E_CONVERSA.test(m) && !CATALOGO_MORTO.test(m),
+  );
   if (conversa) return conversa;
-  if (provider === "openai") return "gpt-4.1";
+  if (provider === "openai") return "gpt-4o";
   if (provider === "anthropic") return "claude-sonnet-4-6";
   if (provider === "google") return "gemini-2.5-flash";
   return preferido;

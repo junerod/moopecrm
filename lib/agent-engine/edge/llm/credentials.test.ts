@@ -87,7 +87,7 @@ describe("resolveOrgLlmConfig — chave de plataforma por provider", () => {
               api_key_encrypted: "x",
               api_key_iv: "y",
               api_key_tag: "z",
-              models_available: ["text-embedding-ada-002", "gpt-4.1"],
+              models_available: ["text-embedding-ada-002", "gpt-3.5-turbo", "gpt-4.1", "gpt-4o"],
             },
           ],
         };
@@ -96,7 +96,7 @@ describe("resolveOrgLlmConfig — chave de plataforma por provider", () => {
     const out = await resolveOrgLlmConfig(db, {}, "org-1");
     expect(out.provider).toBe("openai");
     expect(out.apiKey).toBe("chave-byok-da-org");
-    expect(out.defaultModel).toBe("gpt-4.1");
+    expect(out.defaultModel).toBe("gpt-4o");
   });
 
   it("sem BYOK e sem chave de plataforma, falha em vez de inventar", async () => {
