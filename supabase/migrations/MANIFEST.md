@@ -250,6 +250,7 @@ aplica.
 | `20261211210000` | `0221_catalogo_de_oferta` | **Catálogo da casa.** `catalog_items` guarda produto ou serviço, com valor em centavos ou sob consulta. `contact_proposal_items` copia esse valor na hora de guardar a proposta. O módulo nasce desligado em `organizations.settings`. Foto no bucket privado `catalogo-midia`. Não emite cobrança. |
 | `20261211230000` | `0222_documentos_e_proposta_docx` | **Proposta em Word, PDF fechado e documentos da ficha.** O byte fica no R2 (`moope-crm`). O catálogo ganha disponibilidade visível, sob encomenda ou fora de linha — não é estoque. Anonimizar apaga o texto da proposta e o título do documento. |
 | `20261213120000` | `0223_ligacao_perdida_na_caixa` | **Aba Ligações.** `fn_mark_conversation_message` no outbound tira `conversations.metadata.ligacao_perdida_em`. Índice parcial para a lista. Backfill: chamada encerrada, sem accepted da mesma chamada e sem saída depois. Não envia mensagem. |
+| `20261214180000` | `0224_oauth_do_chatgpt` | **Login do ChatGPT.** Cliente da instalação, código e refresh com a empresa de quem entrou. O token de acesso reusa `api_tokens`. Sem chave compartilhada. |
 
 ## Reproducibility
 

@@ -54,7 +54,7 @@ export function textoDoRecado(url: string): string {
     "",
     `1. Endereço: ${url}`,
     "2. Quem administra abre Configurações, porta MCP, e cria a chave de leitura. Ela aparece uma vez.",
-    "3. No Claude ou no Cursor, cole o bloco que a tela copia. No ChatGPT não há campo para a chave: o formulário pede um cliente OAuth, e esta instalação não cria esse cliente.",
+    "3. No Claude ou no Cursor, cole o bloco que a tela copia. No ChatGPT, autenticação OAuth: registro dinâmico, ou ID do cliente crm, segredo vazio e método none. O login é o desta instalação.",
     "",
     "A chave só lê: conversas, funil, agenda e equipe. Não conecta o WhatsApp.",
     "Perguntar aqui dentro, sem chave, é a tela Análise.",
@@ -64,36 +64,35 @@ export function textoDoRecado(url: string): string {
 export type PassoDeLigacao = { titulo: string; partes: string[] };
 
 /**
- * O formulário atual do ChatGPT (Plugins › servidor MCP personalizado) não tem
- * campo de cabeçalho. A autenticação é OAuth, sem autenticação, ou as duas.
- * Esta instalação só aceita a chave no cabeçalho Authorization.
+ * O ChatGPT não cola a chave. Ele abre o login desta instalação, como o
+ * Facejus e o MOOPE. O ID fixo existe para o formulário manual; o registro
+ * dinâmico dispensa esse campo.
  */
 export function passosDoChatGpt(): PassoDeLigacao[] {
   return [
     {
       titulo: "Abra Plugins no computador",
       partes: [
-        "Em chatgpt.com, na conta que vai perguntar desta empresa, abra Plugins e escolha Adicionar servidor MCP personalizado. No celular esse botão muitas vezes não aparece.",
+        "Em chatgpt.com, abra Plugins e escolha Adicionar servidor MCP personalizado. No celular esse botão muitas vezes não aparece.",
       ],
     },
     {
-      titulo: "Cole só o endereço",
+      titulo: "Cole o endereço",
       partes: [
-        "No nome, use o nome desta empresa. Em Conexão, deixe URL do servidor e cole o endereço desta tela, inteiro, terminando em /api/mcp. Túnel não é desta instalação.",
+        "No nome, use o nome desta empresa. Em Conexão, URL do servidor, cole o endereço desta tela, inteiro, terminando em /api/mcp.",
       ],
     },
     {
-      titulo: "Não preencha o cliente OAuth",
+      titulo: "Autenticação OAuth",
       partes: [
-        "Em Autenticação o menu oferece OAuth, sem autenticação, ou as duas. Não há campo para a chave nem para o cabeçalho Authorization.",
-        "Se ficar em OAuth, o campo ID do cliente OAuth pede um cliente. Esta instalação não cria esse cliente: não há o que colar, e um ID inventado não entra na empresa. O segredo, a URL de callback e o método de registro (cliente definido por você, registro dinâmico ou documento de metadados) também não ligam, porque a porta não publica um endereço de autorização.",
-        "Sem autenticação o ChatGPT alcança o endereço e a porta recusa a leitura, porque toda chamada exige a chave.",
+        "Em Autenticação, escolha OAuth. Em Método de registro, escolha o registro dinâmico e deixe o ID do cliente vazio: o ChatGPT busca sozinho.",
+        "Se o formulário só aceitar cliente definido por você, o ID do cliente é crm. O segredo fica vazio. O método de autenticação no endpoint de token é none.",
       ],
     },
     {
-      titulo: "Onde a chave entra",
+      titulo: "Entre com a sua conta",
       partes: [
-        "Crie a chave de leitura nesta tela. Ela entra no Claude e no Cursor, no cabeçalho. Para perguntar sem sair daqui, use Diagnóstico: ele usa o modelo já conectado e não pede esta chave.",
+        "Marque que entendeu e crie o plugin. O ChatGPT abre o login desta instalação, com a logo daqui. Use o mesmo e-mail e a mesma senha, e confirme Permitir leitura. A conta precisa ser de gerente ou administrador.",
       ],
     },
   ];

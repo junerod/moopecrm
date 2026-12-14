@@ -15,22 +15,23 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 
 import { createMcpServer } from "@/lib/mcp/server";
 import { McpAuthError, validateBearerToken } from "@/lib/mcp/auth";
+import { cabecalhoDeDesafio } from "@/lib/mcp/oauth/contrato";
+import { origemDesta } from "@/lib/mcp/oauth/origem";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-function jsonRpcError(code: number, message: string, status: number): Response {
+function jsonRpcError(code: number, message: string, status: number, desafio?: string): Response {
+  const headers = new Headers({ "content-type": "application/json" });
+  if (desafio) headers.set("WWW-Authenticate", desafio);
   return new Response(
     JSON.stringify({
       jsonrpc: "2.0",
       error: { code, message },
       id: null,
     }),
-    {
-      status,
-      headers: { "content-type": "application/json" },
-    },
+    { status, headers },
   );
 }
 
@@ -41,7 +42,8 @@ async function handle(req: NextRequest): Promise<Response> {
     auth = await validateBearerToken(req.headers.get("authorization"));
   } catch (err) {
     if (err instanceof McpAuthError) {
-      return jsonRpcError(err.mcpCode, err.message, err.httpStatus);
+      const desafio = err.httpStatus === 401 ? cabecalhoDeDesafio(origemDesta(req)) : undefined;
+      return jsonRpcError(err.mcpCode, err.message, err.httpStatus, desafio);
     }
     const msg = err instanceof Error ? err.message : "auth_failed";
     return jsonRpcError(-32603, msg, 500);

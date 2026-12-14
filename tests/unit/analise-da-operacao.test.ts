@@ -43,8 +43,9 @@ describe("porta MCP para quem está fora", () => {
     const gpt = passosDoChatGpt().flatMap((p) => p.partes).join(" ");
     const claude = passosDoClaude().flatMap((p) => p.partes).join(" ");
     expect(gpt).toMatch(/Plugins|chatgpt\.com/);
-    expect(gpt).toMatch(/ID do cliente OAuth/);
-    expect(gpt).toMatch(/não cria esse cliente/);
+    expect(gpt).toMatch(/OAuth/);
+    expect(gpt).toMatch(/\bcrm\b/);
+    expect(gpt).toMatch(/registro dinâmico/);
     expect(gpt).not.toMatch(/cole o cabeçalho|Bearer seguido/);
     expect(claude).toMatch(/Claude/);
     expect(claude).toMatch(/Authorization|bloco/);

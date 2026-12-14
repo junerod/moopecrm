@@ -463,6 +463,7 @@ export const AUDIT_ACTIONS = [
   "modulos.catalogo_alterado",
   "modulos.diagnostico_alterado",
   "ligacoes.abertura_configurada",
+  "mcp.oauth_autorizado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

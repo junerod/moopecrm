@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "O ChatGPT entra pelo login desta instalação",
+    "subtitle": "sem chave compartilhada: quem entra escolhe a empresa"
+  },
+  "lanes": [
+    { "id": "chatgpt", "label": "ChatGPT" },
+    { "id": "porta", "label": "Esta instalação" },
+    { "id": "banco", "label": "Banco" }
+  ],
+  "mainPath": ["formulario", "descoberta", "login", "codigo", "token"],
+  "nodes": [
+    { "id": "formulario", "lane": "chatgpt", "label": "Formulário OAuth" },
+    { "id": "descoberta", "lane": "porta", "label": "Metadados well-known" },
+    { "id": "login", "lane": "porta", "label": "Login conectar-chatgpt" },
+    { "id": "codigo", "lane": "banco", "label": "Código de uso único" },
+    { "id": "token", "lane": "banco", "label": "api_tokens da empresa" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "formulario", "to": "descoberta", "label": "lê o anúncio" },
+    { "id": "e2", "from": "descoberta", "to": "login", "label": "abre o login" },
+    { "id": "e3", "from": "login", "to": "codigo", "label": "depois de permitir" },
+    { "id": "e4", "from": "codigo", "to": "token", "label": "troca pelo acesso" }
+  ]
+}

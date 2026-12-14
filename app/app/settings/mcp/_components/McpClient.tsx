@@ -155,7 +155,7 @@ export function McpClient() {
           icone={ChatsCircle}
           tom="indigo"
           titulo="ChatGPT"
-          intro="O formulário pede um cliente OAuth. Esta instalação não cria esse cliente, e não há campo para a chave."
+          intro="OAuth. Registro dinâmico, ou o ID crm com segredo vazio. O login é o desta instalação."
           passos={passosGpt}
         />
         <ListaDePassos

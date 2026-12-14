@@ -44,6 +44,10 @@ export const PUBLIC_PATHS: RegExp[] = [
   /^\/api\/v1\/system\/agent$/,
   /^\/api\/internal\//,
   /^\/api\/mcp(\/.*)?$/,
+  // O ChatGPT abre o login desta instalação. A autorização em si está em /api/mcp.
+  /^\/conectar-chatgpt$/,
+  /^\/\.well-known\/oauth-protected-resource(\/.*)?$/,
+  /^\/\.well-known\/oauth-authorization-server$/,
   /^\/_next\//,
   /^\/favicon\.ico$/,
   // O ícone da aba (`app/icon.tsx`), que o `<head>` de TODA página pede —
