@@ -135,7 +135,6 @@ import { classifyPromise } from '../guardrails/promise/semantic';
 import { expectativaDeAtendimento } from '@/lib/escalacao/disponibilidade';
 import { aplicarFatoJaConsultado } from '@/lib/moope/fato-ja-consultado';
 import { resolverPerguntaDeCadastro } from '@/lib/moope/pergunta-cadastro';
-import { resolverPerguntaDeFrota, textoParaFrota } from '@/lib/moope/pergunta-frota';
 import { diffCheckpoint } from '@/lib/leads/checkpoint-diff';
 import { emitAgentActivityForContact } from '@/lib/leads/agent-activity';
 import { resolveActiveLeadForContact, type LeadCandidate } from '@/lib/leads/active-lead';
@@ -2718,40 +2717,16 @@ async function executarTurnoDoAgente(
         `Se a mensagem dele responde a isso, chame provide_case_update com este case_id e a informação recebida — ` +
         `NÃO diga que já repassou/avisou o responsável sem chamar a tool.`
       : '';
-  // Fato de frota (temos, não temos, alugado, disponível no período) sai na
-  // frase da gestão mesmo com o modo misto desligado — a IA não reescreve.
-  // Preço sem número e cadastro continuam no interruptor. Facejus não entra.
-  // A data sozinha no turno seguinte carrega o carro dito antes. Fora do prefixo cacheável.
-  let frotaBlock = '';
+  // A frase pronta da frota não substitui a IA. Ela saía no lugar do modelo
+  // (lista crua, carro de outra conversa, a mesma frase repetida) e, quando a
+  // trava de texto repetido barrava, o turno acabava sem ninguém. Carro, data
+  // e preço voltam pela ferramenta, e a IA escreve a resposta.
   let cadastroBlock = '';
   let jaConsultadas: string[] = [];
   let falaDaGestao: string | null = null;
-  const ferramentasDaFrota = agentConfig?.toolIds ?? [];
-  if (
-    ferramentasDaFrota.includes('moope_consultar_disponibilidade') ||
-    ferramentasDaFrota.includes('moope_listar_oferta')
-  ) {
-    try {
-      const resolucao = await resolverPerguntaDeFrota(
-        deps.crmCfg.supabase,
-        tenantId,
-        textoParaFrota(effectiveContext.messages, clock()),
-        clock(),
-      );
-      if (resolucao.fala) falaDaGestao = resolucao.fala;
-      else {
-        frotaBlock = resolucao.instrucao;
-        jaConsultadas = resolucao.jaConsultadas;
-      }
-    } catch (err) {
-      runLog.warn('consulta da frota nesta mensagem falhou', {
-        error: err instanceof Error ? err.message : 'erro',
-      });
-    }
-  }
-  // Pergunta de carro que não fechou continua no modelo. Cadastro (boleto,
-  // contrato, documento) só entra quando a mensagem não é de frota.
-  if (falaDaGestao === null && frotaBlock === '') {
+  // Cadastro (boleto, contrato, documento) ainda pode fechar o fato sozinho
+  // quando o modo misto está ligado. Frota não entra mais neste atalho.
+  {
     const ferramentas = agentConfig?.toolIds ?? [];
     const boleto =
       ferramentas.includes('moope_obter_segunda_via') ||
@@ -2780,7 +2755,7 @@ async function executarTurnoDoAgente(
     }
   }
   const fatoJaConsultado = aplicarFatoJaConsultado(
-    [frotaBlock, cadastroBlock].filter((bloco) => bloco !== '').join('\n\n'),
+    cadastroBlock,
     jaConsultadas,
     tools,
   );
@@ -2819,19 +2794,20 @@ async function executarTurnoDoAgente(
       },
     });
     if (chain.status === 'vetoed') {
-      runLog.info('resposta da gestão vetada pela cadeia — o modelo não é chamado', { code: chain.code });
-      return;
+      // Barrar o fato não pode calar o atendimento. A IA responde.
+      runLog.info('resposta da gestão vetada pela cadeia — a IA responde', { code: chain.code });
+    } else {
+      const kind = chain.outcome.kind;
+      if (kind === 'sent' || kind === 'already_sent' || kind === 'queued') {
+        runLog.info('resposta da gestão enviada sem modelo', { kind });
+        return;
+      }
+      if (kind === 'blocked') {
+        runLog.info('resposta da gestão não saiu — contato bloqueado');
+        return;
+      }
+      throw new Error(`envio da resposta da gestão falhou (${kind})`);
     }
-    const kind = chain.outcome.kind;
-    if (kind === 'sent' || kind === 'already_sent' || kind === 'queued') {
-      runLog.info('resposta da gestão enviada sem modelo', { kind });
-      return;
-    }
-    if (kind === 'blocked') {
-      runLog.info('resposta da gestão não saiu — contato bloqueado');
-      return;
-    }
-    throw new Error(`envio da resposta da gestão falhou (${kind})`);
   }
   const openingSuffixes = [
     matchedSkillsBlock,
