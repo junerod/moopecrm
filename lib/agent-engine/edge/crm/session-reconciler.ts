@@ -8,11 +8,11 @@
  * Três deveres, um tick:
  *   1. RECONCILIADOR: lê o status REAL das sessões na API do WAHA e corrige o
  *      espelho quando divergir (a fonte da verdade do status é o WAHA);
- *   2. RETOMA: sessão STOPPED que ainda é nossa (não arquivada) volta a subir.
- *      Restart de container, OOM e sono do Docker deixam a credencial no disco
- *      e a sessão parada — o envio exige WORKING, então inbound e auto-resposta
- *      morrem até alguém clicar Reconectar. FAILED não entra: pode ser banimento,
- *      e religar sozinho piora; SCAN_QR_CODE também não — tem gente no celular.
+ *   2. RETOMA: sessão STOPPED que ainda é nossa (não arquivada) volta a subir
+ *      na hora. Restart de container deixa a credencial no disco. FAILED só
+ *      entra quando o aparelho continua pareado (`me.id`): a queda foi do
+ *      serviço, e a sonda é um start sem logout, no máximo a cada 30 minutos.
+ *      Sem `me`, ou com QR na tela, não mexe — aí quem religa é uma pessoa.
  *   3. REDRIVE: mensagens `sent_via='ai'` presas em `queued` cuja sessão está
  *      WORKING são reenviadas pelo WAHA (com espaçamento anti-rajada) e marcadas
  *      `sent` — nunca dropadas, nunca duplicadas (só linhas ainda `queued`).
@@ -23,6 +23,7 @@
  */
 import type pg from 'pg';
 
+import { decidirReligamento, pareamentoDoMe } from '@/lib/channels/religamento';
 import { parseWahaMessageId } from '@/lib/waha/message-id';
 
 import type { Logger } from '../../obs/logger';
@@ -43,11 +44,15 @@ export interface WatchdogConfig {
 interface WahaSession {
   name: string;
   status: string;
+  me?: { id?: string | null } | null;
 }
 
+/** Uma sonda por sessão. O processo é um só; restart sonda de novo, e isso é uma vez. */
+const ultimaSondaMs = new Map<string, number>();
+
 /**
- * Só STOPPED: a credencial no disco ainda vale e o start a reaproveita.
- * FAILED pode ser banimento — religar sozinho é o que o vigia de saúde recusa.
+ * Caminho rápido: só STOPPED. A sonda de FAILED com aparelho pareado não
+ * passa por aqui — é `decidirReligamento`, a cada 30 minutos, sem logout.
  * SCAN_QR_CODE tem alguém no celular; STARTING já está subindo.
  */
 export function deveRetomarSessao(status: string): boolean {
@@ -115,15 +120,27 @@ export async function reconcileSessions(
     );
     if (nossas.length === 0) continue;
 
+    if (wahaStatus === 'WORKING') ultimaSondaMs.delete(s.name);
+
     let nextStatus = wahaStatus;
-    if (deveRetomarSessao(wahaStatus)) {
+    const acao = deveRetomarSessao(wahaStatus)
+      ? 'ja'
+      : decidirReligamento({
+          status: wahaStatus,
+          pareamento: pareamentoDoMe(s.me),
+          agoraMs: Date.now(),
+          ultimaSondaMs: ultimaSondaMs.get(s.name) ?? null,
+        });
+    if (acao === 'ja' || acao === 'sonda') {
       const started = await startWahaSession(cfg, s.name);
       if (started) {
         nextStatus = 'STARTING';
-        // O info sai só quando o espelho REALMENTE muda (logo abaixo, no
-        // `returning`). Aqui ele sairia a cada tick de 60 s enquanto a sessão
-        // continuasse parada — 1440 linhas por dia repetindo a mesma boa
-        // notícia é o caminho mais curto para o operador parar de ler o log.
+        if (acao === 'sonda') {
+          ultimaSondaMs.set(s.name, Date.now());
+          log.info('watchdog: pareamento intacto depois de FAILED — sonda sem logout', {
+            waha_session: s.name,
+          });
+        }
       }
     }
 

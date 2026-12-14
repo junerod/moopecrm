@@ -347,6 +347,28 @@ export class WahaClient {
     }
   }
 
+  /**
+   * O aparelho ainda está pareado? `me.id` vem do transporte, não do
+   * espelho. Presente = a credencial no disco ainda aponta para um número.
+   * Ausente = logout ou nunca pareou. Desconhecido = o transporte não
+   * respondeu; quem chama não inventa logout.
+   */
+  async lerPareamento(
+    name: string,
+  ): Promise<"presente" | "ausente" | "desconhecido"> {
+    try {
+      const res = await fetch(`${this.baseUrl}/api/sessions/${encodeURIComponent(name)}`, {
+        headers: { "X-Api-Key": this.apiKey },
+      });
+      if (!res.ok) return "desconhecido";
+      const body = (await res.json()) as { me?: { id?: unknown } | null };
+      const id = body.me?.id;
+      return typeof id === "string" && id.length > 0 ? "presente" : "ausente";
+    } catch {
+      return "desconhecido";
+    }
+  }
+
   async getSessionQr(name: string): Promise<{ qr?: string; status: string }> {
     const res = await fetch(`${this.baseUrl}/api/sessions/${encodeURIComponent(name)}`, {
       headers: { "X-Api-Key": this.apiKey },

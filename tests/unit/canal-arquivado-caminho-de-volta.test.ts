@@ -270,6 +270,7 @@ function transporteOk() {
     logoutSession: vi.fn(async () => undefined),
     startSession: vi.fn(async () => ({ status: "STARTING" })),
     getSessionQr: vi.fn(async () => ({ status: "STARTING" })),
+    lerPareamento: vi.fn(async () => "ausente" as const),
   };
   vi.mocked(getWahaClient).mockReturnValue(cliente as never);
   return cliente;
@@ -454,7 +455,7 @@ describe("POST /api/v1/channel-sessions/[id]/reconnect — canal excluído não 
     expect(puxarHistoricoAposReligamento).toHaveBeenCalled();
   });
 
-  it("canal ativo FAILED descarta a credencial — senão o start reaproveita arquivo morto", async () => {
+  it("canal ativo FAILED sem aparelho descarta a credencial — senão o start nunca emite QR", async () => {
     authOk();
     const db = makeDb({ sessions: [canalQr({ status: "FAILED" })] });
     const waha = transporteOk();
@@ -468,7 +469,21 @@ describe("POST /api/v1/channel-sessions/[id]/reconnect — canal excluído não 
     expect(db.linhas[0]?.status).toBe("STARTING");
   });
 
-  it("FAILED recém-caído pede o QR — a queda ainda não mostrou código nenhum", async () => {
+  it("FAILED com o aparelho ainda pareado NÃO faz logout — a queda de serviço reaproveita a credencial", async () => {
+    authOk();
+    const db = makeDb({ sessions: [canalQr({ status: "FAILED" })] });
+    const waha = transporteOk();
+    waha.lerPareamento.mockResolvedValue("presente");
+    const { POST } = await import("@/app/api/v1/channel-sessions/[id]/reconnect/route");
+    const res = await POST(req(), ctx());
+
+    expect(res.status).toBe(200);
+    expect(waha.logoutSession).not.toHaveBeenCalled();
+    expect(waha.startSession).toHaveBeenCalledWith(NOME_SESSAO);
+    expect(db.linhas[0]?.status).toBe("STARTING");
+  });
+
+  it("FAILED recém-caído sem aparelho pede o QR — a queda ainda não mostrou código nenhum", async () => {
     authOk();
     makeDb({
       sessions: [

@@ -45,6 +45,7 @@ import { createClient } from "@/lib/supabase/server";
 import { puxarHistoricoAposReligamento } from "@/lib/channels/historico";
 import { esperaAposQueda, fraseEsperaPareamento } from "@/lib/channels/pareamento-cooldown";
 import { deveDescartarCredencial } from "@/lib/channels/reconectar";
+import type { Pareamento } from "@/lib/channels/religamento";
 import { isChannelStatus } from "@/lib/schemas/channels";
 import { getWahaClient, wahaFriendlyError } from "@/lib/waha/client";
 
@@ -132,7 +133,14 @@ export async function POST(
     );
   }
 
-  const descartaria = deveDescartarCredencial(session.status, force);
+  let pareamento: Pareamento = "desconhecido";
+  try {
+    pareamento = await waha.lerPareamento(nomeSessao);
+  } catch {
+    pareamento = "desconhecido";
+  }
+
+  const descartaria = deveDescartarCredencial(session.status, force, pareamento);
   if (descartaria) {
     const espera = esperaAposQueda(session.status, session.last_status_change_at);
     if (espera.esperar && espera.until) {
@@ -146,14 +154,15 @@ export async function POST(
 
   try {
     await waha.stopSession(nomeSessao);
-    // FAILED no espelho (ou `{ force: true }` na tela): a credencial já foi
-    // recusada. Sem logout o start reaproveita o arquivo morto e a sessão
-    // volta para FAILED sem nunca emitir QR.
-    let descartar = deveDescartarCredencial(session.status, force);
-    if (!descartar) {
+    // Logout só apaga o pareamento quando o transporte confirma que não há
+    // aparelho, ou quando a pessoa pediu o código de novo (`force`). Um
+    // FAILED com `me` ainda presente é queda de serviço: o start reaproveita
+    // a credencial. Logout aqui foi o que obrigou a escanear de novo.
+    let descartar = deveDescartarCredencial(session.status, force, pareamento);
+    if (!descartar && !force) {
       try {
         const noAr = await waha.getSessionQr(nomeSessao);
-        descartar = deveDescartarCredencial(noAr.status, false);
+        descartar = deveDescartarCredencial(noAr.status, false, pareamento);
       } catch {
         // Transporte mudo: segue o modo suave — não inventa logout.
       }

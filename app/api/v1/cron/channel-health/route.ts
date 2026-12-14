@@ -24,15 +24,13 @@
  *
  * ─── E o watchdog do worker, que RELIGA? ───────────────────────────────────
  *
- * `lib/agent-engine/edge/crm/session-reconciler.ts` religa — e as duas regras
- * não se contradizem porque falam de estados diferentes. Ele retoma APENAS
- * `STOPPED`, que é a sessão que o transporte não iniciou (contêiner reiniciado,
- * com a credencial intacta no volume), e NUNCA `FAILED` nem `SCAN_QR_CODE`, que
- * são justamente os estados de sessão derrubada pela plataforma ou deslogada. É
- * sobre esses dois que o parágrafo acima fala, e sobre eles nada religa sozinho.
- *
- * Se alguém for afrouxar aquele filtro, é este parágrafo que precisa cair
- * primeiro — e a razão dele continua de pé.
+ * `lib/agent-engine/edge/crm/session-reconciler.ts` religa. STOPPED sobe na
+ * hora (contêiner reiniciado, credencial no volume). FAILED só quando o
+ * aparelho continua pareado: a queda foi do serviço, e a sonda é um start
+ * sem logout, no máximo a cada 30 minutos (`lib/channels/religamento.ts`).
+ * Sem pareamento, ou com QR na tela, nada religa sozinho — banimento e
+ * logout continuam pedindo uma pessoa. Este cron não sonda: quem sonda é
+ * o worker, que é o processo que de fato acorda.
  *
  * Auth: Bearer INTERNAL_CRON_SECRET|INTERNAL_SECRET (fail-closed), como os demais.
  *

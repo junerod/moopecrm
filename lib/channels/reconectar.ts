@@ -1,21 +1,24 @@
+import type { Pareamento } from "./religamento";
+
 /**
  * Quando a reconexão deve DESCARTAR a credencial pareada (logout no
  * transporte) antes de subir de novo.
  *
  * O modo suave (stop + start) reaproveita o que está em disco. Isso é o
- * certo depois de um restart do container: o número volta sem QR. Em
- * FAILED a credencial já foi recusada pelo WhatsApp — o start suave
- * tenta de novo, toma Connection Failure e permanece FAILED, sem nunca
- * passar por SCAN_QR_CODE. É o buraco em que a tela fica esperando um
- * QR que não vem. Logout + start recomeça o pareamento.
+ * certo depois de um restart do container e depois de um 503: o aparelho
+ * continua pareado (`me` presente) e o logout apagaria o número que ia
+ * voltar sozinho.
  *
- * O watchdog NÃO usa esta regra: religar FAILED sozinho pode ser
- * banimento. Aqui quem clica é humano.
+ * Logout só quando o transporte confirma que não há mais aparelho
+ * (`ausente`) — aí o start suave nunca emite QR — ou quando a pessoa
+ * pediu `force` na tela do código.
  */
 export function deveDescartarCredencial(
   status: string | null | undefined,
   force: boolean,
+  pareamento: Pareamento,
 ): boolean {
   if (force) return true;
-  return (status ?? "").toUpperCase() === "FAILED";
+  if ((status ?? "").toUpperCase() !== "FAILED") return false;
+  return pareamento === "ausente";
 }

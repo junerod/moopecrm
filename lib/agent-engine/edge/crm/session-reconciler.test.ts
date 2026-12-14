@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { deveRetomarSessao } from "./session-reconciler";
 
 /**
- * A regra que decide se o watchdog RELIGA a sessão. Religar FAILED é o que o
- * vigia de saúde recusa (pode ser banimento); SCAN_QR_CODE e STARTING já têm
- * dono. Só STOPPED: credencial no disco, sessão parada depois de restart.
+ * Caminho rápido do watchdog. FAILED com aparelho pareado não entra aqui:
+ * a sonda de 30 minutos mora em `lib/channels/religamento.ts`. SCAN_QR_CODE
+ * e STARTING já têm dono. Só STOPPED sobe na hora.
  */
 describe("deveRetomarSessao", () => {
   it("retoma só STOPPED", () => {
