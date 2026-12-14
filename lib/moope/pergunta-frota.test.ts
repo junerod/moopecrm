@@ -1133,6 +1133,106 @@ describe("pedidos do balcão: dia, natal, van e o que libera primeiro", () => {
     expect(lerPerguntaDeFrota(quadro, HOJE)?.q).not.toMatch(/Mídia|cliente|enviou/i);
   });
 
+  it("a continuação do Polo nas datas novas não desiste da frota", async () => {
+    const dia = new Date(2026, 11, 14);
+    const texto = "Pode ser o polo\nBom dia, quero alugar de 29/12 a 05/01";
+    const lida = lerPerguntaDeFrota(texto, dia);
+    expect(lida?.q).toBe("polo");
+    expect(lida).toMatchObject({ inicio: "2026-12-29", fim: "2027-01-05" });
+    const polo = {
+      modelo: "POLO TRACK MA",
+      status: "DISPONIVEL",
+      placa: "ABC1D23",
+      valor_diario: 219.9,
+      valor_mensal: 3790,
+    };
+    const urls: string[] = [];
+    const fetchFn: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      urls.push(url.pathname);
+      if (url.pathname.includes("/oferta")) {
+        return new Response(JSON.stringify({ data: [polo, ...FROTA] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.pathname.includes("/disponibilidade")) {
+        return new Response(JSON.stringify({ data: { situacao: "disponivel", preco: 219.9 } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("falhou", { status: 500 });
+    };
+    const resolucao = await resolverPerguntaDeFrota(adminCom(CONN) as never, "org-1", texto, dia, {
+      fetchFn,
+    });
+    expect(resolucao.fala).toMatch(/POLO TRACK MA está disponível de 29\/12\/2026 a 05\/01\/2027/);
+    expect(resolucao.fala).not.toMatch(/Não consegui consultar/);
+    expect(urls.some((u) => u.includes("/disponibilidade"))).toBe(true);
+  });
+
+  it("se a data também não responde, a lista do período sai no lugar da desistência", async () => {
+    const dia = new Date(2026, 11, 14);
+    const texto = "Pode ser o polo\nBom dia, quero alugar de 29/12 a 05/01";
+    const polo = {
+      modelo: "POLO TRACK MA",
+      status: "DISPONIVEL",
+      placa: "ABC1D23",
+      valor_diario: 219.9,
+      valor_mensal: 3790,
+    };
+    const fetchFn: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.includes("/oferta")) {
+        return new Response(JSON.stringify({ data: [polo, ...FROTA] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("falhou", { status: 500 });
+    };
+    const resolucao = await resolverPerguntaDeFrota(adminCom(CONN) as never, "org-1", texto, dia, {
+      fetchFn,
+    });
+    expect(resolucao.fala).toMatch(/De 29\/12\/2026 a 05\/01\/2027, livre na lista/);
+    expect(resolucao.fala).toMatch(/POLO TRACK MA/);
+    expect(resolucao.fala).not.toMatch(/Não consegui consultar/);
+  });
+
+  it("o valor do período é a diária, não a mensalidade", async () => {
+    const dia = new Date(2026, 11, 14);
+    const texto = "Pode ser o polo\nBom dia, quero alugar de 29/12 a 05/01\nQual o valor?";
+    const polo = {
+      modelo: "POLO TRACK MA",
+      status: "DISPONIVEL",
+      valor_diario: 219.9,
+      valor_mensal: 3790,
+    };
+    const fetchFn: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.includes("/oferta")) {
+        return new Response(JSON.stringify({ data: [polo] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.pathname.includes("/disponibilidade")) {
+        return new Response(JSON.stringify({ data: { situacao: "disponivel", preco: 219.9 } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("falhou", { status: 500 });
+    };
+    const resolucao = await resolverPerguntaDeFrota(adminCom(CONN) as never, "org-1", texto, dia, {
+      fetchFn,
+    });
+    expect(resolucao.fala).toMatch(/R\$ 219,90 por dia, 7 diárias, R\$ 1\.539,30/);
+    expect(resolucao.fala).not.toMatch(/3\.790/);
+    expect(resolucao.fala).not.toMatch(/Não consegui consultar/);
+  });
+
   it("Parati nomeada continua fora da frota, sem a palavra vou", async () => {
     const { fala } = await falaDe("vou Parati, qual o valor?");
     expect(fala).toMatch(/^Não temos Parati na frota\./);

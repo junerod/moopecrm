@@ -73,6 +73,8 @@ const PARADA = new Set([
   "entendi", "entendido", "combinado", "perfeito", "beleza", "valeu",
   "obrigado", "obrigada", "ainda", "agora", "tambem", "entao", "momento",
   "legenda", "conteudo", "naturalmente", "trate", "sistema", "processou",
+  // "pode ser o polo" nomeia o polo. "ser" não é modelo.
+  "ser",
 ]);
 
 export interface PerguntaDeFrota {
@@ -579,12 +581,33 @@ export function fraseDaVolta(q: string | null, resultado: ResultadoOferta): stri
   );
 }
 
-function precoDoItem(item: OfertaItem, pedido: string): string | null {
-  if (/\bmes\b|mensal/.test(pedido)) {
+function diasEntre(inicio: string, fim: string): number | null {
+  const [ai, mi, di] = inicio.split("-").map(Number);
+  const [af, mf, df] = fim.split("-").map(Number);
+  if (!ai || !mi || !di || !af || !mf || !df) return null;
+  const a = Date.UTC(ai, mi - 1, di);
+  const b = Date.UTC(af, mf - 1, df);
+  if (b < a) return null;
+  return Math.round((b - a) / 86400000);
+}
+
+function precoDoItem(item: OfertaItem, pedido: string, dias: number | null = null): string | null {
+  const pedeMes = /\bmes\b|mensal/.test(pedido);
+  if (pedeMes) {
     return item.valor_mensal != null ? `${reais(item.valor_mensal)} no mês` : null;
   }
   if (/semanal/.test(pedido)) {
     return item.valor_semanal != null ? `${reais(item.valor_semanal)} na semana` : null;
+  }
+  if (
+    dias != null &&
+    dias >= 1 &&
+    dias < 28 &&
+    item.valor_diario != null
+  ) {
+    const total = Math.round(item.valor_diario * dias * 100) / 100;
+    const diarias = dias === 1 ? "1 diária" : `${dias} diárias`;
+    return `${reais(item.valor_diario)} por dia, ${diarias}, ${reais(total)}`;
   }
   if (/diari/.test(pedido)) {
     return item.valor_diario != null ? `${reais(item.valor_diario)} por dia` : null;
@@ -812,13 +835,18 @@ function parteDisponibilidade(
   };
 }
 
-function partePreco(q: string, pedido: string, resultado: ResultadoOferta): ParteDaPergunta {
+function partePreco(
+  q: string,
+  pedido: string,
+  resultado: ResultadoOferta,
+  dias: number | null = null,
+): ParteDaPergunta {
   const instrucao = fraseDoPreco(q, pedido, resultado);
   if (!resultado.ok || resultado.itens.length === 0) return { instrucao, fala: null };
   const n = semAcento(pedido);
   const linhas: string[] = [];
   for (const item of resultado.itens.slice(0, 4)) {
-    const valor = precoDoItem(item, n);
+    const valor = precoDoItem(item, n, dias);
     if (!valor) return { instrucao, fala: null };
     linhas.push(`${item.modelo}: ${valor}`);
   }
@@ -994,11 +1022,14 @@ async function parteCotacao(
   });
   const alugados: string[] = [];
   const pulados: string[] = [];
+  let consultaFalhou = false;
   for (const item of ordenados.slice(0, 8)) {
     const bloqueio = await bloqueioParaRetirada(admin, orgId, item, pergunta.inicio, deps);
-    if (bloqueio.tipo === "sem_consulta") return parteFrotaMuda(item.modelo);
-    if (bloqueio.tipo === "alugado") {
-      const linha = `${item.modelo} está alugado.${voltaFalada(bloqueio.volta)}`.trim();
+    const placaMuda = bloqueio.tipo === "sem_consulta";
+    const alugadoPelaLista = item.status === "ALUGADO" || item.status === "RESERVADO";
+    if (bloqueio.tipo === "alugado" || (placaMuda && alugadoPelaLista)) {
+      const volta = bloqueio.tipo === "alugado" ? bloqueio.volta : item.volta_em;
+      const linha = `${item.modelo} está alugado.${voltaFalada(volta)}`.trim();
       if (alugados.length < 2) alugados.push(linha);
       if (pulados.length < 1) pulados.push(linha);
       continue;
@@ -1010,7 +1041,10 @@ async function parteCotacao(
         { inicio: pergunta.inicio, fim: pergunta.fim, q: item.modelo },
         deps,
       );
-      if (!disp.ok || disp.situacao === "consulta_indisponivel") return parteFrotaMuda(item.modelo);
+      if (!disp.ok || disp.situacao === "consulta_indisponivel") {
+        consultaFalhou = true;
+        continue;
+      }
       if (disp.situacao === "disponivel" && carroOcupadoNoDia(item, pergunta.inicio)) {
         const linha = `${item.modelo} está alugado.${voltaFalada(item.volta_em)}`.trim();
         if (alugados.length < 2) alugados.push(linha);
@@ -1046,6 +1080,7 @@ async function parteCotacao(
       falaObrigatoria: true,
     };
   }
+  if (consultaFalhou && pergunta.inicio) return parteDoPeriodo(lista.itens, pergunta);
   const quando =
     pergunta.inicio && pergunta.fim ? ` de ${diaBr(pergunta.inicio)} a ${diaBr(pergunta.fim)}` : "";
   const extra = alugados.length > 0 ? ` ${alugados.join(" ")}` : "";
@@ -1067,7 +1102,11 @@ function temAr(item: OfertaItem): boolean {
  * Quem ainda está alugado entra pela data em que libera, a mais cedo primeiro.
  * Ar-condicionado só se a ficha escreveu. A manhã não cria outro estoque.
  */
-function parteDoPeriodo(itens: OfertaItem[], pergunta: PerguntaDeFrota): ParteDaPergunta {
+function parteDoPeriodo(
+  itens: OfertaItem[],
+  pergunta: PerguntaDeFrota,
+  preferido: string | null = null,
+): ParteDaPergunta {
   const inicio = pergunta.inicio ?? "";
   const fim = pergunta.fim ?? inicio;
   const manha = pergunta.querManha ? ", de manhã" : "";
@@ -1108,6 +1147,13 @@ function parteDoPeriodo(itens: OfertaItem[], pergunta: PerguntaDeFrota): ParteDa
     if (comVolta[0]) ocupados.push(comVolta[0]);
   }
   livres.sort((a, b) => (a.volta_em ?? "0000-01-01").localeCompare(b.volta_em ?? "0000-01-01"));
+  if (preferido) {
+    const escolhido = livres.findIndex((item) => item.modelo === preferido);
+    if (escolhido > 0) {
+      const [carro] = livres.splice(escolhido, 1);
+      if (carro) livres.unshift(carro);
+    }
+  }
   ocupados.sort((a, b) => (a.volta_em ?? "").localeCompare(b.volta_em ?? ""));
   const livresTxt = livres.slice(0, 5).map((item) => {
     const preco = item.valor_diario != null ? ` (${reais(item.valor_diario)}/dia)` : "";
@@ -1203,8 +1249,11 @@ export async function resolverPerguntaDeFrota(
         for (const item of frota.itens.slice(0, 4)) {
           const bloqueio = await bloqueioParaRetirada(admin, orgId, item, pergunta.inicio, deps);
           if (bloqueio.tipo === "sem_consulta") {
-            partes.push(parteFrotaMuda(item.modelo));
-            travou = true;
+            if (item.status === "ALUGADO" || item.status === "RESERVADO") {
+              alugado = { modelo: item.modelo, volta: item.volta_em, item };
+              continue;
+            }
+            liberado = item;
             break;
           }
           if (bloqueio.tipo === "alugado") {
@@ -1245,26 +1294,34 @@ export async function resolverPerguntaDeFrota(
               { inicio: pergunta.inicio, fim: pergunta.fim, q: nome },
               deps,
             );
-            const parte = parteDisponibilidade({ ...pergunta, q: nome }, disp);
-            if (disp.ok && disp.situacao !== "disponivel" && disp.situacao !== "consulta_indisponivel") {
-              const opcoes = await opcoesDoCatalogo(
-                admin,
-                orgId,
-                deps,
-                pergunta.inicio,
-                (item) => item.modelo === carro.modelo,
-                carro,
+            if (!disp.ok || disp.situacao === "consulta_indisponivel") {
+              const lista = await listarOferta(admin, orgId, deps, { visao: "todos" });
+              partes.push(
+                lista.ok
+                  ? parteDoPeriodo(lista.itens, pergunta, nome)
+                  : parteDisponibilidade({ ...pergunta, q: nome }, disp),
               );
-              const quando =
-                pergunta.inicio && pergunta.fim ? periodo(pergunta.inicio, pergunta.fim) : "nesse período";
-              const volta = disp.volta_em != null ? ` Volta em ${diaBr(disp.volta_em)}.` : "";
-              const extra = textoDasOpcoes(opcoes, pergunta.inicio);
-              parte.fala = `${nome} não está disponível ${quando}.${volta}${
-                extra || " Não tenho outro carro na frota nesse período."
-              }`;
-            }
-            partes.push(parte);
-            if (disp.ok && disp.situacao !== "consulta_indisponivel") {
+              if (lista.ok) jaConsultadas.push("moope_listar_oferta");
+            } else {
+              const parte = parteDisponibilidade({ ...pergunta, q: nome }, disp);
+              if (disp.situacao !== "disponivel") {
+                const opcoes = await opcoesDoCatalogo(
+                  admin,
+                  orgId,
+                  deps,
+                  pergunta.inicio,
+                  (item) => item.modelo === carro.modelo,
+                  carro,
+                );
+                const quando =
+                  pergunta.inicio && pergunta.fim ? periodo(pergunta.inicio, pergunta.fim) : "nesse período";
+                const volta = disp.volta_em != null ? ` Volta em ${diaBr(disp.volta_em)}.` : "";
+                const extra = textoDasOpcoes(opcoes, pergunta.inicio);
+                parte.fala = `${nome} não está disponível ${quando}.${volta}${
+                  extra || " Não tenho outro carro na frota nesse período."
+                }`;
+              }
+              partes.push(parte);
               jaConsultadas.push("moope_consultar_disponibilidade");
             }
           }
@@ -1289,7 +1346,10 @@ export async function resolverPerguntaDeFrota(
         }
       }
       if (pergunta.querPreco) {
-        partes.push(partePreco(pergunta.q, semAcento(texto), { ok: true, itens: frota.itens }));
+        const dias =
+          pergunta.inicio && pergunta.fim ? diasEntre(pergunta.inicio, pergunta.fim) : null;
+        const nome = qDaFrota(pergunta.q, frota.itens);
+        partes.push(partePreco(nome, semAcento(texto), { ok: true, itens: frota.itens }, dias));
       }
       if (pergunta.querVolta && !pergunta.querDisponibilidade) {
         partes.push(parteVolta(pergunta.q, { ok: true, itens: frota.itens }));
