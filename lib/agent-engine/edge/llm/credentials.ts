@@ -103,6 +103,42 @@ export function llmEdgeConfigFromEnv(env: {
   };
 }
 
+const NAO_E_CONVERSA = /embed|whisper|moderation|tts|dall-e|transcri|audio|image|realtime/i;
+
+function modeloCabe(provider: string, model: string): boolean {
+  if (provider === "anthropic") return model.startsWith("claude-");
+  if (provider === "openai") return /^(gpt-|o\d|chatgpt-)/.test(model);
+  if (provider === "google") return model.startsWith("gemini");
+  return true;
+}
+
+/**
+ * O padrão da organização às vezes nomeia um modelo de outra família enquanto
+ * a chave validada é de outro provedor. Mandar esse nome para a chave errada
+ * falha, e a tela dizia que a chave não existia.
+ */
+export function modeloCompativel(
+  provider: string,
+  preferido: string | null,
+  disponiveis: readonly string[] | null | undefined,
+): string | null {
+  const lista = disponiveis ?? [];
+  if (
+    preferido &&
+    modeloCabe(provider, preferido) &&
+    (lista.length === 0 || lista.includes(preferido)) &&
+    !NAO_E_CONVERSA.test(preferido)
+  ) {
+    return preferido;
+  }
+  const conversa = lista.find((m) => modeloCabe(provider, m) && !NAO_E_CONVERSA.test(m));
+  if (conversa) return conversa;
+  if (provider === "openai") return "gpt-4.1";
+  if (provider === "anthropic") return "claude-sonnet-4-6";
+  if (provider === "google") return "gemini-2.5-flash";
+  return preferido;
+}
+
 /** Org sem credencial LLM utilizável — erro tipado, mensagem sem valores (credencial fora). */
 export class LlmNotConfiguredError extends Error {
   override readonly name = 'llm_not_configured';
@@ -294,25 +330,24 @@ export async function resolveOrgLlmConfig(
   // Credencial: a ESCOLHIDA na versão publicada quando houver (ainda exigindo
   // ativa+validada — publish valida, mas a credencial pode ser revogada depois);
   // senão a mais recente ativa/validada do provider. Sempre escopada pela org.
+  type LinhaDeCredencial = {
+    provider?: string;
+    api_key_encrypted: unknown;
+    api_key_iv: unknown;
+    api_key_tag: unknown;
+    models_available?: string[] | null;
+  };
   const { rows: credRows } = override?.credentialId
-    ? await db.query<{
-        api_key_encrypted: unknown;
-        api_key_iv: unknown;
-        api_key_tag: unknown;
-      }>(
-        `select api_key_encrypted, api_key_iv, api_key_tag
+    ? await db.query<LinhaDeCredencial>(
+        `select provider, api_key_encrypted, api_key_iv, api_key_tag, models_available
          from ai_provider_credentials
          where organization_id = $1 and id = $2
            and is_active and validated_at is not null
          limit 1`,
         [organizationId, override.credentialId],
       )
-    : await db.query<{
-        api_key_encrypted: unknown;
-        api_key_iv: unknown;
-        api_key_tag: unknown;
-      }>(
-        `select api_key_encrypted, api_key_iv, api_key_tag
+    : await db.query<LinhaDeCredencial>(
+        `select provider, api_key_encrypted, api_key_iv, api_key_tag, models_available
          from ai_provider_credentials
          where organization_id = $1 and provider = $2
            and is_active and validated_at is not null
@@ -321,9 +356,13 @@ export async function resolveOrgLlmConfig(
         [organizationId, provider],
       );
 
+  let providerEfetivo = provider;
+  let modelosDaChave: string[] | null = null;
   let apiKey: string;
   const cred = credRows[0];
   if (cred !== undefined) {
+    if (cred.provider) providerEfetivo = cred.provider;
+    modelosDaChave = cred.models_available ?? null;
     apiKey = decryptKey({
       ciphertext: byteaToBuffer(cred.api_key_encrypted),
       iv: byteaToBuffer(cred.api_key_iv),
@@ -336,13 +375,31 @@ export async function resolveOrgLlmConfig(
   } else if (provider === 'openrouter' && cfg.openrouterApiKey) {
     apiKey = cfg.openrouterApiKey;
   } else {
-    throw new LlmNotConfiguredError();
+    const { rows: outras } = await db.query<LinhaDeCredencial>(
+      `select provider, api_key_encrypted, api_key_iv, api_key_tag, models_available
+         from ai_provider_credentials
+        where organization_id = $1
+          and is_active and validated_at is not null
+          and provider in ('anthropic', 'openai', 'google', 'openrouter')
+        order by created_at desc
+        limit 1`,
+      [organizationId],
+    );
+    const outra = outras[0];
+    if (!outra?.provider) throw new LlmNotConfiguredError();
+    providerEfetivo = outra.provider;
+    modelosDaChave = outra.models_available ?? null;
+    apiKey = decryptKey({
+      ciphertext: byteaToBuffer(outra.api_key_encrypted),
+      iv: byteaToBuffer(outra.api_key_iv),
+      tag: byteaToBuffer(outra.api_key_tag),
+    });
   }
 
   return {
-    provider,
+    provider: providerEfetivo,
     apiKey,
-    defaultModel: settings.default_model ?? null,
+    defaultModel: modeloCompativel(providerEfetivo, settings.default_model ?? null, modelosDaChave),
     params: settings.params,
     enabledModels: settings.enabled_models,
     orcamento,

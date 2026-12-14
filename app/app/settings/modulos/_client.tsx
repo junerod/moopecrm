@@ -48,7 +48,7 @@ export function ModulosClient() {
         testid="modulo-diagnostico"
         interruptor="interruptor-diagnostico"
         titulo="Diagnóstico"
-        texto="Ligado, Diagnóstico entra no menu e o início ganha o botão para perguntar o que está acontecendo. A conversa só lê: não manda mensagem e não move o funil."
+        texto="Nasce ligado. No menu e no início dá para perguntar o que está acontecendo. A conversa só lê: não manda mensagem e não move o funil. Desligar esconde os dois."
         ligado={diagnostico}
         disabled={consulta.isLoading}
         onClick={() => void alternar("diagnostico", !diagnostico)}

@@ -9,9 +9,10 @@ describe("módulo do catálogo", () => {
     expect(catalogoLigado({})).toBe(false);
     expect(catalogoLigado({ modulos: { catalogo: "true" } })).toBe(false);
     expect(catalogoLigado({ modulos: { catalogo: true } })).toBe(true);
-    expect(diagnosticoLigado(null)).toBe(false);
+    expect(diagnosticoLigado(null)).toBe(true);
     expect(diagnosticoLigado({ modulos: { diagnostico: true } })).toBe(true);
-    expect(diagnosticoLigado({ modulos: { catalogo: true } })).toBe(false);
+    expect(diagnosticoLigado({ modulos: { catalogo: true } })).toBe(true);
+    expect(diagnosticoLigado({ modulos: { diagnostico: false } })).toBe(false);
   });
 
   it("a consulta só entra no turno com o módulo ligado", () => {

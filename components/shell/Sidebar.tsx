@@ -68,7 +68,7 @@ export function SidebarContent({
   const modulos = useModulos();
   const todos = sidebarGroups(user.is_platform_admin, activeOrg?.role ?? null, {
     catalogo: modulos.data?.data.catalogo === true,
-    diagnostico: modulos.data?.data.diagnostico === true,
+    diagnostico: modulos.data ? modulos.data.data.diagnostico === true : true,
   });
   // Configurações sai da área que rola e vai para o rodapé fixo: medido em
   // 1280x768, ele caía fora da dobra mesmo em telas de 1080px.

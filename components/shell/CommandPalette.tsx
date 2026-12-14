@@ -65,7 +65,7 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
   const visiveis = useMemo(() => {
     const doTenant = searchable(user.is_platform_admin, activeOrg?.role ?? null, {
       catalogo: modulos.data?.data.catalogo === true,
-      diagnostico: modulos.data?.data.diagnostico === true,
+      diagnostico: modulos.data ? modulos.data.data.diagnostico === true : true,
     });
     if (!user.is_platform_admin) return doTenant;
     const porta: NavDestination = {

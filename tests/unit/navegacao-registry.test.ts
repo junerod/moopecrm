@@ -125,7 +125,9 @@ describe("sidebarGroups", () => {
   });
 
   it("módulo desligado sai do menu e o diagnóstico entra quando liga", () => {
-    const desligado = sidebarGroups(true, null).flatMap((g) => g.items.map((i) => i.href));
+    const desligado = sidebarGroups(true, null, { catalogo: false, diagnostico: false }).flatMap(
+      (g) => g.items.map((i) => i.href),
+    );
     expect(desligado).not.toContain("/app/catalogo");
     expect(desligado).not.toContain("/app/casa");
     expect(desligado).not.toContain("/app/analise");

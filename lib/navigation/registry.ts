@@ -96,8 +96,9 @@ export interface NavDestination {
   /** Ausente = só no hub. `true` = uso diário, sobe para o sidebar. */
   sidebar?: boolean;
   /**
-   * Porta de um módulo que nasce desligado. Sem isto no objeto de módulos,
-   * o destino sai do menu e da busca. A URL continua existindo.
+   * Porta de um módulo. Sem `true` no objeto de módulos, o destino sai do
+   * menu e da busca. A URL continua existindo. Catálogo nasce desligado;
+   * diagnóstico nasce ligado.
    */
   modulo?: "catalogo" | "diagnostico";
   healthDot?: boolean;
@@ -797,7 +798,8 @@ export function canSee(d: NavDestination, isPlatformAdmin: boolean, role: Role |
 
 export type ModulosNoMenu = { catalogo: boolean; diagnostico: boolean };
 
-const MODULOS_DESLIGADOS: ModulosNoMenu = { catalogo: false, diagnostico: false };
+/** Catálogo nasce desligado. Diagnóstico nasce ligado. */
+const MODULOS_DESLIGADOS: ModulosNoMenu = { catalogo: false, diagnostico: true };
 
 function moduloAberto(d: NavDestination, modulos: ModulosNoMenu): boolean {
   if (!d.modulo) return true;

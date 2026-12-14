@@ -970,7 +970,7 @@ export function HomeDashboard({
         </p>
       ) : (
         <>
-          {manager && modulos.data?.data.diagnostico === true ? (
+          {manager && (modulos.data ? modulos.data.data.diagnostico === true : true) ? (
             <Link
               href="/app/analise"
               data-testid="home-analise"

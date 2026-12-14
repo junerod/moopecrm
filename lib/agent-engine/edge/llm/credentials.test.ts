@@ -63,6 +63,42 @@ describe("resolveOrgLlmConfig — chave de plataforma por provider", () => {
     expect(out.apiKey).toBe("chave-byok-da-org");
   });
 
+  it("usa a chave validada de outro provedor quando o padrão aponta para um sem chave", async () => {
+    const db = {
+      query: async (sql: string) => {
+        if (String(sql).includes("settings->'llm'") || String(sql).includes("as llm")) {
+          return {
+            rows: [
+              {
+                llm: {
+                  provider: "anthropic",
+                  default_model: "claude-sonnet-5",
+                  enabled_models: [],
+                },
+              },
+            ],
+          };
+        }
+        if (String(sql).includes("provider = $2")) return { rows: [] };
+        return {
+          rows: [
+            {
+              provider: "openai",
+              api_key_encrypted: "x",
+              api_key_iv: "y",
+              api_key_tag: "z",
+              models_available: ["text-embedding-ada-002", "gpt-4.1"],
+            },
+          ],
+        };
+      },
+    } as never;
+    const out = await resolveOrgLlmConfig(db, {}, "org-1");
+    expect(out.provider).toBe("openai");
+    expect(out.apiKey).toBe("chave-byok-da-org");
+    expect(out.defaultModel).toBe("gpt-4.1");
+  });
+
   it("sem BYOK e sem chave de plataforma, falha em vez de inventar", async () => {
     await expect(
       resolveOrgLlmConfig(poolFake({ provider: "openai" }, SEM_BYOK), {}, "org-1"),

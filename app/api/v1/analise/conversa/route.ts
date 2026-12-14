@@ -177,15 +177,22 @@ export async function POST(req: NextRequest): Promise<Response> {
       { requestId },
     );
   } catch (err) {
-    if (
-      err instanceof LlmNotConfiguredError ||
-      err instanceof LlmProviderUnknownError ||
-      err instanceof LlmModelNotEnabledError
-    ) {
+    if (err instanceof LlmNotConfiguredError) {
       return ok(
         {
           texto:
-            "A inteligência desta empresa ainda não está ligada. O retrato acima é calculado sem ela. Conecte um modelo em Provedores para perguntar em conversa.",
+            "Não há chave validada para responder. Em Provedores, confirme que a chave está ativa. O retrato acima continua.",
+          consultas: [],
+          sem_modelo: true,
+        },
+        { requestId },
+      );
+    }
+    if (err instanceof LlmProviderUnknownError || err instanceof LlmModelNotEnabledError) {
+      return ok(
+        {
+          texto:
+            "A chave está ligada, mas o modelo deste ponto não está liberado. O retrato acima continua. Ajuste o modelo em Provedores.",
           consultas: [],
           sem_modelo: true,
         },

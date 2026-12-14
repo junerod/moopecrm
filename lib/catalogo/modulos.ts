@@ -17,9 +17,16 @@ export function catalogoLigado(settings: unknown): boolean {
   return interruptor(settings, "catalogo");
 }
 
-/** O diagnóstico nasce desligado. Ausente não é ligado. */
+/**
+ * O diagnóstico nasce ligado. Só desliga com `false` explícito.
+ * Ausente, null ou lixo continuam ligados — o contrário do catálogo.
+ */
 export function diagnosticoLigado(settings: unknown): boolean {
-  return interruptor(settings, "diagnostico");
+  if (!settings || typeof settings !== "object") return true;
+  const modulos = (settings as { modulos?: unknown }).modulos;
+  if (!modulos || typeof modulos !== "object") return true;
+  if (!Object.prototype.hasOwnProperty.call(modulos, "diagnostico")) return true;
+  return (modulos as { diagnostico?: unknown }).diagnostico === true;
 }
 
 /**
