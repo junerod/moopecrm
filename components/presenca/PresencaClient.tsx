@@ -93,12 +93,10 @@ function Respostas({
         </p>
       ) : null}
       {aberto && dados?.situacao === "pronto" && dados.comentarios.length === 0 && quantidade > 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Este post tem {quantidade} {quantidade === 1 ? "comentário" : "comentários"}, e a Meta não
-          entregou o texto. Sem o texto, a caixa de entrada também fica sem ele.{" "}
-          <a className="underline" href="/api/v1/channels/direct/oauth?ampliar=1">
-            Pedir o texto à Meta
-          </a>
+        <p className="text-xs text-muted-foreground" data-testid="comentario-sem-texto">
+          Este post tem {quantidade} {quantidade === 1 ? "comentário" : "comentários"}. A Meta confirma
+          a quantidade e manda a lista vazia. Autorizar de novo não libera o texto: a conexão já está
+          feita, e a caixa de entrada também fica sem ele.
         </p>
       ) : null}
       {aberto && dados?.situacao === "pronto" && dados.comentarios.length === 0 && quantidade === 0 ? (
