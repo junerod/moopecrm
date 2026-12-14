@@ -24,7 +24,12 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { ackToStatus } from "@/lib/types/messaging";
 import { ehIdentificadorTecnico, ehLixoDeCanal } from "@/lib/contacts/rotulo-do-contato";
 import { nomeDoPayloadWaha, type WahaEnvelope, type WahaPayload } from "@/lib/waha/envelope";
-import { calarAutomaticoPeloCelular } from "@/lib/inbox/calar-pelo-celular";
+import {
+  calarAutomaticoPeloCelular,
+  haEnvioNossoComOMesmoTexto,
+  pausaPeloCelularCabe,
+  soltarPausaSeFoiEcoDoCrm,
+} from "@/lib/inbox/calar-pelo-celular";
 import { tentarAberturaDeLigacao } from "@/lib/inbox/enviar-abertura-ligacao";
 import { fraseDaLigacao, idExternoDaLigacao, ligacaoPerdidaEm, metadataDepoisDaLigacao } from "@/lib/waha/ligacao";
 import { bareWaMessageId, chatIdFromWaMessageId, ehOMesmoIdExterno } from "@/lib/waha/message-id";
@@ -613,6 +618,10 @@ async function handleInbound(
 
   await markConversation(admin, session.organization_id, conversationId, "inbound", previewFromMessage(p), now);
 
+  // Pausa gravada pelo eco do próprio envio deixa o cliente sem resposta.
+  // Solta antes do despacho, para esta mensagem ainda acordar o automático.
+  await soltarPausaSeFoiEcoDoCrm(admin, session.organization_id, conversationId);
+
   await audit({
     action: "message.received",
     organizationId: session.organization_id,
@@ -840,18 +849,33 @@ async function handleOutboundFromUserPhone(
   await markConversation(admin, session.organization_id, conversationId, "outbound", previewFromMessage(p), now);
 
   // Quem digitou no aparelho assumiu esta conversa. O silêncio é durável —
-  // o mesmo de Assumir na Inbox — porque a mensagem seguinte pode ser a
-  // resposta de quem a empresa procurou, e o automático não pode falar no
-  // lugar dela. A volta é Devolver ao automático. O eco do nosso próprio
-  // envio não chega aqui (saiu em envioJaRegistrado). O cancelamento abaixo
-  // pega a frase que a IA já estava escrevendo neste instante.
-  await calarAutomaticoPeloCelular({
-    supabase: admin,
-    organizationId: session.organization_id,
-    conversationId,
-    contactId,
-    requestId,
-  });
+  // o mesmo de Assumir na Inbox. O eco do CRM (`source: "api"`, ou o mesmo
+  // texto de um envio nosso que ainda não tem id) NÃO cala: senão o
+  // automático para no meio da resposta e o cliente fica sem retorno. A
+  // volta de uma pausa verdadeira é Devolver ao automático. O cancelamento
+  // abaixo pega a frase que a IA já estava escrevendo neste instante.
+  const texto = bodyOf(p);
+  let ecoDoCrm = p.source === "api";
+  let consultaFalhou = false;
+  if (!ecoDoCrm && texto.trim() !== "") {
+    const busca = await haEnvioNossoComOMesmoTexto(
+      admin,
+      session.organization_id,
+      conversationId,
+      texto,
+    );
+    ecoDoCrm = busca.eco;
+    consultaFalhou = busca.falhou;
+  }
+  if (pausaPeloCelularCabe({ source: p.source, ecoDoCrm, consultaFalhou })) {
+    await calarAutomaticoPeloCelular({
+      supabase: admin,
+      organizationId: session.organization_id,
+      conversationId,
+      contactId,
+      requestId,
+    });
+  }
 
   await invalidarJobsConversacionaisSupabase(
     {

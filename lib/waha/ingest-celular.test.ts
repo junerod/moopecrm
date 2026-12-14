@@ -41,6 +41,7 @@ interface LinhaMessage {
   direction?: string;
   body?: string | null;
   sent_via?: string;
+  conversation_id?: string;
   [k: string]: unknown;
 }
 
@@ -71,19 +72,31 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
   const consulta = () => {
     let org: string | null = null;
     let externos: string[] = [];
+    let vias: string[] = [];
     let sufixo: string | null = null;
+    const filtros: Record<string, string> = {};
     const casa = (m: LinhaMessage) => {
-      if (m.organization_id !== org || m.external_id === null) return false;
+      if (org && m.organization_id !== org) return false;
+      if (vias.length > 0 || filtros.body !== undefined) {
+        if (filtros.conversation_id && m.conversation_id !== filtros.conversation_id) return false;
+        if (filtros.direction && m.direction !== filtros.direction) return false;
+        if (filtros.body !== undefined && m.body !== filtros.body) return false;
+        if (vias.length > 0 && !vias.includes(String(m.sent_via ?? ""))) return false;
+        return true;
+      }
+      if (m.external_id === null) return false;
       if (externos.includes(m.external_id)) return true;
       return sufixo !== null && m.external_id.endsWith(sufixo);
     };
     const q = {
       eq(coluna: string, valor: string) {
         if (coluna === "organization_id") org = valor;
+        filtros[coluna] = valor;
         return q;
       },
       in(coluna: string, valores: string[]) {
         if (coluna === "external_id") externos = valores;
+        if (coluna === "sent_via") vias = valores;
         return q;
       },
       like(coluna: string, pattern: string) {
@@ -372,6 +385,20 @@ describe("eco do próprio envio", () => {
     expect(messages).toHaveLength(2);
   });
 
+  it("o eco do envio do CRM (source api) não pausa o automático", async () => {
+    const { admin, updates } = bancoDeMentira();
+    await dispatchWahaEvent(
+      admin as never,
+      SESSION as never,
+      envelope({ ...CELULAR_NOWEB, source: "api" }),
+      "req-1",
+    );
+    expect(
+      updates.some((u) => u.patch.bot_silenced_until === "infinity"),
+      "a resposta da IA voltou pelo webhook e calou a conversa que ela mesma atende",
+    ).toBe(false);
+  });
+
   it("JANELA CONHECIDA: enquanto o envio está `queued` sem external_id, o eco duplica", async () => {
     // ⚠️ Documenta um defeito conhecido, não o aprova. Se alguém fechar a
     // janela, este caso fica vermelho — e é para ficar: o número certo passa a
@@ -385,13 +412,24 @@ describe("eco do próprio envio", () => {
     // Antes do PR isso não aparecia no NOWEB porque o eco era descartado junto
     // com as mensagens legítimas do celular. É o preço de consertar aquilo: no
     // engine padrão do kit, esta duplicação em corrida é comportamento NOVO.
-    const { admin, messages } = bancoDeMentira([
-      { organization_id: "org-1", external_id: null, direction: "outbound", body: "respondi por aqui mesmo" },
+    const { admin, messages, updates } = bancoDeMentira([
+      {
+        organization_id: "org-1",
+        conversation_id: "conversa-1",
+        external_id: null,
+        direction: "outbound",
+        sent_via: "ai",
+        body: "respondi por aqui mesmo",
+      },
     ]);
 
     await dispatchWahaEvent(admin as never, SESSION as never, envelope(CELULAR_NOWEB), "req-1");
 
     expect(messages, "se virou 1, a janela foi fechada — atualize este caso").toHaveLength(2);
+    expect(
+      updates.some((u) => u.patch.bot_silenced_until === "infinity"),
+      "a janela sem id não pode calar o automático: o eco ainda não casa com o envio",
+    ).toBe(false);
   });
 
   it("envio gravado com o chat @c.us não duplica quando o eco chega em @lid", async () => {

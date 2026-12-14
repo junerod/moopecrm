@@ -70,6 +70,12 @@ export const wahaPayloadSchema = z.looseObject({
   from: texto,
   to: texto,
   fromMe: booleano,
+  /**
+   * De onde a mensagem fromMe saiu. `app` é o celular da empresa. `api` é o
+   * envio do próprio CRM (atendente ou automático), que volta no webhook como
+   * se fosse o aparelho. Sem este campo, os dois são indistinguíveis.
+   */
+  source: texto,
   body: texto,
   type: texto,
   hasMedia: booleano,
