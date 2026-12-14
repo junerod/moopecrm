@@ -854,10 +854,10 @@ async function handleOutboundFromUserPhone(
   // automático para no meio da resposta e o cliente fica sem retorno. A
   // volta de uma pausa verdadeira é Devolver ao automático. O cancelamento
   // abaixo pega a frase que a IA já estava escrevendo neste instante.
-  const texto = bodyOf(p);
+  const texto = (bodyOf(p) ?? "").trim();
   let ecoDoCrm = p.source === "api";
   let consultaFalhou = false;
-  if (!ecoDoCrm && texto.trim() !== "") {
+  if (!ecoDoCrm && texto !== "") {
     const busca = await haEnvioNossoComOMesmoTexto(
       admin,
       session.organization_id,
