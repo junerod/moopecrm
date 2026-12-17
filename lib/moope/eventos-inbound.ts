@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
+import { fraseDoComparecimento } from "@/lib/moope/comparecimento-facejus";
 import { upsertPessoa } from "@/lib/moope/pessoa";
 import { telefoneE164 } from "@/lib/moope/telefone";
 import type {
@@ -66,6 +67,10 @@ export async function processarEventoInbound(
   }
   if (insErr) {
     return { ok: false, motivo: insErr.message };
+  }
+
+  if (type === "appointment.attendance") {
+    return registrarComparecimento(admin, orgId, externalId, payload);
   }
 
   if (type === "person.upserted") {
@@ -325,4 +330,54 @@ async function garantirLink(
     link_kind: "moope",
     metadata: { moope_external_id: externalId },
   } as never);
+}
+
+async function registrarComparecimento(
+  admin: SupabaseClient,
+  orgId: string,
+  externalId: string,
+  payload: Record<string, unknown>,
+): Promise<ResultadoDoEvento> {
+  const frase = fraseDoComparecimento(payload);
+  if (!frase) return { ok: true, motivo: "comparecimento_invalido" };
+  const personId = typeof payload.person_external_id === "string" ? payload.person_external_id.trim() : "";
+  if (!/^\d{1,20}$/.test(personId)) return { ok: true, motivo: "sem_pessoa" };
+
+  const { data: contatos, error: erroContato } = await admin
+    .from("contacts")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("source_metadata->>moope_external_id", personId)
+    .limit(1);
+  if (erroContato) return { ok: false, motivo: erroContato.message };
+  const contactId = String((contatos?.[0] as { id?: string } | undefined)?.id || "");
+  if (!contactId) return { ok: true, motivo: "contato_ausente" };
+
+  const { data: leads, error: erroLead } = await admin
+    .from("crm_leads")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("contact_id", contactId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (erroLead) return { ok: false, motivo: erroLead.message };
+  const leadId = String((leads?.[0] as { id?: string } | undefined)?.id || "");
+  if (!leadId) return { ok: true, motivo: "sem_lead" };
+
+  const gravou = await emitLeadActivity(admin, {
+    organizationId: orgId,
+    leadId,
+    contactId,
+    type: frase.type,
+    sourceModule: "facejus",
+    sourceId: externalId,
+    actor: ACTOR_SISTEMA,
+    reason: frase.reason,
+    payload: {
+      outcome: payload.outcome ?? null,
+      starts_at: payload.starts_at ?? null,
+    },
+  });
+  if (!gravou.ok) return { ok: false, motivo: gravou.error };
+  return { ok: true, contact_id: contactId, lead_id: leadId };
 }

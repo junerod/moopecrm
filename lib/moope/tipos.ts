@@ -7,6 +7,7 @@ export const MOOPE_INBOUND_TYPES = [
   "contract.changed",
   "process.changed",
   "debt.changed",
+  "appointment.attendance",
 ] as const;
 export type MoopeInboundType = (typeof MOOPE_INBOUND_TYPES)[number];
 
