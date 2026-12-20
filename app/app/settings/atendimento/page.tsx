@@ -23,11 +23,13 @@ import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { DEFAULT_VISIBILITY_MODE, ROLE_RANK, type VisibilityMode } from "@/lib/auth/types";
 import { lerAiMode } from "@/lib/ai/execucao/modos";
+import { cicloSdrLigado } from "@/lib/comercial/ciclo-sdr";
 import { routingConfigSchema } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { RecomecarFila } from "@/components/inbox/RecomecarFila";
 import { Card } from "@/components/ui/card";
 import { AiModeForm } from "./_ai-mode";
+import { CicloSdrForm } from "./_ciclo-sdr";
 import { AtendimentoForm } from "./_form";
 
 export const dynamic = "force-dynamic";
@@ -84,6 +86,8 @@ export default async function AtendimentoSettingsPage() {
       ) : null}
 
       <AiModeForm initial={{ configured: lerAiMode(settings.ai_mode) }} />
+
+      <CicloSdrForm initial={{ ligado: cicloSdrLigado(settings) }} />
     </div>
   );
 }

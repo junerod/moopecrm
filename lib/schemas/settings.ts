@@ -87,6 +87,14 @@ export const aiModePatchSchema = z.object({
 });
 
 /**
+ * organizations.settings.ciclo_sdr — comando opcional. Ausente = desligado.
+ * Ligar não altera ai_mode, routing nem o escopo de funil do assistente.
+ */
+export const cicloSdrPatchSchema = z.object({
+  ligado: z.boolean(),
+});
+
+/**
  * `organizations.settings.crm` — knobs comerciais do tenant, sem coluna nova.
  * `inbound_pipeline_id` é o funil onde conversa nova vira oportunidade.
  * Ausente/null = cair no `is_default` (compatibilidade).

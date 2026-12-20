@@ -170,7 +170,9 @@ export function AssistenteSimplesForm({
           <p className="text-sm text-muted-foreground">
             A organização hoje está em <strong>{ROTULO_DO_MODO_IA[aiMode].titulo}</strong>. Esse
             modo vale para todos os assistentes — a escolha acima fica registrada neste
-            assistente, e o detalhe se edita depois.
+            assistente e só vale quando o modo da organização for o mesmo. O detalhe se edita
+            depois. Levar o próximo passo combinado para o card é outro comando, o Ciclo SDR,
+            em Distribuição de atendimento, e ele começa desligado.
           </p>
           {funcao === "personalizado" ? (
             <div className="space-y-2">

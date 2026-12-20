@@ -464,6 +464,7 @@ export const AUDIT_ACTIONS = [
   "modulos.diagnostico_alterado",
   "ligacoes.abertura_configurada",
   "mcp.oauth_autorizado",
+  "ciclo_sdr.config_changed",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

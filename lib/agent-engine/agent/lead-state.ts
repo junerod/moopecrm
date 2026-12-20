@@ -18,6 +18,8 @@
  */
 import { z } from 'zod';
 
+import { projetarCicloSdrSeLigado } from '@/lib/comercial/ciclo-sdr';
+
 import type { Queryable } from '../queue/queue';
 
 export const LEAD_STAGES = [
@@ -246,6 +248,20 @@ export async function applyLeadStateUpdate(
   } else {
     const { rows } = await db.query<LeadStateRow>(upsert, upsertParams);
     state = rows[0]!;
+  }
+
+  // Ciclo SDR: só age se a organização ligou o comando. Desligado, esta
+  // chamada lê o settings e devolve o mesmo estado — a proposta continua
+  // esperando aprovação humana. Falha da projeção não desfaz o upsert.
+  if (input.next_action !== undefined) {
+    state = await projetarCicloSdrSeLigado(db, {
+      tenantId: ids.tenantId,
+      contactId: ids.leadId,
+      propostaReescrita: true,
+      proposta: state.next_action,
+      jobId: ids.jobId ?? null,
+      state,
+    });
   }
 
   const message = transition

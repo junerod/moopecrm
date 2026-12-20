@@ -3,7 +3,9 @@
  *
  * CANÔNICO: a linha de demanda (texto + quando + dono humano).
  * DERIVADO: Inbox, Kanban, Agenda, Hoje (leituras da mesma linha).
- * APENAS IA: `lead_state.next_action` — vira canônico só quando o humano aprova.
+ * APENAS IA: `lead_state.next_action` — vira canônico quando o humano aprova.
+ * Com o comando Ciclo SDR ligado, também vira canônico se o card ainda não
+ * tem passo. Desligado, o fluxo de aprovação permanece o único caminho.
  * APENAS VISUAL: chips/atraso — calculados aqui, nunca persistidos.
  *
  * Agenda `calendar_appointments` continua sendo compromisso COMBINADO com o
