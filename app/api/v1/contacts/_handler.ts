@@ -284,7 +284,8 @@ export async function getContactHandler(
 
     const role = membership?.role as string | undefined;
     const rank = role ? (ROLE_RANK[role] ?? 0) : 0;
-    if (rank < ROLE_RANK.manager!) {
+    const { data: donoDaInstalacao } = await supabase.rpc("fn_is_platform_admin");
+    if (rank < ROLE_RANK.manager! && donoDaInstalacao !== true) {
       cpfDecryptDenied = true;
     } else {
       const { data: dec, error: decErr } = await supabase.rpc("decrypt_cpf", {

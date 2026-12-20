@@ -251,6 +251,8 @@ aplica.
 | `20261211230000` | `0222_documentos_e_proposta_docx` | **Proposta em Word, PDF fechado e documentos da ficha.** O byte fica no R2 (`moope-crm`). O catálogo ganha disponibilidade visível, sob encomenda ou fora de linha — não é estoque. Anonimizar apaga o texto da proposta e o título do documento. |
 | `20261213120000` | `0223_ligacao_perdida_na_caixa` | **Aba Ligações.** `fn_mark_conversation_message` no outbound tira `conversations.metadata.ligacao_perdida_em`. Índice parcial para a lista. Backfill: chamada encerrada, sem accepted da mesma chamada e sem saída depois. Não envia mensagem. |
 | `20261214180000` | `0224_oauth_do_chatgpt` | **Login do ChatGPT.** Cliente da instalação, código e refresh com a empresa de quem entrou. O token de acesso reusa `api_tokens`. Sem chave compartilhada. |
+| `20261215200000` | `0225_dono_grava_bot_e_resposta` | **Menu do bot e resposta rápida no modo de suporte.** As policies de `followup_flow_*` e a escrita de `message_templates` passam a aceitar `fn_is_platform_admin()`, no mesmo molde do funil. Sem isto o dono da instalação, dentro da empresa do cliente e sem ser membro, leva erro de RLS ao salvar o menu e a resposta da equipe. O agente continua sem gravar resposta compartilhada. |
+| `20261220140000` | `0226_impersonate_opera_a_empresa` | **Impersonate opera o assistente e o restante da empresa.** A ficha lê `ai_agent_versions` com o JWT; a policy só aceitava membro, então a tela abria sem versão. A escrita da chave, os roteadores, os casos, a memória, as skills e o storage da política de IA passam a aceitar `fn_is_platform_admin()`. O membro continua na regra de antes. |
 
 ## Reproducibility
 
