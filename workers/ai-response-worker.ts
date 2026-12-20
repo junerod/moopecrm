@@ -37,6 +37,7 @@ import {
 import { computeCost } from "@/lib/ai/cost";
 import { logInvocation } from "@/lib/ai/log-invocation";
 import { renderSystemPrompt } from "@/lib/ai/render-system-prompt";
+import { comDiscernimento } from "@/lib/agent-engine/agent/discernimento";
 import { triggerHandoff } from "@/lib/ai/handoff/orchestrator";
 import { checkG1, checkG3, checkG4Legal, checkG4Stage } from "@/lib/ai/handoff/triggers";
 import { decidirEnvioConversacional } from "@/lib/inbox/comando-da-conversa";
@@ -890,7 +891,7 @@ async function invokeBot(ctx: BotContext, model: LanguageModel): Promise<BotResp
   const start = Date.now();
   const result = await generateText({
     model,
-    system: renderedSystem,
+    system: comDiscernimento(renderedSystem),
     messages,
     headers,
   });

@@ -38,6 +38,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit";
 import type { McpAuthResult } from "@/lib/mcp/auth";
 import type { McpContext } from "@/lib/mcp/types";
+import { comDiscernimento } from "@/lib/agent-engine/agent/discernimento";
 import { computeCostCents } from "./cost";
 import { finalizeRun } from "./finalize";
 import { sendFinalResponse } from "./finalize";
@@ -494,7 +495,8 @@ export async function runAgent(input: RunAgentInput): Promise<RunAgentResult> {
 
     const result = await generateText({
       model,
-      system: version.system_prompt,
+      // Mesmo bloco do worker: o teste da tela precisa medir o WhatsApp.
+      system: comDiscernimento(version.system_prompt),
       messages,
       tools,
       stopWhen: [stepCountIs(version.max_steps), budgetGuard],

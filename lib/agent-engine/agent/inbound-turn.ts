@@ -97,6 +97,7 @@ import { DECLARACAO_INSTRUCTION, declaracaoDoTurnoSchema, promessasEmAberto, typ
 import { projetarContexto, projetarRetornoDeTool, turnoProjeta, type ContextoProjetado } from './projecao';
 import { capacidadesEntreguesAoOperador, catalogoEntregueAoOperador } from './entrega-de-capacidade';
 import { composeSystemPrompt, loadOrgMemory, renderOrgMemory } from './org-memory';
+import { comDiscernimento } from './discernimento';
 import { matchesHandoffKeyword } from './agent-config';
 import { msAteAJanelaAbrir } from './janela-de-atendimento';
 import { msAteASecretariaPoderFalar } from '@/lib/escritorio/secretaria';
@@ -1413,10 +1414,13 @@ async function executarTurnoDoAgente(
   });
   // Spec 15 §5.2: bloco das tools de caso SEMPRE residente (não invalida o prefixo
   // cacheável — mesmo espírito do índice de skills) quando a tela habilita.
-  const system =
+  const systemWithCases =
     agentConfig !== null && agentConfig.casesEnabled
       ? `${systemWithMemory}\n\n${CASES_SYSTEM_BLOCK}`
       : systemWithMemory;
+  // Discernimento no runtime: o playbook publicado da instalação antiga não
+  // ganha regra nova sozinho, e o teste da tela precisa ler a mesma instrução.
+  const system = comDiscernimento(systemWithCases);
   const previous = await latestCheckpoint(pool, tenantId, leadId);
   const leadState = await getLeadState(pool, tenantId, leadId);
   const openingContext = await getLeadContext(
