@@ -24,7 +24,7 @@ const COMERCIAL = "+556192089343";
 const TATIANA = "+5531984246434";
 
 function contato(phone: string, leadEnabled: boolean): AssessorContact {
-  return { id: phone, name: "", phone, leadEnabled, replyEnabled: false };
+  return { id: phone, name: "", phone, leadEnabled, replyEnabled: false, copyEnabled: false };
 }
 
 describe("o destino do aviso é o número pedido", () => {

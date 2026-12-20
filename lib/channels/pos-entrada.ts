@@ -125,11 +125,22 @@ export async function aplicarEfeitosPosEntrada(
   if (!entrada.semDespachoAutomatico) {
     await pedirDespachoDoAgente(admin, entrada);
   }
-  const { avisarAssessorSeClienteNovo, avisarAssessorSeLeadRespondeu } = await import(
-    "@/lib/assessor/avisar"
-  );
+  const {
+    avisarAssessorSeClienteNovo,
+    avisarAssessorSeLeadRespondeu,
+    avisarAssessorCopiaDaMensagem,
+  } = await import("@/lib/assessor/avisar");
   await avisarAssessorSeClienteNovo(admin, entrada);
   await avisarAssessorSeLeadRespondeu(admin, entrada);
+  await avisarAssessorCopiaDaMensagem(admin, {
+    organizationId: entrada.organizationId,
+    contactId: entrada.contactId,
+    conversationId: entrada.conversationId,
+    messageId: entrada.messageId,
+    texto: entrada.texto,
+    lado: "cliente",
+    nomeDoContato: entrada.nomeDoContato,
+  });
 }
 
 /**

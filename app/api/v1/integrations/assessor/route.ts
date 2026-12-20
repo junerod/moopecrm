@@ -26,6 +26,7 @@ const contactSchema = z.object({
   phone: z.string().min(8).max(24),
   lead_enabled: z.boolean(),
   reply_enabled: z.boolean(),
+  copy_enabled: z.boolean().optional().default(false),
 });
 
 const bodySchema = z.union([
@@ -44,6 +45,7 @@ function paraApi(contacts: AssessorContact[]) {
     phone: c.phone,
     lead_enabled: c.leadEnabled,
     reply_enabled: c.replyEnabled,
+    copy_enabled: c.copyEnabled,
   }));
 }
 
@@ -109,6 +111,7 @@ export async function POST(req: NextRequest): Promise<Response> {
           phone: c.phone.trim(),
           leadEnabled: c.lead_enabled,
           replyEnabled: c.reply_enabled,
+          copyEnabled: c.copy_enabled === true,
         }))
       : [
           {
@@ -117,6 +120,8 @@ export async function POST(req: NextRequest): Promise<Response> {
             phone: body.phone.trim(),
             leadEnabled: body.enabled,
             replyEnabled: body.reply_enabled ?? anterior.replyEnabled,
+            copyEnabled:
+              anterior.contacts.find((c) => c.phone === body.phone.trim())?.copyEnabled ?? false,
           },
         ];
   settings.assessor = blocoAssessor(contacts);

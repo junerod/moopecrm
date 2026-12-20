@@ -7,6 +7,7 @@ import { enfileirarAlertaDeLead } from "./fila-lead";
 import { avisarPeloWhatsappDoCrm } from "./aviso-canal";
 import { telefonesQueFaltaram } from "./fanout";
 import {
+  destinatariosDaCopia,
   destinatariosDaQueda,
   destinatariosDaResposta,
   destinatariosDoAviso,
@@ -14,7 +15,10 @@ import {
   deveAvisarResposta,
   lerAssessorNasSettings,
   rotuloDaLinha,
+  textoDaCopia,
+  type LadoDaCopia,
 } from "./config";
+import { chaveTelefone } from "./destino";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -72,7 +76,12 @@ export async function avisarAssessorSeClienteNovo(
       .maybeSingle();
     const cfg = lerAssessorNasSettings(org?.settings);
     const fluxoComercial = await estaNoFluxoComercialMoope(admin, entrada.organizationId);
-    const phones = destinosLiberadosDoLead(cfg.contacts);
+    const phones = destinosLiberadosDoLead(cfg.contacts).filter(
+      (phone) =>
+        !destinatariosDaCopia(cfg.contacts).some(
+          (copia) => chaveTelefone(copia) === chaveTelefone(phone),
+        ),
+    );
     if (!phones.length) return;
 
     let lineLabel: string | null = null;
@@ -168,7 +177,12 @@ export async function avisarAssessorSeLeadRespondeu(
       .maybeSingle();
     const cfg = lerAssessorNasSettings(org?.settings);
     const fluxoComercial = await estaNoFluxoComercialMoope(admin, entrada.organizationId);
-    const phones = destinatariosDaResposta(cfg.contacts, { fluxoComercial });
+    const phones = destinatariosDaResposta(cfg.contacts, { fluxoComercial }).filter(
+      (phone) =>
+        !destinatariosDaCopia(cfg.contacts).some(
+          (copia) => chaveTelefone(copia) === chaveTelefone(phone),
+        ),
+    );
     if (!phones.length) return;
     if (!deveAvisarResposta({
       replyEnabled: true,
@@ -434,6 +448,93 @@ export async function avisarAssessorWebhookAtrasado(
     }
   } catch (err) {
     logger.warn("assessor: aviso de webhook atrasado falhou", {
+      organization_id: entrada.organizationId,
+      detail: err instanceof Error ? err.message.slice(0, 160) : "desconhecido",
+    });
+  }
+}
+
+/**
+ * Cópia de cada mensagem para quem ligou o acompanhamento.
+ * Uma chave por mensagem: a segunda resposta da mesma conversa também sai.
+ * Nunca derruba o envio nem a ingestão.
+ */
+export async function avisarAssessorCopiaDaMensagem(
+  admin: Admin,
+  entrada: {
+    organizationId: string;
+    contactId: string;
+    conversationId: string;
+    messageId: string | null;
+    texto: string | null;
+    tipo?: string | null;
+    lado: LadoDaCopia;
+    nomeDoContato: string | null;
+  },
+): Promise<void> {
+  try {
+    if (!entrada.messageId) return;
+
+    const { data: conversa } = await admin
+      .from("conversations")
+      .select("is_group")
+      .eq("id", entrada.conversationId)
+      .eq("organization_id", entrada.organizationId)
+      .maybeSingle();
+    if (conversa?.is_group) return;
+
+    const { data: org } = await admin
+      .from("organizations")
+      .select("display_name, settings")
+      .eq("id", entrada.organizationId)
+      .maybeSingle();
+    const cfg = lerAssessorNasSettings(org?.settings);
+    const phones = destinatariosDaCopia(cfg.contacts);
+    if (!phones.length) return;
+
+    const { data: contato } = await admin
+      .from("contacts")
+      .select("display_name, name, phone_number")
+      .eq("id", entrada.contactId)
+      .eq("organization_id", entrada.organizationId)
+      .maybeSingle();
+    const nomeCliente =
+      contato?.display_name || contato?.name || entrada.nomeDoContato || "Cliente";
+    const foneCliente = contato?.phone_number || "";
+    const organization = org?.display_name || "CRM";
+    const texto = textoDaCopia({
+      organization,
+      nome: nomeCliente,
+      fone: foneCliente,
+      lado: entrada.lado,
+      texto: entrada.texto,
+      tipo: entrada.tipo,
+    });
+    const sent = await chamarAssessor(
+      {
+        action: "alert",
+        notice: "copy",
+        phones,
+        client_name: nomeCliente,
+        client_phone: foneCliente || null,
+        preview: texto.slice(0, 800),
+        organization,
+        conversation_id: entrada.conversationId,
+        event_id: entrada.messageId,
+      },
+      45000,
+    );
+    const falhou = telefonesQueFaltaram(sent, phones);
+    if (falhou.length) {
+      await avisarPeloWhatsappDoCrm(admin, entrada.organizationId, falhou, texto, phones);
+      logger.warn("assessor: cópia da mensagem não saiu pelo Assessor", {
+        organization_id: entrada.organizationId,
+        error: sent.error,
+        phones: falhou.length,
+      });
+    }
+  } catch (err) {
+    logger.warn("assessor: cópia da mensagem falhou", {
       organization_id: entrada.organizationId,
       detail: err instanceof Error ? err.message.slice(0, 160) : "desconhecido",
     });

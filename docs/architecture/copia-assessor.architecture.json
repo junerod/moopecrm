@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Cópia de cada mensagem no Meu Assessor",
+    "subtitle": "o dono vê o atendimento no WhatsApp do Assessor, mensagem a mensagem",
+    "output": "copia-assessor.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "O que o humano vê" },
+    { "id": "crm", "label": "CRM" },
+    { "id": "fora", "label": "Meu Assessor" }
+  ],
+  "mainPath": ["envio", "copia", "assessor"],
+  "nodes": [
+    { "id": "tela", "lane": "humano", "col": 0, "type": "frontend", "label": "Integrações › Meu Assessor", "sublabel": "interruptor Cópia de cada mensagem" },
+    { "id": "entrada", "lane": "crm", "col": 1, "type": "service", "label": "aplicarEfeitosPosEntrada", "sublabel": "cliente escreveu" },
+    { "id": "envio", "lane": "crm", "col": 1, "type": "service", "label": "sendMessageHandler", "sublabel": "IA ou equipe, só se status=sent" },
+    { "id": "celular", "lane": "crm", "col": 1, "type": "service", "label": "handleOutboundFromUserPhone", "sublabel": "resposta digitada no aparelho" },
+    { "id": "copia", "lane": "crm", "col": 2, "type": "service", "label": "avisarAssessorCopiaDaMensagem", "sublabel": "só copy_enabled; grupo fica de fora" },
+    { "id": "assessor", "lane": "fora", "col": 3, "type": "api", "label": "POST /partner alert notice=copy", "sublabel": "uma chave por message id" },
+    { "id": "zap", "lane": "humano", "col": 4, "type": "frontend", "label": "WhatsApp do Meu Assessor", "sublabel": "cópia com quem falou e o texto" }
+  ],
+  "edges": [
+    { "id": "c1", "from": "tela", "to": "copia", "label": "grava copy_enabled no contato" },
+    { "id": "c2", "from": "entrada", "to": "copia", "label": "lado cliente" },
+    { "id": "c3", "from": "envio", "to": "copia", "label": "lado ia ou equipe" },
+    { "id": "c4", "from": "celular", "to": "copia", "label": "lado celular, sem eco do CRM" },
+    { "id": "c5", "from": "copia", "to": "assessor", "label": "preview com o texto" },
+    { "id": "c6", "from": "assessor", "to": "zap", "label": "entrega no número cadastrado" }
+  ]
+}

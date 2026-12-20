@@ -17,6 +17,8 @@ export type AssessorContact = {
   phone: string;
   leadEnabled: boolean;
   replyEnabled: boolean;
+  /** Cópia de cada mensagem da conversa, para acompanhar o atendimento. */
+  copyEnabled: boolean;
 };
 
 export type AssessorOrgConfig = {
@@ -126,6 +128,45 @@ export function destinatariosDaQueda(contacts: AssessorContact[]): string[] {
   return telefonesValidos(contacts.map((c) => c.phone));
 }
 
+/** Quem ligou a cópia de cada mensagem. */
+export function destinatariosDaCopia(contacts: AssessorContact[]): string[] {
+  return telefonesValidos(contacts.filter((c) => c.copyEnabled).map((c) => c.phone));
+}
+
+export type LadoDaCopia = "cliente" | "ia" | "equipe" | "celular";
+
+export function textoDaCopia(input: {
+  organization: string;
+  nome: string;
+  fone: string;
+  lado: LadoDaCopia;
+  texto: string | null;
+  tipo?: string | null;
+}): string {
+  const quem =
+    input.lado === "cliente"
+      ? "Cliente escreveu"
+      : input.lado === "ia"
+        ? "IA respondeu"
+        : input.lado === "celular"
+          ? "Resposta pelo celular"
+          : "Equipe respondeu";
+  const corpo = (input.texto || "").trim();
+  const tipo = (input.tipo || "").trim();
+  const trecho = corpo
+    ? corpo.slice(0, 700)
+    : tipo && tipo !== "text"
+      ? `[${tipo}]`
+      : "(sem texto)";
+  const fone = input.fone.trim();
+  return [
+    `👁 *${quem}*`,
+    `_${input.organization.trim() || "CRM"}_`,
+    `*${input.nome.trim() || "Cliente"}*${fone ? ` · ${fone}` : ""}`,
+    trecho,
+  ].join("\n");
+}
+
 /** Oscilação de rede não vira Zap. Queda de verdade e chave recusada, sim. */
 export function deveAvisarQueda(episodio: string | null | undefined): boolean {
   const e = (episodio ?? "").trim();
@@ -162,6 +203,7 @@ function lerContatos(box: Record<string, unknown>): AssessorContact[] {
       phone,
       leadEnabled: c.lead_enabled === true || c.leadEnabled === true,
       replyEnabled: c.reply_enabled === true || c.replyEnabled === true,
+      copyEnabled: c.copy_enabled === true || c.copyEnabled === true,
     });
     if (lista.length >= MAX_CONTATOS) break;
   }
@@ -203,6 +245,7 @@ export function lerAssessorNasSettings(settings: unknown): AssessorOrgConfig {
         phone,
         leadEnabled: enabled,
         replyEnabled,
+        copyEnabled: false,
       }]
     : [];
   return { enabled, replyEnabled, phone, contacts: legado };
@@ -218,6 +261,7 @@ export function blocoAssessor(contacts: AssessorContact[]): Record<string, unkno
         phone: c.phone.trim(),
         leadEnabled: c.leadEnabled,
         replyEnabled: c.replyEnabled,
+        copyEnabled: c.copyEnabled === true,
       }))
       .filter((c) => soDigitos(c.phone).length >= 10),
   ).slice(0, MAX_CONTATOS);
@@ -232,6 +276,7 @@ export function blocoAssessor(contacts: AssessorContact[]): Record<string, unkno
       phone: c.phone,
       lead_enabled: c.leadEnabled,
       reply_enabled: c.replyEnabled,
+      copy_enabled: c.copyEnabled,
     })),
   };
 }

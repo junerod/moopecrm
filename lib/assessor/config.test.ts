@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { blocoAssessor, deveAvisarAssessor, deveAvisarQueda, deveAvisarResposta, destinatariosDaQueda, destinatariosDaResposta, destinatariosDoAviso, ehFluxoComercialMoope, lerAssessorNasSettings, rotuloDaLinha } from "@/lib/assessor/config";
+import { blocoAssessor, deveAvisarAssessor, deveAvisarQueda, deveAvisarResposta, destinatariosDaCopia, destinatariosDaQueda, destinatariosDaResposta, destinatariosDoAviso, ehFluxoComercialMoope, lerAssessorNasSettings, rotuloDaLinha, textoDaCopia } from "@/lib/assessor/config";
 
 describe("Meu Assessor · aviso de cliente novo", () => {
   it("avisa só na primeira mensagem, com número ligado", () => {
@@ -63,6 +63,7 @@ describe("Meu Assessor · aviso de cliente novo", () => {
           phone: "+5561999990000",
           leadEnabled: true,
           replyEnabled: false,
+          copyEnabled: false,
         },
       ],
     });
@@ -77,6 +78,7 @@ describe("Meu Assessor · aviso de cliente novo", () => {
           phone: "61999990000",
           leadEnabled: false,
           replyEnabled: true,
+          copyEnabled: false,
         },
       ],
     });
@@ -90,8 +92,8 @@ describe("Meu Assessor · aviso de cliente novo", () => {
 
   it("guarda várias pessoas e avisa só quem ligou o alerta", () => {
     const bloco = blocoAssessor([
-      { id: "a", name: "Ana", phone: "61911112222", leadEnabled: true, replyEnabled: false },
-      { id: "b", name: "Bruno", phone: "11988887777", leadEnabled: false, replyEnabled: true },
+      { id: "a", name: "Ana", phone: "61911112222", leadEnabled: true, replyEnabled: false, copyEnabled: false },
+      { id: "b", name: "Bruno", phone: "11988887777", leadEnabled: false, replyEnabled: true, copyEnabled: false },
     ]);
     const lido = lerAssessorNasSettings({ assessor: bloco });
     expect(lido.contacts.map((c) => c.name)).toEqual(["Ana", "Bruno"]);
@@ -143,8 +145,8 @@ describe("Meu Assessor · aviso de cliente novo", () => {
 
   it("queda avisa a lista inteira, e oscilação de rede não vira Zap", () => {
     const bloco = blocoAssessor([
-      { id: "a", name: "Ana", phone: "61911112222", leadEnabled: false, replyEnabled: false },
-      { id: "b", name: "Bruno", phone: "11988887777", leadEnabled: true, replyEnabled: true },
+      { id: "a", name: "Ana", phone: "61911112222", leadEnabled: false, replyEnabled: false, copyEnabled: false },
+      { id: "b", name: "Bruno", phone: "11988887777", leadEnabled: true, replyEnabled: true, copyEnabled: true },
     ]);
     const lido = lerAssessorNasSettings({ assessor: bloco });
     expect(destinatariosDaQueda(lido.contacts)).toEqual(["61911112222", "11988887777"]);
@@ -153,5 +155,25 @@ describe("Meu Assessor · aviso de cliente novo", () => {
     expect(deveAvisarQueda("CREDENCIAL_RECUSADA")).toBe(true);
     expect(deveAvisarQueda("UNREACHABLE")).toBe(false);
     expect(deveAvisarQueda("")).toBe(false);
+  });
+
+  it("cópia vai só para quem ligou o acompanhamento, e o texto diz quem falou", () => {
+    const bloco = blocoAssessor([
+      { id: "a", name: "Ana", phone: "61911112222", leadEnabled: true, replyEnabled: true, copyEnabled: false },
+      { id: "b", name: "June", phone: "61996715985", leadEnabled: false, replyEnabled: false, copyEnabled: true },
+    ]);
+    const lido = lerAssessorNasSettings({ assessor: bloco });
+    expect(destinatariosDaCopia(lido.contacts)).toEqual(["61996715985"]);
+    expect(lido.contacts.find((c) => c.name === "June")?.copyEnabled).toBe(true);
+    const texto = textoDaCopia({
+      organization: "Absoluta Rent a Car",
+      nome: "Cliente",
+      fone: "24999990000",
+      lado: "ia",
+      texto: "Estamos em Petrópolis.",
+    });
+    expect(texto).toContain("IA respondeu");
+    expect(texto).toContain("Estamos em Petrópolis.");
+    expect(texto).not.toContain("Lead respondeu");
   });
 });

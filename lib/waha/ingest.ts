@@ -905,6 +905,20 @@ async function handleOutboundFromUserPhone(
       requestId,
     );
   }
+
+  if (insertedOutbound?.id) {
+    const { avisarAssessorCopiaDaMensagem } = await import("@/lib/assessor/avisar");
+    await avisarAssessorCopiaDaMensagem(admin, {
+      organizationId: session.organization_id,
+      contactId,
+      conversationId,
+      messageId: insertedOutbound.id,
+      texto: bodyOf(p),
+      tipo: resolveMessageType(p),
+      lado: "celular",
+      nomeDoContato: null,
+    });
+  }
 }
 
 export type ResultadoIngestaoHistorica =

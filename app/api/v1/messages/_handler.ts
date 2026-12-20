@@ -951,5 +951,22 @@ export async function sendMessageHandler(
       if (error) console.error("[messages.send] emit_event failed", error.message);
     });
 
+  if (message.status === "sent" && !c.is_group) {
+    void import("@/lib/assessor/avisar")
+      .then(({ avisarAssessorCopiaDaMensagem }) =>
+        avisarAssessorCopiaDaMensagem(createAdminClient(), {
+          organizationId: c.organization_id,
+          contactId: c.contact_id,
+          conversationId: c.id,
+          messageId: message.id,
+          texto: input.body ?? message.body ?? null,
+          tipo: input.type,
+          lado: ctx.actor.type === "user" ? "equipe" : "ia",
+          nomeDoContato: null,
+        }),
+      )
+      .catch(() => {});
+  }
+
   return message;
 }

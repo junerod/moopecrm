@@ -27,8 +27,8 @@ describe("comando de alerta de lead", () => {
 
   it("liga o alerta só do telefone que pediu", () => {
     const lista = [
-      { id: "a", name: "Ana", phone: "61911112222", leadEnabled: true, replyEnabled: true },
-      { id: "b", name: "Bruno", phone: "+55 11 98888-7777", leadEnabled: true, replyEnabled: true },
+      { id: "a", name: "Ana", phone: "61911112222", leadEnabled: true, replyEnabled: true, copyEnabled: false },
+      { id: "b", name: "Bruno", phone: "+55 11 98888-7777", leadEnabled: true, replyEnabled: true, copyEnabled: false },
     ];
     const depois = aplicarAlertaNoContato(lista, "5511988887777", "resposta", false);
     expect(depois[0]?.replyEnabled).toBe(true);

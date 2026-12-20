@@ -16,6 +16,7 @@ type Contact = {
   phone: string;
   lead_enabled: boolean;
   reply_enabled: boolean;
+  copy_enabled: boolean;
 };
 
 type Config = {
@@ -115,6 +116,7 @@ export function AssessorAlertClient() {
         phone,
         lead_enabled: true,
         reply_enabled: true,
+        copy_enabled: false,
       },
     ]);
   }
@@ -125,7 +127,8 @@ export function AssessorAlertClient() {
         <CardTitle>WhatsApp do Meu Assessor</CardTitle>
         <CardDescription>
           Cada pessoa recebe no próprio Meu Assessor o aviso que você ligar. Cliente novo e lead que
-          responde são dois avisos. A pessoa precisa já ter falado com o Meu Assessor. No Zap dela:
+          responde são dois avisos. Cópia de cada mensagem manda o que o cliente escreveu e o que
+          a IA ou a equipe respondeu. A pessoa precisa já ter falado com o Meu Assessor. No Zap dela:
           “ligar alerta lead”, “desligar alerta lead”, “ligar alerta resposta”, “desligar alerta
           resposta”. Para o painel: “resumo”, “quantos leads novos”, “quantos iniciados”.
         </CardDescription>
@@ -226,6 +229,20 @@ export function AssessorAlertClient() {
                       }
                     />
                     Alerta de resposta
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <Switch
+                      checked={c.copy_enabled === true}
+                      disabled={saving}
+                      onCheckedChange={(ligado) =>
+                        void salvar(
+                          lista.map((item) =>
+                            item.id === c.id ? { ...item, copy_enabled: ligado } : item,
+                          ),
+                        )
+                      }
+                    />
+                    Cópia de cada mensagem
                   </label>
                 </div>
               </li>
