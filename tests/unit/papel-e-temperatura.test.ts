@@ -126,7 +126,7 @@ describe("o envio não morre no claim", () => {
 
   it("o POST /messages envolve assumirPeloEnvioHumano em try", () => {
     const fonte = readFileSync("app/api/v1/messages/_handler.ts", "utf8");
-    expect(fonte).toMatch(/try\s*\{\s*await assumirPeloEnvioHumano/s);
+    expect(fonte).toMatch(/try\s*\{[\s\S]*await assumirPeloEnvioHumano/);
   });
 
   it("filtro comercial não usa neq equipe — NULL sumiria", () => {

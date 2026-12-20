@@ -20,6 +20,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 
 import { modeloEnxuto, registroPodeUsarModeloBarato } from '@/lib/ai/pontos/modelo-enxuto';
+import { avisarFalhaDeChaveOuCredito } from '@/lib/ai/avisar-falha-de-chave';
 import { scrubMessage } from '@/lib/sentry/scrub';
 
 import type { Logger } from '../../obs/logger';
@@ -505,6 +506,15 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       // O log da falha não pode causar uma segunda falha. Se o próprio INSERT
       // de erro falhar, o erro ORIGINAL é o que interessa a quem chamou.
     });
+    const falha = normalizarErro(err);
+    if (falha.error_code === 'limite_ou_saldo' || falha.error_code === 'credencial_recusada') {
+      await avisarFalhaDeChaveOuCredito(db, {
+        organizationId: input.tenantId,
+        codigo: falha.error_code,
+      }).catch(() => {
+        // Aviso e e-mail não podem derrubar o relance da falha original.
+      });
+    }
     deps.log?.error('llm: chamada falhou', {
       organization_id: input.tenantId,
       purpose,
@@ -629,7 +639,13 @@ export function normalizarErro(err: unknown): {
     codigo = 'credencial_recusada';
   } else if (status === 404 || /model.*not.*found|does not exist/i.test(bruto)) {
     codigo = 'modelo_inexistente';
-  } else if (status === 429 || /rate.?limit|quota|insufficient.*credit/i.test(bruto)) {
+  } else if (
+    status === 429 ||
+    status === 402 ||
+    /rate.?limit|quota|insufficient.*credit|no credits remaining|credit.?balance|billing.?hard.?limit/i.test(
+      bruto,
+    )
+  ) {
     codigo = 'limite_ou_saldo';
   } else if ((status !== null && status >= 500) || /timeout|ECONNREFUSED|fetch failed|network/i.test(bruto)) {
     codigo = 'provedor_indisponivel';

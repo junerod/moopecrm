@@ -107,6 +107,10 @@ describe("carro citado vai no parâmetro q", () => {
       inicio: "2026-11-28",
       fim: "2026-11-30",
       preco: null,
+      valor_diario: null,
+      valor_semanal: null,
+      valor_mensal: null,
+      volta_em: null,
       alternativas: [{ modelo: "Onix", valor_diario: 180, valor_semanal: null, valor_mensal: null }],
     });
     const r = await moopeConsultarDisponibilidade.handler(

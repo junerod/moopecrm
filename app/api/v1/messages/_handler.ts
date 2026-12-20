@@ -404,14 +404,16 @@ export async function sendMessageHandler(
       );
     }
     try {
-      await assumirPeloEnvioHumano({
-        supabase,
-        organizationId: c.organization_id,
-        conversationId: c.id,
-        contactId: c.contact_id,
-        assignedToUserId: c.assigned_to_user_id,
-        actor: ctx.actor,
-      });
+      if (input.assumir !== false) {
+        await assumirPeloEnvioHumano({
+          supabase,
+          organizationId: c.organization_id,
+          conversationId: c.id,
+          contactId: c.contact_id,
+          assignedToUserId: c.assigned_to_user_id,
+          actor: ctx.actor,
+        });
+      }
     } catch (err) {
       // O comentário do claim já diz: o envio não pode falhar por isto.
       // Sem o try, um throw em createAdminClient() (default-arg fora do

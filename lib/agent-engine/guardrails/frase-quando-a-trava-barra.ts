@@ -7,11 +7,12 @@
  * celular. O cliente ficou no vácuo.
  *
  * A trava NÃO é desligada. O rascunho barrado não sai — ele é que carregava a
- * promessa ou o texto repetido. Sai uma frase curta, escrita aqui, sem preço,
- * sem garantia e sem prometer uma pessoa. Quem assumiu no celular continua
- * calando: um veto duro na lista (`DENY_HUMAN_ACTIVE` e os irmãos) impede a frase.
+ * promessa ou o texto repetido. Sai uma frase curta, escrita aqui. Depois do
+ * veto a conversa vai para a equipe, então a frase NÃO pode dizer que a IA
+ * continua: isso era o defeito de 20/12/2026 ("Recebi. Deixa eu olhar…").
+ * Quem assumiu no celular continua calando: um veto duro na lista
+ * (`DENY_HUMAN_ACTIVE` e os irmãos) impede a frase.
  */
-import { createHash } from "node:crypto";
 
 /** Travas de conteúdo: protegem a frase, mas não podem ser o fim do atendimento. */
 export const TRAVAS_DE_CONTEUDO = ["promise_semantic", "mass_identical", "promise_out_of_table"] as const;
@@ -31,32 +32,34 @@ export const TRAVAS_DURAS = [
   "messaging_window_closed",
 ] as const;
 
-/**
- * Três redações de verdade, não sinônimo. O spinning, se um dia voltar a
- * olhar esta frase, conta Jaccard de palavras: trocar um adjetivo não basta.
- * O lead entra só como semente — o nome dele não vai no texto.
- */
-const FRASES = [
+/** Frases antigas: ainda reconhecidas para não repetir na mesma conversa. */
+const FRASES_ANTIGAS = [
   "Recebi. Deixa eu olhar o que você perguntou e já continuo nesta conversa.",
   "Anotado do meu lado. Sigo nos detalhes e te escrevo de novo por aqui.",
   "Vi sua mensagem. Organizo a resposta e mando o próximo passo nesta conversa.",
 ] as const;
 
-function variante(leadId: string): (typeof FRASES)[number] {
-  const digest = createHash("sha256").update(leadId).digest();
-  return FRASES[digest.readUInt32BE(0) % FRASES.length]!;
-}
+/**
+ * A conversa vai para a equipe depois do veto. A frase diz isso, e só isso.
+ * `leadId` permanece na assinatura para os chamadores; a redação é uma só.
+ */
+export const FRASE_QUANDO_A_TRAVA_BARRA =
+  "Vou passar sua mensagem para a equipe, que te responde por aqui.";
 
-/** Mesmo lead, mesma frase. Lead diferente, outra redação. */
-export function fraseQuandoATravaBarra(leadId: string): string {
-  return variante(leadId);
+const FRASES = [FRASE_QUANDO_A_TRAVA_BARRA] as const;
+
+/** Mesmo lead, mesma frase. */
+export function fraseQuandoATravaBarra(_leadId: string): string {
+  return FRASES[0]!;
 }
 
 export function ehFraseQuandoATravaBarra(body: string): boolean {
-  return (FRASES as readonly string[]).includes(body.trim());
+  const t = body.trim();
+  return (FRASES as readonly string[]).includes(t) || (FRASES_ANTIGAS as readonly string[]).includes(t);
 }
 
-export const FRASES_QUANDO_A_TRAVA_BARRA = FRASES;
+/** Inclui as redações antigas: se uma delas já saiu, a nova não sai de novo. */
+export const FRASES_QUANDO_A_TRAVA_BARRA = [...FRASES, ...FRASES_ANTIGAS] as const;
 
 export function deveMandarFraseQuandoATravaBarra(entrada: {
   enviou: boolean;

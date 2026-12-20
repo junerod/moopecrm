@@ -19,6 +19,7 @@
  * (function arg). Service role bypasses RLS so this MUST be explicit.
  */
 
+import { chaveDeEmbeddingDaOrg } from "@/lib/ai/chave-de-embedding";
 import { embedText } from "@/lib/ai/embed";
 import { isEmbeddingProviderConfigured } from "@/lib/ai/gateway";
 import { anonymize, detectResidualPii } from "@/lib/ai/anonymize";
@@ -122,7 +123,8 @@ export async function ingestConversationsBatch(
   const cap = args.cap ?? 50;
   const admin = createAdminClient();
 
-  if (!isEmbeddingProviderConfigured()) {
+  const apiKey = await chaveDeEmbeddingDaOrg(organizationId);
+  if (!isEmbeddingProviderConfigured() && !apiKey) {
     console.warn(
       "[kb-conversations] embedding provider missing; skipping batch for org",
       organizationId,
@@ -275,7 +277,7 @@ export async function ingestConversationsBatch(
 
       let embedding: number[];
       try {
-        const embedded = await embedText(content, { organizationId });
+        const embedded = await embedText(content, { organizationId, apiKey });
         embedding = embedded.embedding;
       } catch (err) {
         console.error(

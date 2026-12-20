@@ -1,5 +1,5 @@
 "use client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { apiClient } from "@/lib/api/client";
@@ -37,6 +37,30 @@ export function useResumeAiAttendance() {
         `/api/v1/conversations/${args.conversation_id}/reactivate-bot`,
         {},
       ),
+    onMutate: async (args) => {
+      // O cabeçalho lê a LISTA, não o detalhe. Sem este patch, "Devolver ao
+      // automático" gravava no banco e a tela seguia em "Automático pausado"
+      // até o refetch — o caso da conversa 741e1f0d em 20/12/2026.
+      await qc.cancelQueries({ queryKey: ["conversations"] });
+      qc.setQueriesData({ queryKey: ["conversations"] }, (old) => {
+        if (!old || typeof old !== "object" || !("pages" in old)) return old;
+        const data = old as InfiniteData<{ data: Array<{ id: string; bot_silenced_until?: string | null }> }>;
+        return {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            data: page.data.map((c) =>
+              c.id === args.conversation_id ? { ...c, bot_silenced_until: null } : c,
+            ),
+          })),
+        };
+      });
+      qc.setQueryData(["conversation", args.conversation_id], (old: unknown) =>
+        old && typeof old === "object"
+          ? { ...(old as Record<string, unknown>), bot_silenced_until: null }
+          : old,
+      );
+    },
     onError: (err) => showApiError(err),
     onSuccess: (_data, args) => {
       qc.invalidateQueries({ queryKey: ["conversations"] });

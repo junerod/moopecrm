@@ -99,6 +99,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState("");
   const [mode, setMode] = useState<"reply" | "note">("reply");
+  const [enviarSemAssumir, setEnviarSemAssumir] = useState(false);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
   const send = useSendMessage();
   const upload = useUploadMedia();
@@ -171,6 +172,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         conversation_id: conversationId,
         body,
         type: "text",
+        ...(enviarSemAssumir ? { assumir: false } : {}),
         ...(respondendo ? { reply_to_message_id: respondendo.id } : {}),
       },
       {
@@ -330,6 +332,17 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             {t("Nota interna")}
           </button>
         </div>
+        {mode === "reply" ? (
+          <label className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              data-testid="inbox-enviar-sem-assumir"
+              checked={enviarSemAssumir}
+              onChange={(e) => setEnviarSemAssumir(e.target.checked)}
+            />
+            {t("Enviar sem pausar o automático")}
+          </label>
+        ) : null}
         {/*
           A FAIXA DA CITAÇÃO — o que o atendente escolheu responder.
 
@@ -509,6 +522,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                 media_storage_path: uploaded.storage_path,
                 media_mime: uploaded.media_mime,
                 media_size_bytes: uploaded.media_size_bytes,
+                ...(enviarSemAssumir ? { assumir: false } : {}),
               },
               { onSuccess: () => setPendingFile(null) },
             );
@@ -533,6 +547,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             {
               conversation_id: conversationId,
               type: "contact",
+              ...(enviarSemAssumir ? { assumir: false } : {}),
               metadata: payload.contactId
                 ? { shared_contact_id: payload.contactId }
                 : {

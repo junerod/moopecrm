@@ -532,6 +532,8 @@ export interface AlternativaDeFrota {
   valor_diario: number | null;
   valor_semanal: number | null;
   valor_mensal: number | null;
+  /** DISPONIVEL / ALUGADO quando a gestão mandou a lista do período. */
+  status?: string | null;
 }
 
 export interface DisponibilidadePeriodo {
@@ -683,9 +685,19 @@ export async function consultarDisponibilidade(
   });
   if (!r.ok) return r;
   const corpo = r.json && typeof r.json === "object" ? (r.json as Record<string, unknown>) : {};
-  const situacao = situacaoDaGestao(r.data.situacao ?? corpo.situacao);
+  let situacao = situacaoDaGestao(r.data.situacao ?? corpo.situacao);
   const comAlternativas = alternativasDaResposta(r.data);
-  const alternativas = comAlternativas.length > 0 ? comAlternativas : alternativasDaResposta(corpo);
+  let alternativas = comAlternativas.length > 0 ? comAlternativas : alternativasDaResposta(corpo);
+  // Sem q a gestão devolve `veiculos` do período e NÃO manda `situacao`.
+  // Sem este ramo a consulta virava `consulta_indisponivel` com lista vazia.
+  if (!q && situacao === "consulta_indisponivel") {
+    const doPeriodo = veiculosDoPeriodo(r.data).length > 0 ? veiculosDoPeriodo(r.data) : veiculosDoPeriodo(corpo);
+    if (doPeriodo.length > 0) {
+      const livres = doPeriodo.filter((v) => !v.status || v.status === "DISPONIVEL");
+      alternativas = livres.length > 0 ? livres : doPeriodo;
+      situacao = livres.length > 0 ? "disponivel" : "indisponivel";
+    }
+  }
   const tarifas = tarifasDoCorpo(r.data);
   return {
     ok: true,
@@ -702,6 +714,26 @@ export async function consultarDisponibilidade(
     volta_em: dataIso(r.data.volta_em ?? corpo.volta_em) ?? voltaDoCorpo(r.data),
     alternativas,
   };
+}
+
+function veiculosDoPeriodo(data: Record<string, unknown>): AlternativaDeFrota[] {
+  const lista = Array.isArray(data.veiculos) ? data.veiculos : [];
+  const itens: AlternativaDeFrota[] = [];
+  for (const item of lista) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const modelo = texto(row.modelo) ?? texto(row.nome) ?? texto(row.veiculo);
+    if (!modelo) continue;
+    const statusBruto = texto(row.status) ?? texto(row.situacao);
+    itens.push({
+      modelo,
+      valor_diario: dinheiro(row.valor_diario),
+      valor_semanal: dinheiro(row.valor_semanal),
+      valor_mensal: dinheiro(row.valor_mensal),
+      status: statusBruto,
+    });
+  }
+  return itens;
 }
 
 /** A tarifa da raiz ganha. Se não veio, usa o único carro de `veiculos`. */

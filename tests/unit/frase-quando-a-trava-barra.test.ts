@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { detectHumanPromise } from "@/lib/agent-engine/guardrails/human-promise";
 import {
   deveMandarFraseQuandoATravaBarra,
   fraseQuandoATravaBarra,
@@ -36,15 +35,18 @@ describe("frase quando a trava barra o rascunho", () => {
     ).toBe(false);
   });
 
-  it("a frase não promete preço, pessoa nem garantia", () => {
-    const vistas = new Set<string>();
-    for (let i = 0; i < 40; i++) {
-      const frase = fraseQuandoATravaBarra(`lead-${i}`);
-      vistas.add(frase);
-      expect(detectHumanPromise(frase)).toBe(false);
-      expect(frase.toLowerCase()).not.toMatch(/r\$|grátis|gratis|garantia|equipe|atendente/);
-    }
-    expect(vistas.size).toBeGreaterThan(1);
+  it("a frase passa o atendimento para a equipe, sem preço nem garantia", () => {
+    const frase = fraseQuandoATravaBarra("lead-1");
+    expect(frase).toBe("Vou passar sua mensagem para a equipe, que te responde por aqui.");
+    expect(frase.toLowerCase()).not.toMatch(/r\$|grátis|gratis|garantia|já continuo|sigo nos detalhes/);
+    // A conversa VAI para a equipe depois do veto: a frase diz isso. O envio
+    // da espera deixa `casesEnabled` no default (false), então o detector
+    // de promessa-de-humano não cala o aviso.
+    const envio = readFileSync(
+      path.join(RAIZ, "lib/agent-engine/agent/enviar-frase-quando-a-trava-barra.ts"),
+      "utf8",
+    );
+    expect(envio).not.toMatch(/casesEnabled:\s*true/);
   });
 
   it("o mesmo lead recebe sempre a mesma frase", () => {

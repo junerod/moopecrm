@@ -151,6 +151,7 @@ describe("a classificação separa os problemas que exigem conversas diferentes"
   it("limite ou saldo", async () => {
     expect(await codigoDe(new Error("rate limit exceeded"))).toBe("limite_ou_saldo");
     expect(await codigoDe(new Error("insufficient credits"))).toBe("limite_ou_saldo");
+    expect(await codigoDe(new Error("You have no credits remaining"))).toBe("limite_ou_saldo");
     expect(await codigoDe(Object.assign(new Error("x"), { statusCode: 429 }))).toBe(
       "limite_ou_saldo",
     );

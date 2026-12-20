@@ -96,6 +96,11 @@ export const sendMessageSchema = z
      * o vocabulário do canal, que é justamente o que o seam existe para evitar.
      */
     reply_to_message_id: z.string().uuid().optional(),
+    /**
+     * Envio humano assume a conversa por padrão. `false` manda a mensagem e
+     * deixa o automático como estava — o atendente responde sem pausar a IA.
+     */
+    assumir: z.boolean().optional(),
   })
   .refine(
     (d) => {

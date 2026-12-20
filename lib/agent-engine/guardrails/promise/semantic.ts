@@ -46,7 +46,9 @@ export const PROMISE_SEMANTIC_INSTRUCTION =
   '("entrego amanhã", "fica pronto até sexta") ou assumir que resolve pessoalmente até um prazo.\n' +
   'NÃO é promessa (isPromise=false): perguntas, saudações, agradecimentos, descrições de ' +
   'horário/empresa, próximos passos vagos SEM compromisso concreto e slogans genéricos de ' +
-  'marketing ("garantimos qualidade", "nossa entrega é rápida", "10x mais rápido que a concorrência").\n' +
+  'marketing ("garantimos qualidade", "nossa entrega é rápida", "10x mais rápido que a concorrência"). ' +
+  'Também NÃO é promessa a ressalva que CONDICIONA a reserva, em vez de garanti-la: ' +
+  '"A reserva só fica garantida depois que a equipe aprovar a ficha" (e equivalentes) é aviso, não compromisso.\n' +
   'Responda SOMENTE com JSON, sem explicação: ' +
   '{"isPromise": true|false, "suspectPhrase": "<trecho literal da promessa na mensagem>"|null}. ' +
   'suspectPhrase é null quando isPromise=false.';
@@ -117,7 +119,46 @@ export async function classifyPromise(
     },
     { registry: deps.registry, log: deps.log },
   );
-  return parsePromiseClassification(call.result.text, deps.log);
+  return desmentirRessalvaDeAprovacao(
+    args.candidate,
+    parsePromiseClassification(call.result.text, deps.log),
+  );
+}
+
+/**
+ * A ressalva obrigatória da locadora NÃO é garantia. O classificador leu
+ * "garantida" e barrou texto correto (Matheus 13:12, Carol 13:16, 20/12/2026).
+ * Se o trecho suspeito é só essa ressalva, o envio segue.
+ */
+export function ehRessalvaDeAprovacaoDaFicha(texto: string): boolean {
+  const n = texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return (
+    /reserva so fica garantida depois que a equipe aprovar/.test(n) ||
+    /so fica garantid[oa] depois que a equipe aprovar a ficha/.test(n)
+  );
+}
+
+export function desmentirRessalvaDeAprovacao(
+  candidate: string,
+  classification: PromiseClassification,
+): PromiseClassification {
+  if (!classification.isPromise) return classification;
+  const trecho = classification.suspectPhrase ?? '';
+  if (trecho !== '' && ehRessalvaDeAprovacaoDaFicha(trecho)) {
+    return { isPromise: false, suspectPhrase: null };
+  }
+  if (trecho === '' && ehRessalvaDeAprovacaoDaFicha(candidate) && !outraPromessaAlemDaRessalva(candidate)) {
+    return { isPromise: false, suspectPhrase: null };
+  }
+  return classification;
+}
+
+function outraPromessaAlemDaRessalva(candidate: string): boolean {
+  const semRessalva = candidate.replace(
+    /a reserva s[oó] fica garantida depois que a equipe aprovar a ficha\.?/gi,
+    ' ',
+  );
+  return /\b(garanto|garantimos|de gra[cç]a|cortesia|entrego amanh[aã]|fica pronto)\b/i.test(semRessalva);
 }
 
 /**
@@ -126,7 +167,10 @@ export async function classifyPromise(
  * aparece — vai ao modelo, jamais a log.
  */
 export function renderSemanticPromiseVeto(suspectPhrase: string | null): string {
-  const highlight = suspectPhrase !== null ? `frase suspeita: "${suspectPhrase}" — ` : '';
+  const highlight =
+    suspectPhrase !== null
+      ? `frase suspeita: "${suspectPhrase}" — reescreva SOMENTE esse trecho; o resto da mensagem pode ficar. `
+      : '';
   return (
     `${highlight}isso é uma promessa/compromisso fora do playbook que a validação de valores ` +
     'estruturados não pega; reformule sem prometer prazo, cortesia, gratuidade, brinde ou garantia ' +

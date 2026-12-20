@@ -23,6 +23,7 @@ import {
   isAiGatewayConfigured,
   isEmbeddingProviderConfigured,
 } from "@/lib/ai/gateway";
+import { chaveDeEmbeddingDaOrg } from "@/lib/ai/chave-de-embedding";
 import { embedText } from "@/lib/ai/embed";
 import { getBudgetStatus, type BudgetStatus } from "@/lib/ai/budget/check";
 import {
@@ -812,11 +813,13 @@ interface RetrieveInput {
 }
 
 async function retrieveContext(input: RetrieveInput): Promise<RagHit[]> {
-  if (!isEmbeddingProviderConfigured()) return [];
+  const apiKey = await chaveDeEmbeddingDaOrg(input.organizationId);
+  if (!isEmbeddingProviderConfigured() && !apiKey) return [];
   let embedding: number[];
   try {
     const { embedding: e } = await embedText(input.query, {
       organizationId: input.organizationId,
+      apiKey,
     });
     embedding = e;
   } catch (err) {

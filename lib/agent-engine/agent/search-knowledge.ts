@@ -8,6 +8,7 @@
  */
 import type pg from 'pg';
 
+import { chaveDeEmbeddingDaOrg } from '@/lib/ai/chave-de-embedding';
 import { embedText } from '@/lib/ai/embed';
 import type { Citation } from '@/lib/ai/citations/types';
 import { citacaoDaFonteOriginal } from '@/lib/ai/knowledge/provenance';
@@ -43,7 +44,11 @@ export async function searchKnowledge(
 ): Promise<SearchKnowledgeResult> {
   const embed = deps?.embed ?? embedText;
   try {
-    const { embedding } = await embed(args.query, { organizationId: args.organizationId });
+    const apiKey = deps?.embed ? undefined : await chaveDeEmbeddingDaOrg(args.organizationId);
+    const { embedding } = await embed(args.query, {
+      organizationId: args.organizationId,
+      ...(apiKey ? { apiKey } : {}),
+    });
     const vec = `[${embedding.join(',')}]`;
 
     // Pedimos ao banco SEM limiar (piso da similaridade) e cortamos aqui. O

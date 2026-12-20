@@ -47,7 +47,10 @@ export const dynamic = "force-dynamic";
  */
 function padraoDoAmbiente(): Record<string, boolean> {
   return {
-    promessa_semantica: process.env.PROMISE_SEMANTIC_ENABLED === "true",
+    // O worker trata ausência como LIGADA (`lib/agent-engine/env.ts`, default
+    // `'true'`). Comparar com `=== "true"` fazia a tela dizer "Desligada" enquanto
+    // o motor barrava — o caso medido na Absoluta em 20/12/2026.
+    promessa_semantica: process.env.PROMISE_SEMANTIC_ENABLED !== "false",
     jailbreak: (process.env.JAILBREAK_CLASSIFIER_MODEL ?? "") !== "",
   };
 }

@@ -6,10 +6,13 @@
  * vetada a partir da terceira e o cliente voltaria ao silêncio que isto existe
  * para acabar. A frase não entra na janela que julga os outros envios.
  *
- * A camada semântica de promessa não roda aqui. Ela é um modelo, e "já continuo"
- * pode ser lido como compromisso. O gate determinístico de preço continua
- * armado — a frase não tem valor. Quem pediu para parar, quem está com humano
- * e a janela fechada continuam vetando.
+ * A camada semântica de promessa não roda aqui. Ela é um modelo, e a frase
+ * de passagem para a equipe pode ser lida como compromisso. O gate
+ * determinístico de preço continua armado — a frase não tem valor. Quem pediu
+ * para parar, quem está com humano e a janela fechada continuam vetando.
+ * `casesEnabled` fica no default (false): a frase CITA a equipe porque a
+ * conversa realmente vai para ela, e o detector de promessa-de-humano não
+ * pode calar esse aviso.
  */
 import type pg from "pg";
 

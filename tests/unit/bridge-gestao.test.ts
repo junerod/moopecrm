@@ -181,6 +181,39 @@ describe("contrato mock da Gestão", () => {
     }
   });
 
+  it("sem q a gestão devolve a lista do período em veiculos", async () => {
+    const fetchFn: typeof fetch = async (input) => {
+      const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(href);
+      expect(url.searchParams.has("q")).toBe(false);
+      return new Response(
+        JSON.stringify({
+          data: {
+            inicio: "2026-12-24",
+            fim: "2026-12-26",
+            veiculos: [
+              { modelo: "HB20", status: "DISPONIVEL", valor_diario: 189 },
+              { modelo: "Spin", status: "ALUGADO", valor_diario: 269 },
+            ],
+            alternativas: [],
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    };
+    const disp = await consultarDisponibilidade(
+      adminCom(CONN) as never,
+      "org-1",
+      { inicio: "2026-12-24", fim: "2026-12-26" },
+      { fetchFn },
+    );
+    expect(disp.ok).toBe(true);
+    if (disp.ok) {
+      expect(disp.situacao).toBe("disponivel");
+      expect(disp.alternativas.map((a) => a.modelo)).toEqual(["HB20"]);
+    }
+  });
+
   it("disponibilidade exige período e não inventa frota", async () => {
     const semPeriodo = await consultarDisponibilidade(adminCom(CONN) as never, "org-1", {}, { fetchFn: fetchMockGestao });
     expect(semPeriodo).toEqual({ ok: false, codigo: "entrada_invalida" });

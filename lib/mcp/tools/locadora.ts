@@ -407,11 +407,10 @@ const dispShape = {
   fim: z.string().min(8).describe("Data fim YYYY-MM-DD."),
   q: z
     .string()
-    .min(2)
     .max(80)
     .optional()
     .describe(
-      "Nome do carro que a pessoa citou (ex.: Saveiro). Obrigatório para dizer se AQUELE carro está livre. Vira ?q= na gestão.",
+      "Nome do carro que a pessoa citou (ex.: Saveiro). Sem q, ou com q vazio, a gestão devolve a lista do período.",
     ),
   categoria: z.string().optional(),
   unidade: z.string().optional(),
@@ -421,7 +420,8 @@ export const moopeConsultarDisponibilidade: McpToolDefinition<typeof dispShape> 
   name: "moope_consultar_disponibilidade",
   description:
     "Disponibilidade REAL de um carro num período. Chame assim que a pessoa disser as datas. " +
-    "Se ela citou o carro, mande o nome em q (GET /api/crm/disponibilidade?inicio&fim&q=). Sem q a gestão não sabe qual veículo. " +
+    "Se ela citou o carro, mande o nome em q (GET /api/crm/disponibilidade?inicio&fim&q=). " +
+    "Se ela perguntou o que tem livre nas datas, chame com q vazio: a gestão devolve a lista do período em alternativas. " +
     "Leia situacao: disponivel ou indisponivel. Se indisponivel, ofereça só os carros de alternativas. " +
     "Não pergunte se pode confirmar. Sem período, não afirma.",
   inputSchema: dispShape,
@@ -431,14 +431,17 @@ export const moopeConsultarDisponibilidade: McpToolDefinition<typeof dispShape> 
   handler: async (input, ctx) => {
     const r = await consultarDisponibilidade(ctx.supabase, ctx.organizationId, input);
     if (!r.ok) return respostaDaFalha(r.codigo, "detalhe" in r ? r.detalhe : undefined, "lead");
+    const listaDoPeriodo = !input.q?.trim() && r.alternativas.length > 0;
     const aviso =
       r.situacao === "consulta_indisponivel"
         ? "Não consegui consultar essa informação agora."
-        : r.situacao === "disponivel"
-          ? "Disponível no período informado pela gestão. Fale só isso."
-          : r.alternativas.length > 0
-            ? "Indisponível nesse período. Ofereça só os carros de alternativas. Preço só se vier no item. Se voltar volta_em, diga esse dia. Sem a data, não invente."
-            : "Indisponível nesse período. A gestão não devolveu outro carro. Não invente alternativa. Se voltar volta_em, diga esse dia.";
+        : listaDoPeriodo
+          ? "Lista do período. Cite só os carros DISPONIVEL de alternativas. Preço só se vier no item. Sem o número, não invente."
+          : r.situacao === "disponivel"
+            ? "Disponível no período informado pela gestão. Fale só isso."
+            : r.alternativas.length > 0
+              ? "Indisponível nesse período. Ofereça só os carros de alternativas. Preço só se vier no item. Se voltar volta_em, diga esse dia. Sem a data, não invente."
+              : "Indisponível nesse período. A gestão não devolveu outro carro. Não invente alternativa. Se voltar volta_em, diga esse dia.";
     return {
       encontrado: r.situacao !== "consulta_indisponivel",
       situacao: r.situacao,

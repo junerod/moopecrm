@@ -14,6 +14,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { chaveDeEmbeddingDaOrg } from "@/lib/ai/chave-de-embedding";
 import { embedText } from "@/lib/ai/embed";
 import { consolidarOriginalEDerivado } from "@/lib/ai/knowledge/visual/dedup";
 
@@ -62,7 +63,11 @@ export async function buscarConhecimento(
   deps?: { embed?: typeof embedText },
 ): Promise<ResultadoDaBusca> {
   const embed = deps?.embed ?? embedText;
-  const { embedding } = await embed(p.pergunta, { organizationId: p.organizationId });
+  const apiKey = deps?.embed ? undefined : await chaveDeEmbeddingDaOrg(p.organizationId);
+  const { embedding } = await embed(p.pergunta, {
+    organizationId: p.organizationId,
+    ...(apiKey ? { apiKey } : {}),
+  });
 
   // Piso real da similaridade de cosseno (1 - distancia, distancia em [0,2]).
   // Pedimos SEM limiar e cortamos aqui para conseguir enxergar o melhor
