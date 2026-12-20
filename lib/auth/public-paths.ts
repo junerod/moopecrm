@@ -5,6 +5,9 @@
 export const PUBLIC_PATHS: RegExp[] = [
   /^\/$/,
   /^\/login(\/.*)?$/,
+  // Sair da conta. Pública para a sessão já caída não virar tela de erro:
+  // o proxy, sem usuário, redireciona a action e o cliente mostra "Algo deu errado".
+  /^\/sair$/,
   /^\/signup$/,
   // Página comercial. Quem não tem conta não se cadastra: a conta nasce com o
   // administrador. O link "Não tem conta?" do login aponta para cá.
@@ -13,6 +16,8 @@ export const PUBLIC_PATHS: RegExp[] = [
   // mandar o link. O PDF ao lado é o mesmo texto para imprimir.
   /^\/ajuda\/modo-misto$/,
   /^\/ajuda\/modo-misto\.pdf$/,
+  // Relatório do ajuste da Absoluta, para o comercial testar sem login.
+  /^\/ajuste1\.html$/,
   // Comparação para a reunião comercial. O link está em /comercial e no Meu Assessor.
   /^\/briefings\/squad-para-tatiana\.pdf$/,
   // Manual do que o escritório manda ao CRM e do que chega na inteligência.
