@@ -1011,7 +1011,7 @@ export async function ingerirMensagemHistorica(
       channelSessionId: session.id,
       messageId: inserida.id,
       sentAt,
-      texto,
+      texto: texto ?? "",
     });
   }
 
