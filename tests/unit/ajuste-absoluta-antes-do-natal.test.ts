@@ -55,8 +55,8 @@ describe("ajustes da Absoluta antes do Natal", () => {
     expect(HORAS_SEM_RESPOSTA_HUMANA).toBe(2);
     expect(HORAS_MAXIMAS_DE_ESPERA).toBe(24);
     const regra = ler("lib/inbox/devolver-a-ia-sem-resposta-humana.ts");
-    expect(regra).toMatch(/force_human/);
     expect(regra).toMatch(/HORAS_MAXIMAS_DE_ESPERA/);
+    expect(regra).toMatch(/bot_silenced_until/);
     const cron = ler("docker/scheduler/entrypoint.sh");
     expect(cron).toMatch(/devolve-a-ia-sem-resposta/);
   });

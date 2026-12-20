@@ -53,14 +53,6 @@ export async function devolverConversasSemRespostaHumana(
       continue;
     }
 
-    const { data: contato } = await admin
-      .from("contacts")
-      .select("force_human")
-      .eq("organization_id", conversa.organization_id)
-      .eq("id", conversa.contact_id)
-      .maybeSingle();
-    if (!contato?.force_human) continue;
-
     const { data: claimed } = await admin
       .from("conversations")
       .update({
