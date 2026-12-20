@@ -169,7 +169,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     empresaExige: empresaExigeMfa(orgRow?.settings),
   });
   const enrolled = needsMfaGate ? await isMfaEnrolled() : false;
-  const shell = <AppShell sidebarCollapsed={collapsed}>{children}</AppShell>;
 
   return (
     // O idioma envolve a árvore inteira e recebe o código PRONTO — ele não
@@ -194,18 +193,56 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       */}
       <div data-marca-org="" className="contents">
         <EstiloDaMarcaDaOrganizacao css={cssDaOrganizacao} />
-        <ImpersonateBanner impersonating={impersonating} />
-        <ConexaoCaidaBanner caidas={conexoesCaidas} />
         {needsMfaGate ? (
           // Gate always mounted for MFA-required roles; it latches the blocking
           // decision client-side so the enroll Server Action's revalidation
           // can't tear down the recovery-codes screen mid-flow.
-          <MfaEnrollGate enrolled={enrolled}>{shell}</MfaEnrollGate>
+          // Sem fator, a casca some e as faixas ficam fora do gate. Com fator,
+          // as faixas entram na casca para a página não voltar a crescer.
+          <>
+            {!enrolled ? (
+              <FaixasDoApp impersonating={impersonating} caidas={conexoesCaidas} />
+            ) : null}
+            <MfaEnrollGate enrolled={enrolled}>
+              {enrolled ? (
+                <AppShell
+                  sidebarCollapsed={collapsed}
+                  faixas={
+                    <FaixasDoApp impersonating={impersonating} caidas={conexoesCaidas} />
+                  }
+                >
+                  {children}
+                </AppShell>
+              ) : (
+                <AppShell sidebarCollapsed={collapsed}>{children}</AppShell>
+              )}
+            </MfaEnrollGate>
+          </>
         ) : (
-          shell
+          <AppShell
+            sidebarCollapsed={collapsed}
+            faixas={<FaixasDoApp impersonating={impersonating} caidas={conexoesCaidas} />}
+          >
+            {children}
+          </AppShell>
         )}
       </div>
     </AuthProvider>
     </IdiomaProvider>
+  );
+}
+
+function FaixasDoApp({
+  impersonating,
+  caidas,
+}: {
+  impersonating: ImpersonatingInfo | null;
+  caidas: ConexaoCaida[];
+}) {
+  return (
+    <>
+      <ImpersonateBanner impersonating={impersonating} />
+      <ConexaoCaidaBanner caidas={caidas} />
+    </>
   );
 }

@@ -10,18 +10,25 @@ import { useTransferNotice } from "@/hooks/inbox/useTransferNotice";
 interface AppShellProps {
   sidebarCollapsed: boolean;
   children: ReactNode;
+  faixas?: ReactNode;
 }
 
-export function AppShell({ sidebarCollapsed, children }: AppShellProps) {
+export function AppShell({ sidebarCollapsed, children, faixas }: AppShellProps) {
   useAttendantHeartbeat();
   useTransferNotice();
   return (
-    <div className="flex min-h-screen w-full bg-background">
-      <div className="hidden md:block">
-        <Suspense fallback={<div className={sidebarCollapsed ? "h-screen w-16" : "h-screen w-56"} />}>
-          <Sidebar collapsed={sidebarCollapsed} />
-        </Suspense>
-      </div>
+    // A casca cabe na tela. Sem isto a página cresce com o conteúdo, o
+    // documento inteiro rola e o menu lateral sobe junto — o sticky não
+    // segura, porque `overflow-x: hidden` em html/body faz os dois virarem
+    // área de rolagem e o sticky gruda no body, que não é quem rola.
+    <div className="flex h-dvh max-h-dvh w-full flex-col overflow-hidden bg-background">
+      {faixas}
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div className="hidden h-full md:block">
+          <Suspense fallback={<div className={sidebarCollapsed ? "h-full w-16" : "h-full w-56"} />}>
+            <Sidebar collapsed={sidebarCollapsed} />
+          </Suspense>
+        </div>
       {/*
         `min-w-0` é o que permite a coluna de conteúdo ENCOLHER. Um flex item
         nasce com `min-width: auto`, ou seja, nunca fica menor que o conteúdo —
@@ -41,7 +48,7 @@ export function AppShell({ sidebarCollapsed, children }: AppShellProps) {
         SEGUNDA medida da mesma coisa — a que discordava e deixava a barra por
         cima da lista.
       */}
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar />
         {/*
           No celular o respiro é `--shell-pad` (12px). No desktop continua 24px.
@@ -55,6 +62,7 @@ export function AppShell({ sidebarCollapsed, children }: AppShellProps) {
         <Suspense fallback={null}>
           <PortaDoManual collapsed={sidebarCollapsed} />
         </Suspense>
+        </div>
       </div>
     </div>
   );

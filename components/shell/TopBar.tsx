@@ -38,7 +38,7 @@ function MarcaNoCelular() {
 
 export function TopBar() {
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-1.5 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 px-2 backdrop-blur md:gap-4 md:px-6">
+    <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-1.5 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 px-2 backdrop-blur md:gap-4 md:px-6">
       <div className="flex min-w-0 items-center gap-1">
         <Suspense fallback={null}>
           <MobileSidebar />

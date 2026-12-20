@@ -48,10 +48,20 @@ describe("a barra ocupa lugar, em vez de flutuar", () => {
     expect(BARRA, "a barra voltou a flutuar").not.toMatch(/\bfixed\b/);
   });
 
-  it("é `sticky` e ocupa a altura da tela", () => {
+  it("é `sticky` e ocupa a altura da casca", () => {
     // O efeito visual precisa continuar: a barra não rola com a página.
     expect(BARRA).toMatch(/\bsticky\b/);
-    expect(BARRA).toMatch(/h-screen/);
+    expect(BARRA).toMatch(/h-full/);
+  });
+
+  it("a casca cabe na tela e só o conteúdo rola", () => {
+    // Sem isto a página cresce, o documento rola e o menu sobe junto.
+    // `sticky` sozinho não segura: html/body com overflow-x hidden viram
+    // área de rolagem e o sticky gruda no body, que não é quem rola.
+    expect(CASCA).toMatch(/h-dvh/);
+    expect(CASCA).toMatch(/overflow-hidden/);
+    expect(CASCA).toMatch(/overflow-y-auto/);
+    expect(CASCA).not.toMatch(/min-h-screen/);
   });
 
   it("não encolhe", () => {

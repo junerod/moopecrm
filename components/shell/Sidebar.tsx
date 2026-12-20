@@ -119,10 +119,10 @@ export function SidebarContent({
   const logo = activeOrg?.marca?.logoUrl || brand.logoUrl;
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <div
         className={cn(
-          "flex h-14 items-center border-b border-white/10 px-4",
+          "flex h-14 shrink-0 items-center border-b border-white/10 px-4",
           collapsed ? "justify-center" : "justify-start",
         )}
       >
@@ -155,7 +155,7 @@ export function SidebarContent({
       </div>
       {/* prefetch desligado: cada item visível pedia a página inteira antes do
           clique, e o clique esperava essa fila num processo só. */}
-      <nav className="flex-1 space-y-3 overflow-y-auto p-2" aria-label="Navegação principal">
+      <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto p-2" aria-label="Navegação principal">
         {grupos.map(({ group, items }) => {
           const tituloId = `nav-grupo-${group.id}`;
           return (
@@ -226,7 +226,7 @@ export function SidebarContent({
           );
         })}
       </nav>
-      <div className="border-t border-white/10 p-2">
+      <div className="shrink-0 border-t border-white/10 p-2">
         {mostraMeuNegocio && meuNegocio ? (
           <Link prefetch={false}
             href={meuNegocio.href}
@@ -366,7 +366,7 @@ export function SidebarContent({
           </button>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -387,13 +387,14 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         // que é a assinatura de servidor e navegador terem pintado estados
         // diferentes — e `AppShell` e `Sidebar` são ambos `"use client"`.
         //
-        // `sticky top-0 h-screen` dá o mesmo efeito visual (a barra não rola com
-        // a página) e ela VOLTA a ocupar lugar: sobra para o conteúdo exatamente
-        // o que ela não usou, e não há segunda medida para discordar.
+        // A casca (`AppShell`) cabe na tela e não rola. A barra ocupa essa
+        // altura (`h-full`) e fica parada; quem rola é só o `<main>`. `sticky`
+        // sozinho não bastava: com `overflow-x: hidden` em html/body, o
+        // documento rolava e a barra subia junto.
         //
         // `shrink-0` porque item de flex encolhe por padrão, e uma barra de 60
         // espremida para caber é o mesmo defeito por outro caminho.
-        "sticky top-0 z-30 flex h-screen shrink-0 flex-col border-r border-white/10 bg-[var(--nav-bg)] transition-[width] duration-200",
+        "sticky top-0 z-30 flex h-full shrink-0 flex-col border-r border-white/10 bg-[var(--nav-bg)] transition-[width] duration-200",
         collapsed ? "w-16" : "w-56",
       )}
     >
