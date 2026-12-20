@@ -4,10 +4,17 @@
  * O automático cala quando alguém assume. Se ninguém responde, o cliente
  * espera. Depois de 2 horas sem resposta da equipe, a conversa volta para a
  * IA e a Central ganha um aviso.
+ *
+ * Só entra espera recente: mensagem do cliente entre 2 e 24 horas. Conversa
+ * antiga, parada há dias, continua com a equipe. Sem esse teto o cron
+ * devolveria centenas de fios velhos de uma vez.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
+
 export const HORAS_SEM_RESPOSTA_HUMANA = 2;
+export const HORAS_MAXIMAS_DE_ESPERA = 24;
 const LIMITE = 100;
 
 export async function devolverConversasSemRespostaHumana(
@@ -15,12 +22,14 @@ export async function devolverConversasSemRespostaHumana(
   agora = new Date(),
 ): Promise<{ scanned: number; devolvidas: number }> {
   const corte = new Date(agora.getTime() - HORAS_SEM_RESPOSTA_HUMANA * 60 * 60 * 1000).toISOString();
+  const piso = new Date(agora.getTime() - HORAS_MAXIMAS_DE_ESPERA * 60 * 60 * 1000).toISOString();
   const { data, error } = await admin
     .from("conversations")
     .select("id, organization_id, contact_id, last_inbound_at, last_outbound_at, status")
     .not("bot_silenced_until", "is", null)
     .not("last_inbound_at", "is", null)
     .lte("last_inbound_at", corte)
+    .gte("last_inbound_at", piso)
     .limit(LIMITE);
   if (error) throw new Error(error.message);
 
@@ -43,6 +52,14 @@ export async function devolverConversasSemRespostaHumana(
     ) {
       continue;
     }
+
+    const { data: contato } = await admin
+      .from("contacts")
+      .select("force_human")
+      .eq("organization_id", conversa.organization_id)
+      .eq("id", conversa.contact_id)
+      .maybeSingle();
+    if (!contato?.force_human) continue;
 
     const { data: claimed } = await admin
       .from("conversations")
@@ -75,6 +92,34 @@ export async function devolverConversasSemRespostaHumana(
       ref_kind: "conversation",
       ref_id: conversa.id,
     });
+
+    const { data: ultima } = await admin
+      .from("messages")
+      .select("id, body, channel_session_id")
+      .eq("organization_id", conversa.organization_id)
+      .eq("conversation_id", conversa.id)
+      .eq("direction", "inbound")
+      .order("sent_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (ultima?.id && ultima.channel_session_id) {
+      try {
+        await aplicarEfeitosPosEntrada(admin, {
+          organizationId: conversa.organization_id,
+          contactId: conversa.contact_id,
+          conversationId: conversa.id,
+          messageId: ultima.id,
+          channelSessionId: ultima.channel_session_id,
+          texto: typeof ultima.body === "string" ? ultima.body : null,
+          nomeDoContato: null,
+          requestId: `devolve-a-ia:${conversa.id}`,
+          origem: "devolve_a_ia_sem_resposta",
+        });
+      } catch {
+        // A conversa já voltou para a IA. O próximo inbound acorda o turno.
+      }
+    }
+
     devolvidas += 1;
   }
 

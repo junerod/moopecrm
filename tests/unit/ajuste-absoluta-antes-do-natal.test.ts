@@ -6,7 +6,10 @@ import {
   ehFraseQuandoATravaBarra,
   fraseQuandoATravaBarra,
 } from "@/lib/agent-engine/guardrails/frase-quando-a-trava-barra";
-import { HORAS_SEM_RESPOSTA_HUMANA } from "@/lib/inbox/devolver-a-ia-sem-resposta-humana";
+import {
+  HORAS_MAXIMAS_DE_ESPERA,
+  HORAS_SEM_RESPOSTA_HUMANA,
+} from "@/lib/inbox/devolver-a-ia-sem-resposta-humana";
 
 const RAIZ = process.cwd();
 
@@ -50,6 +53,10 @@ describe("ajustes da Absoluta antes do Natal", () => {
 
   it("conversa sem resposta humana volta para a IA em 2 horas", () => {
     expect(HORAS_SEM_RESPOSTA_HUMANA).toBe(2);
+    expect(HORAS_MAXIMAS_DE_ESPERA).toBe(24);
+    const regra = ler("lib/inbox/devolver-a-ia-sem-resposta-humana.ts");
+    expect(regra).toMatch(/force_human/);
+    expect(regra).toMatch(/HORAS_MAXIMAS_DE_ESPERA/);
     const cron = ler("docker/scheduler/entrypoint.sh");
     expect(cron).toMatch(/devolve-a-ia-sem-resposta/);
   });
