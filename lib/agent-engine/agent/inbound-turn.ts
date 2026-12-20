@@ -162,7 +162,7 @@ export const AGENT_TOOL_DEFS = {
   },
   send_message: {
     description:
-      'Envia UMA mensagem de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado. Responda o que ele perguntou: não escreva só que recebeu.',
+      'Envia UMA mensagem de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado. Responda o que ele perguntou, seguindo o prompt publicado: não invente preço, prazo, disponibilidade nem promessa, e não escreva só que recebeu.',
     inputSchema: z.object({
       body: z.string().min(1).describe('corpo da mensagem, em pt-br, pronto para envio'),
     }),
@@ -2920,13 +2920,86 @@ async function executarTurnoDoAgente(
     throw new Error('envio marcado como failed pelo CRM — run re-tentado pela fila');
   }
 
-  // O rascunho foi barrado e nada saiu. Sem frase substituta: o cliente não
-  // recebe aviso de espera no lugar da resposta. A equipe vê o texto na Central.
-  const enviouAlgo = outcomes.some(
+  // O rascunho foi barrado e o modelo não reenviou. Sem frase substituta: se a
+  // trava era só de conteúdo, o próprio rascunho sai. Preço fora da tabela e
+  // trava dura continuam calando. A equipe só entra se ainda assim nada saiu.
+  let enviouAlgo = outcomes.some(
     (o) => o.kind === 'sent' || o.kind === 'already_sent' || o.kind === 'queued',
   );
   const vetoDeConteudo = vetosDoTurno.some((v) => (TRAVAS_DE_CONTEUDO as readonly string[]).includes(v));
   const vetoDuro = vetosDoTurno.some((v) => (TRAVAS_DURAS as readonly string[]).includes(v));
+  if (
+    job.kind === 'inbound_turn' &&
+    !enviouAlgo &&
+    rascunhoBarrado.trim() !== '' &&
+    vetoDeConteudo &&
+    !vetoDuro &&
+    vetosDoTurno.every((v) => travaNaoSeguraAResposta(v) || v === 'internal_vocabulary_leak')
+  ) {
+    try {
+      const hasOpenCase =
+        agentConfig?.casesEnabled === true
+          ? await hasOpenCaseForContact(pool, tenantId, input.conversationId)
+          : false;
+      const liberarRascunho = {
+        pool,
+        log: runLog,
+        tenantId,
+        leadId,
+        jobId: job.id,
+        conversationId: input.conversationId,
+        channelSessionId: input.channelSessionId,
+        body: rascunhoBarrado,
+        optedOutThisTurn,
+        crmDailyLimit: null,
+        now: clock(),
+        sleep: deps.sleep,
+        lgpd,
+        casesEnabled: agentConfig?.casesEnabled ?? false,
+        hasOpenCase,
+        openedCaseThisTurn,
+        enforceInternalVocabulary: true,
+        enforceSpinning: false,
+        classifyPromiseSemantic: undefined,
+        ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
+        send: (finalBody: string) =>
+          sendInBubbles(finalBody, {
+            enabled: agentConfig?.splitMessages ?? false,
+            maxChars: agentConfig?.splitMaxChars ?? 600,
+            sleep: deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),
+            jitter: () => 1200 + Math.floor(Math.random() * 800),
+            send: (bubble): Promise<ChannelSendResult> => {
+              seq += 1;
+              return channel.send({
+                tenantId,
+                leadId,
+                jobId: job.id,
+                seq,
+                conversationId: input.conversationId,
+                body: bubble,
+              });
+            },
+          }),
+      };
+      let chain = await runBeforeSend(liberarRascunho);
+      if (chain.status === 'vetoed' && chain.code === 'internal_vocabulary_leak') {
+        chain = await runBeforeSend({ ...liberarRascunho, enforceInternalVocabulary: false });
+      }
+      if (chain.status !== 'vetoed') {
+        outcomes.push(chain.outcome);
+        enviouAlgo = outcomes.some(
+          (o) => o.kind === 'sent' || o.kind === 'already_sent' || o.kind === 'queued',
+        );
+        runLog.warn('trava de conteúdo: rascunho enviado no fim do turno', {
+          codes: vetosDoTurno,
+        });
+      }
+    } catch (err) {
+      runLog.warn('rascunho barrado não saiu no fim do turno', {
+        error: err instanceof Error ? err.message.slice(0, 160) : 'erro',
+      });
+    }
+  }
   if (job.kind === 'inbound_turn' && !enviouAlgo && vetoDeConteudo && !vetoDuro) {
     try {
       await pool.query(

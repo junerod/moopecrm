@@ -31,5 +31,7 @@ describe("trava de conteúdo não segura a resposta", () => {
     expect(corpo).toMatch(/classifyPromiseSemantic:\s*undefined/);
     expect(corpo).toMatch(/enforceSpinning:\s*false/);
     expect(turno).not.toMatch(/enviarFraseQuandoATravaBarra|deveMandarFraseQuandoATravaBarra/);
+    expect(turno).toMatch(/rascunho enviado no fim do turno/);
+    expect(turno).toMatch(/seguindo o prompt publicado/);
   });
 });

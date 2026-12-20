@@ -32,9 +32,10 @@ describe("ajustes da Absoluta antes do Natal", () => {
     expect(turno).not.toMatch(/enviarFraseQuandoATravaBarra/);
   });
 
-  it("trava de conteúdo abre aviso com o texto barrado e passa para a equipe", () => {
+  it("trava de conteúdo manda o rascunho; a equipe só entra se ainda assim nada saiu", () => {
     const turno = ler("lib/agent-engine/agent/inbound-turn.ts");
     expect(turno).toMatch(/rascunhoBarrado = body/);
+    expect(turno).toMatch(/rascunho enviado no fim do turno/);
     expect(turno).toMatch(/A trava barrou a resposta da IA/);
     expect(turno).toMatch(/reason: 'trava_de_conteudo'/);
   });
