@@ -1,3 +1,4 @@
+---
 impacto: capacidade_nova
 secao: adicionado
 titulo: Ligar e desligar a cópia do CRM pelo Assessor
