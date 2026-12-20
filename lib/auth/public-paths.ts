@@ -18,6 +18,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   /^\/ajuda\/modo-misto\.pdf$/,
   // Relatório do ajuste da Absoluta, para o comercial testar sem login.
   /^\/ajuste1\.html$/,
+  // Análise dos agentes, HTML e PDF, para abrir sem login.
+  /^\/analise-agentes-absoluta\.html$/,
+  /^\/analise-agentes-absoluta\.pdf$/,
   // Comparação para a reunião comercial. O link está em /comercial e no Meu Assessor.
   /^\/briefings\/squad-para-tatiana\.pdf$/,
   // Manual do que o escritório manda ao CRM e do que chega na inteligência.
