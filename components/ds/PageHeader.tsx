@@ -24,6 +24,7 @@ export function PageHeader({
   if (faixa) {
     return (
       <header
+        data-faixa=""
         className={cn(
           "flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-[var(--faixa)] px-4 py-4 ring-1 ring-white/15 sm:px-5",
           className,
@@ -38,7 +39,11 @@ export function PageHeader({
             <p className="mt-1 max-w-2xl text-sm leading-snug !text-white/80">{descricao}</p>
           ) : null}
         </div>
-        {acoes ? <div className="flex shrink-0 flex-wrap items-center gap-2">{acoes}</div> : null}
+        {acoes ? (
+          <div data-faixa-acoes="" className="flex shrink-0 flex-wrap items-center gap-2">
+            {acoes}
+          </div>
+        ) : null}
       </header>
     );
   }

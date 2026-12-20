@@ -647,6 +647,22 @@
   }
 }
 
+/* Botão outline na faixa marinho.
+   O outline pinta `text-text`. No tema claro `--color-text` É `#0b1f3a`, a
+   mesma cor de `--faixa`. Fundo transparente + letra marinho = o botão some.
+   Disco branco e letra marinho, o mesmo contraste dos ícones ? e livro.
+   Quem já pintou o fundo (`!bg-white`, `!bg-[#9f1239]`, primário) fica de fora. */
+[data-faixa-acoes] :is(a, button).bg-transparent.text-text:not([class*="!bg-"]) {
+  background-color: #ffffff !important;
+  color: #0b1f3a !important;
+  border-color: #ffffff !important;
+}
+[data-faixa-acoes] :is(a, button).bg-transparent.text-text:not([class*="!bg-"]):hover {
+  background-color: #f5f8fc !important;
+  color: #0b1f3a !important;
+  border-color: #ffffff !important;
+}
+
 /* Overlay próprio, e não uma classe no card: o elemento é REMONTADO a cada
    evento (key = contador de pulsos), e é a remontagem que faz a animação
    recomeçar. Alternar classe no mesmo nó não reinicia animação em CSS. */
