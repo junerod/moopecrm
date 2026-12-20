@@ -54,6 +54,19 @@ export function fraseDaLigacao(evento: string, video: boolean): string | null {
   return null;
 }
 
+/** Aviso de chamada não é pergunta do cliente. A IA não acorda por ele. */
+export function ehAvisoDeLigacao(texto: string | null | undefined): boolean {
+  const t = (texto ?? "").trim();
+  return (
+    t === fraseDaLigacao("call.received", false) ||
+    t === fraseDaLigacao("call.received", true) ||
+    t === fraseDaLigacao("call.accepted", false) ||
+    t === fraseDaLigacao("call.accepted", true) ||
+    t === fraseDaLigacao("call.rejected", false) ||
+    t === fraseDaLigacao("call.rejected", true)
+  );
+}
+
 export function idExternoDaLigacao(evento: string, callId: string): string {
   return `call:${callId}:${evento}`;
 }

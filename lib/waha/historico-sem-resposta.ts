@@ -12,6 +12,7 @@
 import { aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
 import { logger } from "@/lib/logger";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { ehAvisoDeLigacao } from "@/lib/waha/ligacao";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -50,6 +51,7 @@ export async function acordarHistoricoSemResposta(
   },
 ): Promise<boolean> {
   if (!historicoAindaCabeNaJanela(input.sentAt)) return false;
+  if (ehAvisoDeLigacao(input.texto)) return false;
   if (
     await conversaJaTeveRespostaDepois(admin, {
       organizationId: input.organizationId,
@@ -103,6 +105,14 @@ export async function acordarHistoricosPendentesDaOrg(
   organizationId: string,
   agoraMs: number = Date.now(),
 ): Promise<number> {
+  const { data: publicado } = await admin
+    .from("ai_agent_versions")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("status", "published")
+    .limit(1);
+  if ((publicado ?? []).length === 0) return 0;
+
   const corte = new Date(agoraMs - HISTORICO_SEM_RESPOSTA_MS).toISOString();
   const { data: linhas } = await admin
     .from("messages")
@@ -121,7 +131,11 @@ export async function acordarHistoricosPendentesDaOrg(
     const contactId = linha.contact_id as string | null;
     const channelSessionId = linha.channel_session_id as string | null;
     const sentAt = linha.sent_at as string | null;
+    const texto = typeof linha.body === "string" ? linha.body : "";
     if (!conversationId || !contactId || !channelSessionId || !sentAt) continue;
+    // Aviso de chamada é mais novo que a pergunta e não pode esconder a
+    // mensagem de verdade, nem acordar a IA sozinho.
+    if (ehAvisoDeLigacao(texto)) continue;
     if (vistas.has(conversationId)) continue;
     vistas.add(conversationId);
 
@@ -153,7 +167,7 @@ export async function acordarHistoricosPendentesDaOrg(
       channelSessionId,
       messageId: linha.id as string,
       sentAt,
-      texto: typeof linha.body === "string" ? linha.body : "",
+      texto,
     });
     if (acordou) acordadas += 1;
   }
