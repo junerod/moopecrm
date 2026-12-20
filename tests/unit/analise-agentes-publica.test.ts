@@ -20,10 +20,14 @@ describe("análise pública dos agentes", () => {
   it("o HTML traz o checklist remedido, com feito e aberto", () => {
     const html = readFileSync(join(process.cwd(), "public/analise-agentes-absoluta.html"), "utf8");
     expect(html).toContain("Checklist dos agentes da Absoluta");
-    expect(html).toContain("86fc02db");
+    expect(html).toContain("e1bfa47d");
+    expect(html).toContain("18:27");
     expect(html).toContain("☑");
     expect(html).toContain("☐");
     expect(html).toContain("Foto do veículo");
+    expect(html).toContain("MoveGo");
+    expect(html).toContain("Grade de horário");
+    expect(html).not.toContain("86fc02db");
     expect(html).not.toContain("2cae79e5");
   });
 });
