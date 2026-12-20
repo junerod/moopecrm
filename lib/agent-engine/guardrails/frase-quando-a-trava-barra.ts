@@ -52,6 +52,12 @@ export function fraseQuandoATravaBarra(leadId: string): string {
   return variante(leadId);
 }
 
+export function ehFraseQuandoATravaBarra(body: string): boolean {
+  return (FRASES as readonly string[]).includes(body.trim());
+}
+
+export const FRASES_QUANDO_A_TRAVA_BARRA = FRASES;
+
 export function deveMandarFraseQuandoATravaBarra(entrada: {
   enviou: boolean;
   vetos: readonly string[];

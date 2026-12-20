@@ -15,7 +15,10 @@ import type pg from "pg";
 
 import type { ChannelAdapter, ChannelSendResult } from "../channel-adapter";
 import { runBeforeSend } from "../guardrails/before-send";
-import { fraseQuandoATravaBarra } from "../guardrails/frase-quando-a-trava-barra";
+import {
+  FRASES_QUANDO_A_TRAVA_BARRA,
+  fraseQuandoATravaBarra,
+} from "../guardrails/frase-quando-a-trava-barra";
 import type { LgpdInput } from "../guardrails/lgpd/legal-basis";
 import type { Logger } from "../obs/logger";
 
@@ -42,6 +45,18 @@ export async function enviarFraseQuandoATravaBarra(
     sleep?: (ms: number) => Promise<void>;
   },
 ): Promise<ChannelSendResult | null> {
+  const { rows: jaEnviadas } = await pool.query<{ id: string }>(
+    `select id from messages
+      where organization_id = $1 and conversation_id = $2
+        and direction = 'outbound' and body = any($3::text[])
+      limit 1`,
+    [ids.tenantId, ids.conversationId, [...FRASES_QUANDO_A_TRAVA_BARRA]],
+  );
+  if (jaEnviadas[0]) {
+    opts.log.info("frase de espera já saiu nesta conversa — não repete");
+    return null;
+  }
+
   const body = fraseQuandoATravaBarra(ids.leadId);
   try {
     const chain = await runBeforeSend({

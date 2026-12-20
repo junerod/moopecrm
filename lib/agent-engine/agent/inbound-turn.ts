@@ -1675,6 +1675,7 @@ async function executarTurnoDoAgente(
   // Códigos de veto deste turno. A frase de espera só sai se um deles for de
   // conteúdo e nenhum for duro (humano no comando, bloqueio, janela).
   const vetosDoTurno: string[] = [];
+  let rascunhoBarrado = '';
   const outcomes: ChannelSendResult[] = [];
   // Citações acumuladas por buscas de conhecimento DESTE turno — anexadas à
   // próxima outbound enviada (shape de lib/ai/citations/types, que a UI já lê).
@@ -2125,6 +2126,7 @@ async function executarTurnoDoAgente(
           }
           if (chain.status === 'vetoed') {
             vetosDoTurno.push(chain.code);
+            rascunhoBarrado = body;
             // Erro de ENSINO pt-br (mesmo shape de get_lead_context/breaker): o
             // modelo o vê no turno seguinte. NÃO é exceção — não derruba o run.
             // Se ele desistir, a frase de espera sai no fim do turno — o rascunho
@@ -2635,17 +2637,24 @@ async function executarTurnoDoAgente(
   let stageSuggestion: LeadStage | null = null;
   let stageHintBlock = '';
   if (deps.knobs.stageClassifier !== undefined) {
-    stageSuggestion = await classifyStage(
-      pool,
-      deps.llmCfg,
-      { tenantId, leadId, jobId: job.id },
-      {
-        context: effectiveContext,
-        currentStage,
-        ...argsAux(deps.knobs.stageClassifier.model),
-      },
-      { registry: deps.registry, log: runLog },
-    );
+    try {
+      stageSuggestion = await classifyStage(
+        pool,
+        deps.llmCfg,
+        { tenantId, leadId, jobId: job.id },
+        {
+          context: effectiveContext,
+          currentStage,
+          ...argsAux(deps.knobs.stageClassifier.model),
+        },
+        { registry: deps.registry, log: runLog },
+      );
+    } catch (err) {
+      // O classificador é dica. Se ele cai, o turno da IA segue.
+      runLog.warn('stage-classifier falhou — o turno segue sem a dica', {
+        error: err instanceof Error ? err.message.slice(0, 160) : 'erro',
+      });
+    }
     if (stageSuggestion !== null) {
       stageHintBlock = renderStageHint(stageSuggestion, currentStage);
     }
@@ -2657,24 +2666,30 @@ async function executarTurnoDoAgente(
   // (a mensagem/reason nunca vão a log). A correlação com promessa fora de tabela escala no fim.
   let jailbreakLevel: JailbreakLevel = 'none';
   if (camadaLigada(camadas.jailbreak, deps.knobs.jailbreak !== undefined)) {
-    const verdict = await classifyJailbreak(
-      pool,
-      deps.llmCfg,
-      { tenantId, leadId, jobId: job.id },
-      {
-        message: skillSignal,
-        // Knob ausente + organização ligando = roda com o modelo padrão dela,
-        // que é a convenção já usada pelo stageClassifier.
-        ...argsAux(deps.knobs.jailbreak?.model),
-      },
-      { registry: deps.registry, log: runLog },
-    );
-    jailbreakLevel = verdict.level;
-    if (verdict.flag) {
-      // trace do turno: só flag/level (não PII) — a mensagem e o reason nunca são logados.
-      runLog.warn('jailbreak: sinal detectado na mensagem do lead', {
-        jailbreak_flag: true,
-        jailbreak_level: verdict.level,
+    try {
+      const verdict = await classifyJailbreak(
+        pool,
+        deps.llmCfg,
+        { tenantId, leadId, jobId: job.id },
+        {
+          message: skillSignal,
+          // Knob ausente + organização ligando = roda com o modelo padrão dela,
+          // que é a convenção já usada pelo stageClassifier.
+          ...argsAux(deps.knobs.jailbreak?.model),
+        },
+        { registry: deps.registry, log: runLog },
+      );
+      jailbreakLevel = verdict.level;
+      if (verdict.flag) {
+        // trace do turno: só flag/level (não PII) — a mensagem e o reason nunca são logados.
+        runLog.warn('jailbreak: sinal detectado na mensagem do lead', {
+          jailbreak_flag: true,
+          jailbreak_level: verdict.level,
+        });
+      }
+    } catch (err) {
+      runLog.warn('jailbreak-detect falhou — o turno segue', {
+        error: err instanceof Error ? err.message.slice(0, 160) : 'erro',
       });
     }
   }
@@ -2917,6 +2932,38 @@ async function executarTurnoDoAgente(
       },
     );
     if (frase) outcomes.push(frase);
+    try {
+      await pool.query(
+        `insert into agent_inbox_items (organization_id, kind, severity, title, body, ref_kind, ref_id)
+         select $1, 'handoff', 'warn', $2, $3, 'conversation', $4
+          where not exists (
+            select 1 from agent_inbox_items
+             where organization_id = $1 and kind = 'handoff' and status = 'open' and ref_id = $4
+          )`,
+        [
+          tenantId,
+          'A trava barrou a resposta da IA',
+          `A resposta automática foi barrada (${vetosDoTurno.join(', ') || 'trava de conteúdo'}). ` +
+            `Texto barrado, para ajustar o prompt:\n${rascunhoBarrado.slice(0, 1500) || '(o rascunho não ficou gravado)'}`,
+          input.conversationId,
+        ],
+      );
+      await performHumanHandoff(
+        pool,
+        { tenantId, leadId, conversationId: input.conversationId },
+        {
+          reason: 'trava_de_conteudo',
+          conversationSummary:
+            'A trava de conteúdo barrou a resposta da IA. O texto barrado está no aviso da Central.',
+          inboxTitle: 'A trava barrou a resposta da IA',
+          log: runLog,
+        },
+      );
+    } catch (err) {
+      runLog.warn('aviso da trava não foi para a equipe', {
+        error: err instanceof Error ? err.message.slice(0, 160) : 'erro',
+      });
+    }
   }
 
   // F3-10: poda os tool results antigos da fita do run ANTES de reenviá-los no fechamento

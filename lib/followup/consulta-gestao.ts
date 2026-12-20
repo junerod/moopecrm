@@ -22,6 +22,7 @@ import {
   type RetratoLocatario,
 } from "@/lib/moope/cliente-locadora";
 import type { FonteDeConsulta } from "@/lib/followup/graph-schema";
+import { empresaTemAssistentePublicadoNoCliente } from "@/lib/followup/menu-automatico";
 import { resolverPerguntaDeFrota } from "@/lib/moope/pergunta-frota";
 
 export interface ResultadoDaConsulta {
@@ -196,6 +197,10 @@ export async function executarConsultaDoBot(
   texto?: string | null,
 ): Promise<ResultadoDaConsulta> {
   if (fonte === "disponibilidade") {
+    // Com assistente publicado, a frase pronta ("livre na lista…") não fala
+    // no lugar dele. O bloco devolve vazio e o quadro segue; a IA consulta
+    // a ferramenta e escreve.
+    if (await empresaTemAssistentePublicadoNoCliente(admin, orgId)) return VAZIO;
     const mensagem = texto?.trim() ?? "";
     if (!mensagem) return VAZIO;
     const resolucao = await resolverPerguntaDeFrota(admin, orgId, mensagem, new Date(), {

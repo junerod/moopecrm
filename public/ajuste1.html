@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajuste 1 — atendimento da Absoluta</title>
+  <style>
+    body { font-family: Georgia, serif; margin: 0; background: #f6f3ee; color: #1d1a16; }
+    main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    h2 { font-size: 20px; margin-top: 32px; }
+    p, li { line-height: 1.5; }
+    .meta { color: #5c564e; }
+    section { background: #fff; border: 1px solid #e4ddd2; border-radius: 12px; padding: 16px 18px; margin-top: 16px; }
+    strong { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ajuste 1 — atendimento da Absoluta</h1>
+    <p class="meta">Relatório para o comercial testar. Produção: crm.facejus.com.br. Os cinco pontos urgentes pedidos antes do Natal.</p>
+
+    <section>
+      <h2>1. Frase automática de frota (“Carro nestas datas”)</h2>
+      <p><strong>Antes:</strong> em 14/12 a Absoluta ainda recebeu lista crua (“livre na lista”) e “Não consegui consultar a frota agora”. O bloco do bot montava a frase no lugar da Cloe.</p>
+      <p><strong>O que mudou:</strong> o turno do WhatsApp já não manda essa frase pronta. Agora, se a empresa tem assistente publicado, o bloco “Carro nestas datas” também devolve vazio. A Cloe consulta a ferramenta da frota e escreve.</p>
+      <p><strong>Teste:</strong> o código do bloco passou a consultar se há assistente publicado. Os bots da Absoluta já estavam desligados; o assistente “Atendimento locadora” está publicado.</p>
+    </section>
+
+    <section>
+      <h2>2. Trava de promessa (promise_semantic)</h2>
+      <p><strong>Antes:</strong> quando a trava barrava o rascunho, o cliente recebia “Vi sua mensagem. Organizo a resposta e mando o próximo passo nesta conversa.” A mesma conversa recebeu essa frase várias vezes em 15/12, e ela ainda saiu em 18/12. A equipe não via o texto barrado.</p>
+      <p><strong>O que mudou:</strong> a frase de espera sai no máximo uma vez por conversa. A Central recebe o texto que foi barrado. A conversa passa para a equipe.</p>
+      <p><strong>Teste:</strong> o envio consulta se a conversa já recebeu uma das frases de espera. O turno grava o rascunho barrado no aviso e aciona o handoff.</p>
+    </section>
+
+    <section>
+      <h2>3. Turno que não abre</h2>
+      <p><strong>Antes:</strong> em 14/12, 12:11, o turno rodou o classificador e o detector de jailbreak. Em seguida a trava <em>mass_identical</em> barrou o envio e nada saiu. Hoje, 20/12, os turnos da Absoluta morrem no classificador porque a chave da API responde que não há créditos.</p>
+      <p><strong>O que mudou:</strong> falha do classificador ou do detector de jailbreak não derruba mais o turno. A IA segue. Sem crédito na chave, o modelo principal ainda não responde — a Absoluta precisa cadastrar a chave nova com crédito, como já estava pendente.</p>
+      <p><strong>Teste:</strong> o turno agora captura a falha desses dois passos e continua.</p>
+    </section>
+
+    <section>
+      <h2>4. Mensagens perdidas depois de queda do WhatsApp</h2>
+      <p><strong>Antes:</strong> o que voltava na reconexão entrava como histórico. O banco não emitia evento, a IA ignorava e ninguém era avisado. Em 14/12 isso ocorreu em lote na reconexão.</p>
+      <p><strong>O que mudou:</strong> mensagem de histórico enviada há até 15 minutos, ainda sem resposta depois dela, acorda o mesmo caminho de uma mensagem nova e abre aviso na Central.</p>
+      <p><strong>Teste:</strong> a ingestão histórica chama o despertar só nesse recorte de tempo e só se não houver resposta posterior.</p>
+    </section>
+
+    <section>
+      <h2>5. Conversa assumida pela equipe sem volta para a IA</h2>
+      <p><strong>Antes:</strong> alguém assumia, o automático calava, e se a pessoa não respondesse o cliente ficava sem retorno.</p>
+      <p><strong>O que mudou:</strong> a cada 5 minutos o sistema procura conversa silenciada, com cliente esperando há 2 horas e sem resposta depois da última mensagem dele. A conversa volta para a IA e a Central recebe o aviso.</p>
+      <p><strong>Teste:</strong> a regra está em 2 horas e o agendador chama a rota nova.</p>
+    </section>
+
+    <section>
+      <h2>Fora deste ajuste</h2>
+      <p>Os itens marcados para depois do Natal não entraram agora: km e pacote de horas na disponibilidade, reajuste por período no Frotas, impersonate “Sem versão”, caução no cartão, completar lançamentos, contrato ativo na disponibilidade e mensagem de ligação perdida.</p>
+      <p>O impersonate do admin já tinha sido corrigido em 20/12 para gravar o assistente. Vale um teste novo na tela depois deste deploy.</p>
+    </section>
+  </main>
+</body>
+</html>
