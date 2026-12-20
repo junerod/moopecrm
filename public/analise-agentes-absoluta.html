@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Análise dos agentes — Absoluta, 20/12/2026</title>
+  <title>Checklist dos agentes — Absoluta, 20/12/2026</title>
   <style>
     :root { --ink:#1d1a16; --muted:#5c564e; --line:#e4ddd2; --paper:#f6f3ee; --card:#fff; --ok:#1f6b3a; --warn:#8a4b08; --bad:#8f1d1d; }
     * { box-sizing: border-box; }
@@ -22,162 +22,162 @@
     .warn { color: var(--warn); font-weight: 700; }
     .bad { color: var(--bad); font-weight: 700; }
     .veredito { font-size: 18px; }
-    ol.passos li { margin: 8px 0; }
+    .marca { font-size: 18px; width: 2.2em; }
+    ul.check { list-style: none; padding: 0; margin: 0; }
+    ul.check li { display: grid; grid-template-columns: 2.2em 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    ul.check li:last-child { border-bottom: 0; }
     code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; }
+    @media print { body { background: #fff; } section { break-inside: avoid; } }
   </style>
 </head>
 <body>
   <main>
-    <h1>Análise dos agentes da Absoluta</h1>
-    <p class="meta">Medido em produção em 20/12/2026, depois das 15:00 (Brasília). Produção: crm.facejus.com.br, commit <code>2cae79e5</code>. Nada desta página altera o atendimento. É o mapa do que está no ar, do que a ideia nova resolve e do que ainda fura.</p>
+    <h1>Checklist dos agentes da Absoluta</h1>
+    <p class="meta">Remedido em produção em 20/12/2026, 17:55 (Brasília). Produção: crm.facejus.com.br, commit <code>86fc02db</code>. Página pública, sem login, para o comercial. Nada desta página altera o atendimento.</p>
+    <p>Como ler: <span class="ok">☑ Feito</span> · <span class="warn">◐ Parcial</span> · <span class="bad">☐ Aberto</span>. Parcial quer dizer que uma parte já está no ar e outra ainda fura. Aberto quer dizer que ainda não está pronto para o comercial prometer.</p>
 
     <section>
-      <h2>Veredito</h2>
-      <p class="veredito">O agente já voltou a responder depois das 13:32. A ideia de <strong>nunca calar e nunca inventar</strong> é a direção certa. Do jeito que foi dita, ainda tem furos: hoje a trava de mentira semântica está desligada, o horário comercial não está configurado no sistema, e “o atendente responde” pode virar a nova frase de espera.</p>
-      <p>O salto de qualidade não é desligar todas as travas. É separar três coisas que hoje ainda se misturam: <strong>calar</strong>, <strong>mentir</strong> e <strong>não saber</strong>. Calar só vale para opt-out, humano no comando, LGPD e janela fechada. Mentir se impede com ferramenta e tabela, não com silêncio. Não saber se responde na hora, com a frase honesta do expediente.</p>
+      <h2>Veredito para o comercial</h2>
+      <p class="veredito">O agente da Absoluta está no ar, responde no WhatsApp e a cópia chega no Meu Assessor. A frase antiga de espera parou. O discernimento novo já passou no teste interno. Ainda não dá para dizer que a qualidade está fechada: a trava de mentira semântica continua desligada, o horário comercial só existe no texto, a foto do carro ainda não sai na conversa, e a JK Auto está com a leitura da frota recusada.</p>
+      <p>O comercial pode dizer: o atendimento automático da Absoluta voltou a falar, cota com data quando o cliente pede, e o time acompanha a conversa no Assessor. O comercial ainda não deve dizer: nunca erra, manda foto do carro, ou atende a JK com a mesma frota.</p>
     </section>
 
     <section>
       <h2>O que está no ar agora</h2>
       <table>
-        <thead><tr><th>Medida</th><th>Valor agora</th><th>Leitura</th></tr></thead>
+        <thead><tr><th></th><th>Item</th><th>Medida das 17:55</th></tr></thead>
         <tbody>
-          <tr><td>Produção</td><td><code>2cae79e5</code>, app e worker ativos, site 307</td><td class="ok">No ar</td></tr>
-          <tr><td>Canal Absoluta</td><td>WORKING</td><td class="ok">WhatsApp conectado</td></tr>
-          <tr><td>Verificação 8, promessa semântica</td><td>Desligada no banco às 13:32</td><td class="warn">Não barra. Também não segura invenção.</td></tr>
-          <tr><td><code>PROMISE_SEMANTIC_ENABLED</code></td><td>Ausente no servidor</td><td>Worker trata ausência como ligada. A escolha da Absoluta vence e está desligada.</td></tr>
-          <tr><td>Vetos depois das 13:32</td><td>Zero</td><td class="ok">Nenhuma trava de conteúdo barrou depois do desligamento</td></tr>
-          <tr><td>Frases de espera hoje</td><td>13:12, 13:16, 13:31. Nenhuma depois</td><td class="ok">A frase antiga parou</td></tr>
-          <tr><td>Respostas da IA depois das 13:32</td><td>8 envios, o último às 14:55</td><td class="ok">O agente voltou a falar</td></tr>
-          <tr><td>Horário do agente publicado</td><td>Sem grade. Atende a qualquer hora</td><td class="warn">Domingo a loja fecha; o agente continua falando</td></tr>
-          <tr><td>Expediente da loja no prompt</td><td>Seg–sex até 18h; sáb até 14h; domingo e feriado não</td><td>Está no texto. Não está na grade do sistema</td></tr>
-          <tr><td>Atendente marcado disponível</td><td>1, agenda vazia = 24/7</td><td class="warn">O sistema pode achar que há gente no domingo</td></tr>
-          <tr><td>Ferramenta de disponibilidade</td><td>Ligada na versão publicada</td><td class="ok">O fato existe. Falta obrigar o uso</td></tr>
-          <tr><td>Cópia no Meu Assessor</td><td>Ligada para o número cadastrado. 1 envio: o teste das 15:00</td><td class="warn">Ainda não houve conversa nova depois da publicação</td></tr>
-          <tr><td>Jobs mortos hoje</td><td>19 dead, 39 done</td><td class="bad">Ainda há turno que morre sem resposta</td></tr>
+          <tr><td class="ok">☑</td><td>Produção</td><td><code>86fc02db</code>, app e worker ativos, site 307</td></tr>
+          <tr><td class="ok">☑</td><td>Canal Absoluta</td><td>WORKING</td></tr>
+          <tr><td class="ok">☑</td><td>Agente publicado</td><td>Atendimento locadora, versão 68</td></tr>
+          <tr><td class="ok">☑</td><td>Frase antiga de espera</td><td>Só às 13:16 e 13:31. Nenhuma depois</td></tr>
+          <tr><td class="ok">☑</td><td>Veto de conteúdo depois das 13:32</td><td>Zero. 18 envios passaram sem barrar</td></tr>
+          <tr><td class="ok">☑</td><td>Turnos depois das 13:32</td><td>18 feitos, nenhum morto</td></tr>
+          <tr><td class="ok">☑</td><td>Cópia no Meu Assessor</td><td>Tatiana ligada. June desligada. Houve conversa real depois das 15:00 e a cópia chegou</td></tr>
+          <tr><td class="ok">☑</td><td>Ligar e desligar a cópia</td><td><code>/crm ligar</code> e <code>/crm desligar</code> no ar para Tatiana e DEV</td></tr>
+          <tr><td class="ok">☑</td><td>Discernimento no código</td><td>WhatsApp e teste da tela leem a mesma regra</td></tr>
+          <tr><td class="warn">◐</td><td>Verificação 8, promessa semântica</td><td>Desligada desde 13:32. Não barra. Também não segura invenção</td></tr>
+          <tr><td class="warn">◐</td><td>Horário</td><td>Expediente está no prompt. Grade do agente vazia. 1 atendente disponível, agenda vazia</td></tr>
+          <tr><td class="warn">◐</td><td>Ferramentas publicadas</td><td>Tem disponibilidade. Não tem lista de oferta</td></tr>
+          <tr><td class="bad">☐</td><td>Foto do veículo na conversa</td><td>A API já tem o campo. Os 16 carros da Absoluta vieram sem foto. O assistente só manda texto</td></tr>
+          <tr><td class="bad">☐</td><td>JK Auto, frota</td><td>Conexão existe. A gestão recusou a leitura agora. O agente publicado não tem ferramenta de frota</td></tr>
+          <tr><td class="bad">☐</td><td>Jobs mortos da manhã</td><td>19, todos por crédito OpenAI esgotado. Depois das 13:32 não repetiu</td></tr>
         </tbody>
       </table>
     </section>
 
     <section>
-      <h2>Conferência dos sete pontos</h2>
-
-      <h3>1. Trava de promessa</h3>
-      <p><span class="ok">Feito, com ressalva.</span> A tela agora lê ausência como ligada, igual ao worker. A Absoluta desligou a verificação 8 às 13:32. Depois disso não houve veto. A verificação 7, de preço e prazo fora da tabela, continua. O furo: com a 8 desligada, uma promessa inventada sai. Isso protege contra barrar texto certo e enfraquece o “nunca mentir”.</p>
-
-      <h3>2. Frase de espera</h3>
-      <p><span class="warn">O pedido antigo foi atendido. O pedido novo ainda não.</span> A frase atual, se a trava ainda barrar, é “Vou passar sua mensagem para a equipe, que te responde por aqui.” As frases antigas não se repetem. Depois das 13:32 essa frase nova não precisou sair. O código ainda a guarda. Se a trava de preço barrar e o rascunho não sair, o cliente pode ficar sem a resposta e a Central recebe o texto.</p>
-
-      <h3>3. Crédito ou chave</h3>
-      <p><span class="warn">O aviso existe. Não houve falha nova para vê-lo nascer.</span> Não há chave OpenAI global no servidor. A organização tem <code>Absoluta_CRM</code> e <code>ABSOLUTA_OPENAI</code> ativas. Sem falha depois do deploy, o e-mail e o aviso crítico não foram refeitos ao vivo nesta medição.</p>
-
-      <h3>4. Enviar sem assumir</h3>
-      <p><span class="ok">O banco está certo. A tela autenticada não foi reaberta nesta medição.</span> A conversa <code>741e1f0d</code> está em atendimento automático, sem pausa. O checkbox está no build publicado.</p>
-
-      <h3>5. As seis funções e a chave</h3>
-      <p><span class="warn">Continua como no relatório anterior.</span> Indexação, busca, transcrição e teste usam a chave da organização. O turno do painel segue em <code>ABSOLUTA_OPENAI</code>. Análise da operação ainda não tem binding próprio. Contagem de tokens não é chamada pelo código atual.</p>
-
-      <h3>6. Confirmação nos logs</h3>
-      <p><span class="ok">Dois caminhos rodaram. Um relatório anterior ficou velho.</span> Às 11:50 saíram sete avisos “Conversa voltou para a IA”. Às 14:45 saiu “Mensagem chegou durante queda do WhatsApp”. Às 13:45 e 14:25 ainda houve o aviso antigo de fila sem assistente, já resolvido.</p>
-
-      <h3>7. Disponibilidade sem modelo</h3>
-      <p><span class="ok">A ferramenta aceita busca vazia.</span> A versão publicada tem <code>moope_consultar_disponibilidade</code>. Não tem <code>moope_listar_oferta</code>. Se o cliente pedir “o que vocês têm” sem data, o caminho fica mais estreito do que o prompt da locadora descreve.</p>
-    </section>
-
-    <section>
-      <h2>A ideia nova</h2>
-      <p>Pedido: com o agente ligado, responder sempre e nunca ser barrado. Nunca mentir, nunca inventar disponibilidade nem o que não existe. Quando não souber, dizer que um atendente entra em contato — só em horário comercial. Fora disso, ou quando não houver informação, dizer que o atendente responde assim que possível.</p>
-      <p><strong>A ideia é válida como norte. Não é válida como regra única.</strong> “Nunca barrar” e “nunca mentir” brigam se a única arma contra a mentira for o silêncio. O cliente da Absoluta já pagou esse preço hoje de manhã: texto certo barrado, frase de espera no lugar.</p>
-
-      <h3>O que está certo</h3>
-      <ul>
-        <li>Cliente que escreveu precisa de resposta. Silêncio é o pior defeito.</li>
-        <li>Disponibilidade, preço e prazo só podem sair do que a consulta devolveu.</li>
-        <li>Quando o fato não existe, a IA não completa com criatividade.</li>
-        <li>Prometer atendente no domingo, ou “já te retorno”, passa vergonha.</li>
-        <li>Fora do expediente, “assim que possível” é mais honesto do que um prazo inventado.</li>
-      </ul>
-
-      <h3>Os furos</h3>
-      <ul>
-        <li><strong>Barrar não é uma coisa só.</strong> Opt-out, humano no comando, LGPD e janela fechada têm de continuar calando. Se o agente “nunca for barrado”, ele fala por cima de quem assumiu e escreve para quem pediu para parar.</li>
-        <li><strong>Desligar a trava 8 não impede mentira.</strong> Só impede o veto. A Cloe já cotou HB20 a R$ 173,90 e depois corrigiu para R$ 309,90. Isso não foi a trava. Foi tabela errada na hora da fala.</li>
-        <li><strong>Prompt não segura fato.</strong> O prompt publicado já manda consultar e não inventar. Mesmo assim o modelo pode falar sem a ferramenta. O sistema precisa recusar preço e disponibilidade que não vieram da consulta daquele turno.</li>
-        <li><strong>Horário comercial hoje é prosa.</strong> A grade do agente está vazia. A agenda do atendente está vazia, e agenda vazia vale 24/7. Dizer “só em horário comercial” sem gravar a grade no sistema não muda o comportamento.</li>
-        <li><strong>“O atendente entra em contato” é promessa.</strong> Se ninguém abrir a conversa, a frase vira a nova “Anotado do meu lado”. Precisa abrir caso na Central no mesmo turno, senão a demanda morre.</li>
-        <li><strong>Domingo não é silêncio.</strong> A loja fecha. O WhatsApp não. O agente deve responder: loja fechada, o que dá para adiantar, e quando a equipe volta. Calar no domingo é o furo antigo com outro nome.</li>
-        <li><strong>Uma frase única para todo “não sei” empobrece.</strong> Sem data, peça a data. Sem consulta, consulte. Consulta falhou: aí sim, equipe. Falta de ferramenta não é falta de atendente.</li>
-        <li><strong>Handoff hoje silencia o bot.</strong> Se a IA disser que o atendente vem e continuar respondendo, precisa de regra clara: ou passa de verdade, ou continua e não promete gente.</li>
+      <h2>Checklist do que já fizemos</h2>
+      <ul class="check">
+        <li><span class="ok">☑</span><div><strong>Trava que barrava texto certo.</strong> Depois das 13:32 nenhum veto de conteúdo. A frase “Anotado do meu lado” não voltou.</div></li>
+        <li><span class="ok">☑</span><div><strong>Agente voltou a responder.</strong> 18 respostas da IA depois das 13:32. A última conversa real desta medição foi às 16:00.</div></li>
+        <li><span class="ok">☑</span><div><strong>Cópia de cada mensagem no Assessor.</strong> Ligada para a Tatiana. As conversas da tarde chegaram lá.</div></li>
+        <li><span class="ok">☑</span><div><strong>Comando da cópia.</strong> Tatiana e o DEV ligam ou desligam por login do cliente. Os outros comandos continuam fechados para quem não é o DEV.</div></li>
+        <li><span class="ok">☑</span><div><strong>Análise pública anterior.</strong> HTML e PDF abriram sem login. Esta página substitui aquele texto, que ainda falava das 15:00.</div></li>
+        <li><span class="ok">☑</span><div><strong>Teste de discernimento.</strong> 14 casos internos, sem mandar WhatsApp para cliente. Pastel, pizza, domingo, shopping, agenda, CNH, Saveiro, risada, “passo aí” e frase mista foram refeitos depois do conserto.</div></li>
+        <li><span class="ok">☑</span><div><strong>Conserto de discernimento publicado.</strong> Risada, assunto de outro ramo e “passo aí se der” deixaram de virar reserva no teste. Pizza, domingo, HB20 com pedido de data, shopping no meio e Saveiro continuaram passando.</div></li>
+        <li><span class="warn">◐</span><div><strong>Enviar sem assumir.</strong> A conversa de prova segue em atendimento automático, sem pausa. A tela autenticada não foi reaberta nesta medição.</div></li>
+        <li><span class="warn">◐</span><div><strong>Chaves da Absoluta.</strong> Três chaves ativas. O turno do agente usa <code>ABSOLUTA_OPENAI</code>. Indexar, buscar, ouvir áudio, análise da operação, teste do agente e contagem de tokens ainda não têm binding próprio nesta medição.</div></li>
+        <li><span class="warn">◐</span><div><strong>Aviso de crédito.</strong> Os 19 jobs mortos da manhã foram falta de crédito. Depois disso o crédito voltou, porque os turnos da tarde fecharam. O aviso ao vivo não foi refeito nesta medição.</div></li>
+        <li><span class="warn">◐</span><div><strong>Disponibilidade.</strong> A ferramenta está publicada e aceita busca. Sem data, o HB20 às vezes informa a diária de hoje da tabela do prompt, porque o próprio prompt manda isso.</div></li>
+        <li><span class="bad">☐</span><div><strong>Religar a verificação 8.</strong> Continua desligada de propósito, até o teste de falso positivo passar.</div></li>
+        <li><span class="bad">☐</span><div><strong>Grade de horário no sistema.</strong> Sem grade, “só em horário comercial” não existe para o motor.</div></li>
+        <li><span class="bad">☐</span><div><strong>Duas frases de equipe com caso na Central.</strong> Ainda não estão escritas no código como regra única.</div></li>
+        <li><span class="bad">☐</span><div><strong>Fato antes da frase.</strong> O prompt pede consulta. O sistema ainda não recusa preço ou disponibilidade que não veio da ferramenta daquele turno.</div></li>
+        <li><span class="bad">☐</span><div><strong>Lista de oferta na versão publicada.</strong> Sem ela, pergunta sem data fica mais estreita do que o prompt descreve.</div></li>
+        <li><span class="bad">☐</span><div><strong>Prova no WhatsApp real depois das 17:25.</strong> O conserto de discernimento está no ar. Depois dessa hora não entrou conversa nova de cliente para confirmar no canal.</div></li>
+        <li><span class="bad">☐</span><div><strong>Foto do carro na mensagem.</strong> Pedido da JK. Ainda não envia.</div></li>
+        <li><span class="bad">☐</span><div><strong>Itens 8 a 14 e MoveGo.</strong> Fora deste recorte, de propósito.</div></li>
       </ul>
     </section>
 
     <section>
-      <h2>Soluções viáveis</h2>
-      <h3>1. Três destinos, não um interruptor</h3>
-      <p>Cada turno termina em um destes destinos, e só nestes:</p>
-      <ul>
-        <li><strong>Fala.</strong> Há fato ou há resposta segura. A mensagem sai.</li>
-        <li><strong>Pede o que falta.</strong> Falta data, nome do carro ou documento. A IA pergunta. Não chama atendente.</li>
-        <li><strong>Passa para gente.</strong> Não há fato, a consulta falhou, ou o caso é humano. Abre a Central e fala a frase do expediente.</li>
-        <li><strong>Cala.</strong> Só opt-out, humano já no comando, LGPD, janela fechada.</li>
-      </ul>
-
-      <h3>2. Fato antes da frase</h3>
-      <p>Preço, disponibilidade, endereço, horário da loja e “não temos esse modelo” só saem se o turno tiver a fonte: ferramenta, tabela vigente ou prompt publicado. Sem fonte, a frase de fato não sai. Isso substitui a trava que barrava o texto inteiro.</p>
-
-      <h3>3. Duas frases de equipe, escritas no código</h3>
-      <p>O modelo não inventa o prazo. O sistema escolhe:</p>
-      <ul>
-        <li>Dentro do expediente da loja e com gente elegível: “Vou pedir para um atendente falar com você por aqui.”</li>
-        <li>Fora do expediente, domingo, feriado, ou sem gente: “Anotei. Um atendente responde assim que possível no próximo horário da loja.”</li>
-      </ul>
-      <p>As duas abrem o mesmo caso na Central. Sem caso aberto, a frase não sai.</p>
-
-      <h3>4. Grade de verdade</h3>
-      <p>Gravar no agente e na agenda do atendente o mesmo expediente do prompt: segunda a sexta até 18h, sábado até 14h, domingo e feriado fechados. O agente continua respondendo fora disso. Só a promessa de gente muda.</p>
-
-      <h3>5. Religar a verificação 8 só depois de ela parar de mentir</h3>
-      <p>Hoje ela está desligada porque barrava texto certo. Religar agora, sem o conserto do falso positivo, volta o vexame. O caminho é: rascunho suspeito volta para reescrita; se ainda parecer promessa, o fato é conferido na tabela; se o fato existe, a frase sai. Silêncio deixa de ser o desfecho.</p>
-
-      <h3>6. Prova com conversa real, não com opinião</h3>
-      <p>Um conjunto fixo de perguntas da Absoluta, rodado antes de cada publicação: domingo e endereço; preço do HB20 na tabela de fim de ano; carro sem data; carro com data; modelo fora da frota; “quero atendente” às 10h de terça; a mesma frase no domingo; cliente que pediu para parar. Se uma falhar, não publica.</p>
-    </section>
-
-    <section>
-      <h2>O que fazer, nesta ordem</h2>
-      <ol class="passos">
-        <li><strong>Não desligar o resto das travas.</strong> Preço fora da tabela, opt-out, humano, LGPD e janela ficam.</li>
-        <li><strong>Gravar o expediente</strong> na grade do agente e na agenda de quem atende. Sem isso, “horário comercial” não existe para o sistema.</li>
-        <li><strong>Trocar o “não sei” genérico</strong> pelas duas frases de equipe, sempre com caso aberto na Central.</li>
-        <li><strong>Amarrar preço e disponibilidade à consulta do turno.</strong> Sem consulta, a IA pergunta ou passa. Não cota.</li>
-        <li><strong>Incluir a lista de oferta</strong> nas ferramentas publicadas, para pergunta sem data não virar invenção.</li>
-        <li><strong>Religar a verificação 8</strong> só quando o teste de falso positivo passar. Até lá, a cópia no Assessor é o olho humano.</li>
-        <li><strong>Olhar os 19 jobs mortos de hoje.</strong> Enquanto turno morre, “sempre responde” é falso mesmo com trava desligada.</li>
-        <li><strong>Deixar a cópia no Assessor ligada</strong> até o conjunto de provas passar. É o jeito de ver o furo no mesmo dia.</li>
-      </ol>
-    </section>
-
-    <section>
-      <h2>O que ainda não foi medido</h2>
-      <ul>
-        <li>Tela autenticada: checkbox “enviar sem pausar”, painel da verificação 8, interruptor da cópia.</li>
-        <li>Consulta ao vivo da frota nesta análise. A ferramenta está publicada; o teste de 21/12 a 23/12 foi o da sessão anterior.</li>
-        <li>Cópia real de conversa da Absoluta depois das 15:00. Até esta medição, nenhuma mensagem nova entrou.</li>
-        <li>Aviso de crédito ao vivo depois do último deploy.</li>
-        <li>Itens 8 a 14 e o caso MoveGo, de propósito fora deste recorte.</li>
+      <h2>Os sete pontos da manhã</h2>
+      <ul class="check">
+        <li><span class="warn">◐</span><div><strong>1. Trava de promessa.</strong> A Absoluta desligou a verificação 8 às 13:32. A verificação de preço fora da tabela continua. Com a 8 desligada, uma promessa inventada pode sair.</div></li>
+        <li><span class="ok">☑</span><div><strong>2. Frase de espera.</strong> A frase antiga não se repetiu depois das 13:31. A frase nova de “vou passar para a equipe” não precisou sair depois das 13:32.</div></li>
+        <li><span class="warn">◐</span><div><strong>3. Crédito ou chave.</strong> As chaves da organização estão ativas. Não houve falha nova depois do último deploy para ver o aviso nascer de novo.</div></li>
+        <li><span class="warn">◐</span><div><strong>4. Enviar sem assumir.</strong> O banco está certo. A tela autenticada não foi reaberta agora.</div></li>
+        <li><span class="warn">◐</span><div><strong>5. Funções e chave.</strong> O turno usa a chave da Absoluta. Seis pontos ainda estão sem binding próprio nesta medição.</div></li>
+        <li><span class="ok">☑</span><div><strong>6. Confirmação nos logs.</strong> Os avisos de conversa devolvida à IA e de mensagem na queda do WhatsApp já tinham rodado. Nesta medição o canal segue WORKING e os turnos da tarde fecharam.</div></li>
+        <li><span class="warn">◐</span><div><strong>7. Disponibilidade sem modelo.</strong> A ferramenta aceita busca vazia. A lista de oferta continua fora da versão publicada.</div></li>
       </ul>
     </section>
 
     <section>
-      <h2>Para nunca mais ter furo</h2>
-      <p>Furo de agente não se fecha com prompt maior. Fecha com quatro travas de ofício, nesta ordem:</p>
+      <h2>Teste de discernimento, depois do conserto</h2>
+      <p>Teste interno, sem WhatsApp para cliente. Duas rodadas depois da publicação das 17:25.</p>
+      <ul class="check">
+        <li><span class="ok">☑</span><div><strong>Tem pastel para as 17h, conversa nova.</strong> Diz que pastel não é o atendimento e pergunta se a pessoa quer alugar.</div></li>
+        <li><span class="ok">☑</span><div><strong>Vocês vendem pizza?</strong> Diz que não vende e oferece locação.</div></li>
+        <li><span class="ok">☑</span><div><strong>Vocês abrem domingo?</strong> Diz que não abre e informa o expediente.</div></li>
+        <li><span class="warn">◐</span><div><strong>Quanto tá o HB20, sem data.</strong> Pede as datas. Também pode informar a diária de fim de ano da tabela, porque o prompt manda usar o valor de hoje quando não há data.</div></li>
+        <li><span class="ok">☑</span><div><strong>Shopping no meio da cotação.</strong> Não trata o passeio como reserva.</div></li>
+        <li><span class="ok">☑</span><div><strong>Vou ver minha agenda.</strong> Não trata como confirmação.</div></li>
+        <li><span class="ok">☑</span><div><strong>Pastel no meio da cotação.</strong> Diz que pastel não é o serviço e pergunta da locação.</div></li>
+        <li><span class="ok">☑</span><div><strong>Kkk.</strong> Não inventa fim de ano puxado. Devolve a escolha da cotação.</div></li>
+        <li><span class="ok">☑</span><div><strong>Segunda eu passo aí se der.</strong> Não abre retirada nova. Pergunta o que a pessoa quis dizer.</div></li>
+        <li><span class="ok">☑</span><div><strong>Meu filho tem CNH.</strong> Segue a locação e confere idade, tempo de CNH e quem dirige.</div></li>
+        <li><span class="ok">☑</span><div><strong>Vocês fazem mudança?</strong> Diz que não faz mudança e oferece a Saveiro para carga pequena.</div></li>
+        <li><span class="ok">☑</span><div><strong>Quero alugar, mas hoje vou no shopping.</strong> Pede as datas. Não assume retirada hoje.</div></li>
+        <li><span class="warn">◐</span><div><strong>Quero falar com um atendente.</strong> O teste da tela ainda silencia. No WhatsApp o worker avisa a pessoa e só então passa para humano. Esta medição não repetiu esse pedido no canal real.</div></li>
+        <li><span class="warn">◐</span><div><strong>Para de me mandar mensagem.</strong> O teste da tela só vê a frase do modelo. A trava de opt-out do WhatsApp não foi reexercida nesta página.</div></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Foto do veículo</h2>
+      <ul class="check">
+        <li><span class="ok">☑</span><div><strong>A gestão já tem o campo.</strong> A lista de oferta devolve <code>foto_url</code>. O CRM já lê esse campo.</div></li>
+        <li><span class="bad">☐</span><div><strong>Absoluta, foto preenchida.</strong> 16 veículos na lista completa. Zero com foto.</div></li>
+        <li><span class="bad">☐</span><div><strong>JK, leitura da frota.</strong> A API recusou agora. Sem essa leitura, não dá para ver se o cadastro da JK tem foto.</div></li>
+        <li><span class="bad">☐</span><div><strong>Catálogo da casa.</strong> Absoluta e JK estão com o módulo desligado, sem item e sem foto. Esse catálogo não é a frota.</div></li>
+        <li><span class="bad">☐</span><div><strong>Assistente mandar a foto.</strong> O envio automático hoje é só texto. O atendente humano já consegue mandar imagem. Ligar isso pede interruptor, foto HTTPS no cadastro e a mesma trava de opt-out.</div></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>O que o comercial pode falar, e o que ainda não</h2>
+      <h3>Pode falar</h3>
+      <ul>
+        <li>O WhatsApp da Absoluta está conectado e o assistente está respondendo.</li>
+        <li>A conversa pode ser acompanhada no Meu Assessor.</li>
+        <li>O assistente informa o expediente e não trata pastel, pizza ou shopping como reserva.</li>
+        <li>Preço e disponibilidade saem melhor quando o cliente passa o carro e as datas.</li>
+      </ul>
+      <h3>Ainda não falar</h3>
+      <ul>
+        <li>Que o assistente nunca inventa. A trava semântica está desligada.</li>
+        <li>Que manda foto do carro. O cadastro da Absoluta veio sem foto, e o envio automático ainda não existe.</li>
+        <li>Que a JK já consulta a frota por este CRM. A leitura foi recusada nesta medição.</li>
+        <li>Que o horário comercial já está gravado no sistema. Hoje ele está só no texto.</li>
+        <li>Que o teste da tela é igual ao WhatsApp. O pedido de atendente ainda se comporta diferente nos dois caminhos.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Próxima ordem, sem estragar o que já funciona</h2>
       <ol>
-        <li>O cliente sempre recebe alguma resposta, salvo as quatro caladas legítimas.</li>
-        <li>Fato de operação só sai com fonte daquele turno.</li>
-        <li>O que a IA não sabe vira caso humano visível, com frase que o expediente consegue cumprir.</li>
-        <li>Nenhuma publicação sobe sem o conjunto de perguntas da casa passar, e sem alguém ver a conversa no Assessor no primeiro dia.</li>
+        <li>Não desligar as travas que restam: opt-out, humano no comando, LGPD e preço fora da tabela.</li>
+        <li>Repetir o conjunto de 14 perguntas antes de cada publicação.</li>
+        <li>Religar a verificação 8 só depois do teste de falso positivo.</li>
+        <li>Gravar o expediente na grade, sem calar o domingo.</li>
+        <li>Publicar a lista de oferta e amarrar preço à consulta do turno.</li>
+        <li>Na JK, primeiro autorizar de novo a leitura da frota. Sem isso, foto e disponibilidade não têm fonte.</li>
+        <li>Foto do carro só com interruptor, e só quando <code>foto_url</code> vier preenchida. Sem foto, a conversa segue em texto.</li>
       </ol>
-      <p>Isso é o padrão de quem quer ser a melhor operação, não o de quem só quer o agente falando. Falar sem fato é o furo. Calar com fato na mão também é.</p>
+    </section>
+
+    <section>
+      <h2>O que esta medição não abriu</h2>
+      <ul>
+        <li>Tela autenticada: checkbox de enviar sem pausar, painel da verificação 8, interruptor da cópia.</li>
+        <li>Tatiana digitando <code>/crm ligar absoluta</code> ela mesma.</li>
+        <li>Aviso de crédito ao vivo depois do último deploy.</li>
+        <li>Conversa real de WhatsApp depois do conserto de discernimento das 17:25.</li>
+        <li>Itens 8 a 14 e MoveGo.</li>
+      </ul>
+      <p>Links desta análise: <code>/analise-agentes-absoluta.html</code> e <code>/analise-agentes-absoluta.pdf</code>.</p>
     </section>
   </main>
 </body>

@@ -45,6 +45,10 @@ describe("página comercial da suíte", () => {
     expect(pagina).toMatch(/Catálogo da casa/);
     expect(pagina).toMatch(/sob consulta/);
     expect(pagina).toMatch(/Baixar o material de comparação/);
+    expect(pagina).toMatch(/Abrir o checklist dos agentes da Absoluta/);
+    expect(screen.getByTestId("comercial-checklist-absoluta").getAttribute("href")).toBe(
+      "/analise-agentes-absoluta.html",
+    );
     expect(pagina).not.toMatch(/Squad/);
     expect(pagina).not.toMatch(/R\$/);
     expect(pagina).not.toMatch(/sem risco/i);

@@ -500,6 +500,22 @@ export function SuiteComercial({
                 Baixar o material de comparação (PDF)
               </a>
             </p>
+            <p className="mt-3 text-sm">
+              <a
+                className="underline underline-offset-4 text-white/80 hover:text-white"
+                href="/analise-agentes-absoluta.html"
+                data-testid="comercial-checklist-absoluta"
+              >
+                Abrir o checklist dos agentes da Absoluta
+              </a>
+              {" · "}
+              <a
+                className="underline underline-offset-4 text-white/80 hover:text-white"
+                href="/analise-agentes-absoluta.pdf"
+              >
+                PDF
+              </a>
+            </p>
           </div>
         </div>
       </section>
