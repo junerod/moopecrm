@@ -50,6 +50,7 @@ export const PUBLIC_PATHS: RegExp[] = [
   // GET/POST /api/v1/integrations/assessor (a tela) NÃO entra: continua com sessão.
   /^\/api\/v1\/integrations\/assessor\/comando$/,
   /^\/api\/v1\/integrations\/assessor\/consulta$/,
+  /^\/api\/v1\/integrations\/assessor\/copia$/,
   /^\/api\/v1\/webhooks\//,
   /^\/api\/v1\/cron\//,
   // Heartbeat do agente do host (bearer INTERNAL_SECRET/INTERNAL_CRON_SECRET,

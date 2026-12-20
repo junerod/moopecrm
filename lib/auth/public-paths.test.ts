@@ -75,6 +75,12 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/api/v1/channels/meta-business/oauth")).toBe(false);
   });
 
+  it("a cópia do Assessor entra sem sessão, e a tela continua fechada", () => {
+    expect(isPublicPath("/api/v1/integrations/assessor/copia")).toBe(true);
+    expect(isPublicPath("/api/v1/integrations/assessor")).toBe(false);
+    expect(isPublicPath("/api/v1/integrations/assessor/copia/x")).toBe(false);
+  });
+
   it("o PDF da comparação é público e o diretório não", () => {
     expect(isPublicPath("/briefings/squad-para-tatiana.pdf")).toBe(true);
     expect(isPublicPath("/briefings/outro.pdf")).toBe(false);
