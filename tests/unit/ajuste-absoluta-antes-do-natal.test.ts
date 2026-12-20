@@ -24,12 +24,12 @@ describe("ajustes da Absoluta antes do Natal", () => {
     expect(consulta).toMatch(/fonte === "disponibilidade"/);
   });
 
-  it("frase de espera é reconhecida e o envio não repete na conversa", () => {
+  it("frase de espera antiga continua reconhecida, mas o turno não a envia", () => {
     const frase = fraseQuandoATravaBarra("lead-1");
     expect(ehFraseQuandoATravaBarra(frase)).toBe(true);
     expect(ehFraseQuandoATravaBarra("oi")).toBe(false);
-    const envio = ler("lib/agent-engine/agent/enviar-frase-quando-a-trava-barra.ts");
-    expect(envio).toMatch(/frase de espera já saiu nesta conversa/);
+    const turno = ler("lib/agent-engine/agent/inbound-turn.ts");
+    expect(turno).not.toMatch(/enviarFraseQuandoATravaBarra/);
   });
 
   it("trava de conteúdo abre aviso com o texto barrado e passa para a equipe", () => {
@@ -47,8 +47,10 @@ describe("ajustes da Absoluta antes do Natal", () => {
 
   it("histórico recente sem resposta acorda o atendimento", () => {
     const ingest = ler("lib/waha/ingest.ts");
-    expect(ingest).toMatch(/acordarHistoricoRecenteSemResposta/);
-    expect(ingest).toMatch(/waha_historico_recente/);
+    expect(ingest).toMatch(/acordarHistoricoSemResposta/);
+    const regra = ler("lib/waha/historico-sem-resposta.ts");
+    expect(regra).toMatch(/waha_historico_recente/);
+    expect(regra).toMatch(/HISTORICO_SEM_RESPOSTA_MS = 6 \* 60 \* 60 \* 1000/);
   });
 
   it("conversa sem resposta humana volta para a IA em 2 horas", () => {

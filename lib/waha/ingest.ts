@@ -18,6 +18,7 @@ import {
 } from "@/lib/ai/execucao/invalidar-jobs";
 import { sincronizarSaudeDaConexao } from "@/lib/channels/health";
 import { aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
+import { acordarHistoricoSemResposta } from "@/lib/waha/historico-sem-resposta";
 import { estamparAtribuicaoDoContato } from "@/lib/leads/atribuicao-de-anuncio";
 import { extrairAtribuicaoWaha } from "@/lib/waha/atribuicao-de-anuncio";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -1004,7 +1005,7 @@ export async function ingerirMensagemHistorica(
   if (insertErr?.code === "23505") return { kind: "dedup" };
 
   if (!fromMe && inserida?.id) {
-    await acordarHistoricoRecenteSemResposta(admin, {
+    await acordarHistoricoSemResposta(admin, {
       organizationId: session.organization_id,
       conversationId,
       contactId,
@@ -1022,69 +1023,6 @@ export async function ingerirMensagemHistorica(
     preview: previewFromMessage(p),
     sentAt,
   };
-}
-
-const HISTORICO_RECENTE_MS = 15 * 60 * 1000;
-
-/**
- * Queda do WhatsApp: a mensagem chega marcada como histórico e a IA ignora.
- * Se ela foi enviada há poucos minutos e a conversa ainda não teve resposta,
- * acorda o mesmo caminho de uma mensagem nova.
- */
-async function acordarHistoricoRecenteSemResposta(
-  admin: Admin,
-  input: {
-    organizationId: string;
-    conversationId: string;
-    contactId: string;
-    channelSessionId: string;
-    messageId: string;
-    sentAt: string;
-    texto: string;
-  },
-): Promise<void> {
-  const enviadaEm = new Date(input.sentAt).getTime();
-  if (!Number.isFinite(enviadaEm) || Date.now() - enviadaEm > HISTORICO_RECENTE_MS) return;
-
-  const { data: depois } = await admin
-    .from("messages")
-    .select("id")
-    .eq("organization_id", input.organizationId)
-    .eq("conversation_id", input.conversationId)
-    .eq("direction", "outbound")
-    .gt("sent_at", input.sentAt)
-    .limit(1);
-  if ((depois ?? []).length > 0) return;
-
-  try {
-    await aplicarEfeitosPosEntrada(admin, {
-      organizationId: input.organizationId,
-      contactId: input.contactId,
-      conversationId: input.conversationId,
-      messageId: input.messageId,
-      channelSessionId: input.channelSessionId,
-      texto: input.texto,
-      nomeDoContato: null,
-      requestId: `historico-recente:${input.messageId}`,
-      origem: "waha_historico_recente",
-    });
-  } catch (err) {
-    logger.warn("waha.ingest: historico recente não acordou o atendimento", {
-      organization_id: input.organizationId,
-      conversation_id: input.conversationId,
-      detail: err instanceof Error ? err.message.slice(0, 160) : "erro",
-    });
-  }
-
-  await admin.from("agent_inbox_items").insert({
-    organization_id: input.organizationId,
-    kind: "other",
-    severity: "warn",
-    title: "Mensagem chegou durante queda do WhatsApp",
-    body: "A mensagem entrou como histórico depois da reconexão e ainda estava sem resposta. O atendimento automático foi acordado.",
-    ref_kind: "conversation",
-    ref_id: input.conversationId,
-  });
 }
 
 /**

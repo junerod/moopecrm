@@ -65,8 +65,8 @@ describe("frase quando a trava barra o rascunho", () => {
       path.join(RAIZ, "lib/agent-engine/agent/inbound-turn.ts"),
       "utf8",
     );
-    expect(turno).toMatch(/deveMandarFraseQuandoATravaBarra/);
-    expect(turno).toMatch(/job\.kind === "inbound_turn"|job\.kind === 'inbound_turn'/);
-    expect(turno).not.toMatch(/enforceSpinning:\s*false/);
+    expect(turno).not.toMatch(/enviarFraseQuandoATravaBarra|deveMandarFraseQuandoATravaBarra/);
+    expect(turno).toMatch(/travaNaoSeguraAResposta/);
+    expect(turno).toMatch(/enforceSpinning:\s*false/);
   });
 });

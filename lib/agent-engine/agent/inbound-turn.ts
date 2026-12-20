@@ -74,8 +74,8 @@ import {
   avisarLeadLendoOContato,
   type DesfechoDoAviso,
 } from './aviso-de-escalacao';
-import { enviarFraseQuandoATravaBarra } from './enviar-frase-quando-a-trava-barra';
-import { deveMandarFraseQuandoATravaBarra } from '../guardrails/frase-quando-a-trava-barra';
+import { TRAVAS_DE_CONTEUDO, TRAVAS_DURAS } from '../guardrails/frase-quando-a-trava-barra';
+import { travaNaoSeguraAResposta } from '../guardrails/trava-nao-segura-resposta';
 import {
   applyRequestHumanHandoff,
   buildHandoffSummary,
@@ -162,7 +162,7 @@ export const AGENT_TOOL_DEFS = {
   },
   send_message: {
     description:
-      'Envia UMA mensagem de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado.',
+      'Envia UMA mensagem de WhatsApp ao lead desta conversa. É o ÚNICO jeito de falar com o lead; texto fora desta tool nunca é enviado. Responda o que ele perguntou: não escreva só que recebeu.',
     inputSchema: z.object({
       body: z.string().min(1).describe('corpo da mensagem, em pt-br, pronto para envio'),
     }),
@@ -1672,8 +1672,10 @@ async function executarTurnoDoAgente(
   // (`internal_vocabulary_leak`): 1º veto no turno ensina o modelo a reescrever; persistir
   // solta o envio com registro. Por turno (closure), nunca cross-turno.
   let internalVocabularyVetoCount = 0;
-  // Códigos de veto deste turno. A frase de espera só sai se um deles for de
-  // conteúdo e nenhum for duro (humano no comando, bloqueio, janela).
+  // 1º veto de promessa semântica ou texto repetido ensina; o 2º manda o rascunho.
+  let contentLockVetoCount = 0;
+  // Códigos de veto deste turno. Sem frase substituta: se o rascunho não saiu,
+  // a equipe recebe o texto barrado na Central.
   const vetosDoTurno: string[] = [];
   let rascunhoBarrado = '';
   const outcomes: ChannelSendResult[] = [];
@@ -2124,13 +2126,30 @@ async function executarTurnoDoAgente(
               enforceInternalVocabulary: false,
             });
           }
+          if (chain.status === 'vetoed' && travaNaoSeguraAResposta(chain.code)) {
+            contentLockVetoCount += 1;
+            if (contentLockVetoCount < 2) {
+              vetosDoTurno.push(chain.code);
+              rascunhoBarrado = body;
+              return { ok: false, error: { code: chain.code, message: chain.message } };
+            }
+            runLog.warn('trava de conteúdo: rascunho liberado depois do ensino', {
+              code: chain.code,
+              vetos: contentLockVetoCount,
+            });
+            chain = await runBeforeSend({
+              ...beforeSendArgs,
+              openedCaseThisTurn,
+              hasOpenCase: hasOpenCase || openedCaseThisTurn,
+              enforceSpinning: false,
+              classifyPromiseSemantic: undefined,
+            });
+          }
           if (chain.status === 'vetoed') {
             vetosDoTurno.push(chain.code);
             rascunhoBarrado = body;
-            // Erro de ENSINO pt-br (mesmo shape de get_lead_context/breaker): o
-            // modelo o vê no turno seguinte. NÃO é exceção — não derruba o run.
-            // Se ele desistir, a frase de espera sai no fim do turno — o rascunho
-            // barrado não. Quem assumiu no celular continua na lista dura.
+            // Erro de ENSINO pt-br. Sem frase pronta no lugar: o cliente não
+            // recebe "já continuo" enquanto a pergunta fica sem resposta.
             return { ok: false, error: { code: chain.code, message: chain.message } };
           }
           const outcome = chain.outcome;
@@ -2901,37 +2920,14 @@ async function executarTurnoDoAgente(
     throw new Error('envio marcado como failed pelo CRM — run re-tentado pela fila');
   }
 
-  // O rascunho foi barrado e nada saiu. Só no inbound: follow-up não ganha
-  // uma frase de "já continuo" no meio de uma cadência. A gestão que já
-  // respondeu volta antes daqui e não passa por este ponto.
+  // O rascunho foi barrado e nada saiu. Sem frase substituta: o cliente não
+  // recebe aviso de espera no lugar da resposta. A equipe vê o texto na Central.
   const enviouAlgo = outcomes.some(
     (o) => o.kind === 'sent' || o.kind === 'already_sent' || o.kind === 'queued',
   );
-  if (
-    job.kind === 'inbound_turn' &&
-    deveMandarFraseQuandoATravaBarra({ enviou: enviouAlgo, vetos: vetosDoTurno })
-  ) {
-    const frase = await enviarFraseQuandoATravaBarra(
-      pool,
-      {
-        tenantId,
-        leadId,
-        conversationId: input.conversationId,
-        channelSessionId: input.channelSessionId,
-        jobId: job.id,
-      },
-      {
-        channel,
-        optedOutThisTurn,
-        now: clock(),
-        log: runLog,
-        lgpd,
-        agentId: agentConfig?.agentId ?? null,
-        ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
-        ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
-      },
-    );
-    if (frase) outcomes.push(frase);
+  const vetoDeConteudo = vetosDoTurno.some((v) => (TRAVAS_DE_CONTEUDO as readonly string[]).includes(v));
+  const vetoDuro = vetosDoTurno.some((v) => (TRAVAS_DURAS as readonly string[]).includes(v));
+  if (job.kind === 'inbound_turn' && !enviouAlgo && vetoDeConteudo && !vetoDuro) {
     try {
       await pool.query(
         `insert into agent_inbox_items (organization_id, kind, severity, title, body, ref_kind, ref_id)

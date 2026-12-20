@@ -54,6 +54,7 @@ import {
   sincronizarSaudeDaConexao,
 } from "@/lib/channels/health";
 import { vigiarSilencioDoAssistente } from "@/lib/ai/silencio-do-assistente";
+import { acordarHistoricosPendentesDaOrg } from "@/lib/waha/historico-sem-resposta";
 import { webhookEstaAtrasado } from "@/lib/channels/atraso-do-webhook";
 import { sincronizarAvisoDeWebhook } from "@/lib/channels/aviso-webhook-atrasado";
 import { env } from "@/lib/env";
@@ -222,6 +223,16 @@ async function handle(req: NextRequest): Promise<Response> {
       desfechos[`silencio_${silencio}`] = (desfechos[`silencio_${silencio}`] ?? 0) + 1;
     } catch (err) {
       logger.warn("[channel-health] silêncio do assistente falhou", {
+        organizationId,
+        detail: err instanceof Error ? err.message : "erro",
+        requestId,
+      });
+    }
+    try {
+      const acordadas = await acordarHistoricosPendentesDaOrg(admin, organizationId);
+      if (acordadas > 0) desfechos.historico_acordado = (desfechos.historico_acordado ?? 0) + acordadas;
+    } catch (err) {
+      logger.warn("[channel-health] histórico sem resposta não acordou", {
         organizationId,
         detail: err instanceof Error ? err.message : "erro",
         requestId,
