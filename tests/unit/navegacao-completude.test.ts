@@ -52,6 +52,16 @@ const NAV_ALLOWLIST: Record<string, string> = {
     "Sub-fluxo de criação, alcançado pelo CTA + Criar campanha na lista /app/campanhas",
   "/app/integrations/facejus/ligar":
     "Confirmação da ligação do escritório. Abre pelo botão Ligar o CRM, no FaceJus, e não é um destino do menu.",
+  "/app/settings/atendimento/quem-recebe":
+    "Porta do hub de atendimento. O menu aponta para /app/settings/atendimento; esta tela abre pelo cartão Quem recebe a conversa.",
+  "/app/settings/atendimento/ia":
+    "Porta do hub de atendimento. O menu aponta para o hub; esta tela abre pelo cartão Como a IA atende.",
+  "/app/settings/atendimento/proximo-passo":
+    "Porta do hub de atendimento. O menu aponta para o hub; esta tela abre pelo cartão Próximo passo no card.",
+  "/app/settings/atendimento/caixa":
+    "Porta do hub de atendimento, só para administrador. O menu aponta para o hub; esta tela abre pelo cartão Recomeçar a caixa.",
+  "/app/settings/atendimento/ajuda":
+    "Porta do hub de atendimento. O menu aponta para o hub; esta tela abre pelo cartão Ajuda do atendimento.",
 };
 
 /** Deriva as rotas estáticas a partir dos arquivos de página que existem. */

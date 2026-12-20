@@ -35,6 +35,7 @@ ser fonte sem ninguém decidir isso.
 | `campanhas-premium.architecture.json` | Campanhas premium — wizard /nova, start assíncrono, worker único, dispatcher por canal |
 | `presenca-instagram.architecture.json` | Instagram — três ícones na caixa, posts da conta conectada, rascunho com aprovação; o login do Direct não muda |
 | `ciclo-sdr.architecture.json` | comando opcional do Ciclo SDR — desligado, a proposta espera aprovação; ligado, só preenche card sem próximo passo |
+| `atendimento-hub.architecture.json` | hub de atendimento — portas para fila, IA, próximo passo, caixa e ajuda; as APIs de salvar continuam as mesmas |
 
 > **Esta tabela já apodreceu uma vez:** ela listava 8 mapas quando o disco tinha 9 — faltava
 > `indice-de-atrito`. Nenhum teste lê este README (o gate lê os `.json`), então mapa novo que

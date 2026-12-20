@@ -34,6 +34,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { ApiError } from "@/lib/api/types";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
+import { lerDiaDaFila } from "@/lib/inbox/corte-da-fila";
 import { atendimentoConfigPatchSchema, routingConfigSchema, validateRequest } from "@/lib/schemas";
 import { DEFAULT_VISIBILITY_MODE, type VisibilityMode } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -64,7 +65,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
   // a chave não existe (`coalesce(..., 'own_and_unassigned')`). Divergir aqui
   // faria a tela mostrar um estado que o banco não pratica.
   const visibility_mode = (settings.visibility_mode as VisibilityMode | undefined) ?? DEFAULT_VISIBILITY_MODE;
-  return ok({ ...routing, visibility_mode }, { requestId });
+  return ok({ ...routing, visibility_mode, fila_desde: lerDiaDaFila(settings) }, { requestId });
 }
 
 export async function PATCH(req: NextRequest): Promise<Response> {
@@ -114,13 +115,16 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   if (readErr) return fail("internal_error", readErr.message, 500, { requestId });
 
   const currentSettings = (orgRow?.settings as Record<string, unknown> | null) ?? {};
-  const { visibility_mode, ...routing } = input;
+  const { visibility_mode, fila_desde, ...routing } = input;
   // Merge não-destrutivo em DOIS níveis: preserva as demais chaves de `settings`
   // e, quando `visibility_mode` não vem no corpo, preserva a que já valia — um
   // cliente antigo (que só conhece o roteamento) não pode desligar a restrição
-  // de visibilidade sem pedir.
+  // de visibilidade sem pedir. `fila_desde` fica na RAIZ de settings, não dentro
+  // de `routing`: o parse do worker descarta chave desconhecida, e o corte
+  // sumiria em silêncio.
   const nextSettings: Record<string, unknown> = { ...currentSettings, routing };
   if (visibility_mode !== undefined) nextSettings.visibility_mode = visibility_mode;
+  if (fila_desde !== undefined) nextSettings.fila_desde = fila_desde;
 
   const { error: updErr } = await supabase
     .from("organizations")
@@ -135,7 +139,11 @@ export async function PATCH(req: NextRequest): Promise<Response> {
     resourceType: "organization",
     resourceId: activeOrg.orgId,
     requestId,
-    metadata: { routing, ...(visibility_mode !== undefined ? { visibility_mode } : {}) },
+    metadata: {
+      routing,
+      ...(visibility_mode !== undefined ? { visibility_mode } : {}),
+      ...(fila_desde !== undefined ? { fila_desde } : {}),
+    },
   });
 
   return ok(
@@ -144,6 +152,8 @@ export async function PATCH(req: NextRequest): Promise<Response> {
       visibility_mode:
         visibility_mode ??
         ((currentSettings.visibility_mode as VisibilityMode | undefined) ?? DEFAULT_VISIBILITY_MODE),
+      fila_desde:
+        fila_desde !== undefined ? fila_desde : lerDiaDaFila(currentSettings),
     },
     { requestId },
   );

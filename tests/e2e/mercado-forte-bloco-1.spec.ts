@@ -318,6 +318,8 @@ test.describe("Mercado Forte — Bloco 1", () => {
   test("H–I round-robin descobrível; manual permanece", async ({ page }) => {
     await login(page, creds.users.manager!.email);
     await page.goto("/app/settings/atendimento");
+    await expect(page.getByTestId("hub-atendimento")).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId("porta-quem-recebe").click();
     await expect(page.getByTestId("form-atendimento")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("opcao-modo-manual")).toBeVisible();
     await expect(page.getByTestId("opcao-modo-round_robin")).toBeVisible();

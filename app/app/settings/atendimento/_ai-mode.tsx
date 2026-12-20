@@ -70,9 +70,9 @@ export function AiModeForm({ initial }: { initial: { configured: AiMode } }) {
     <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-4" data-testid="form-ai-mode">
       <Card className="space-y-4 p-4">
         <div>
-          <h2 className="text-sm font-semibold">Modo da IA</h2>
+          <h2 className="text-sm font-semibold">O que a IA pode fazer</h2>
           <p className="text-xs text-muted-foreground">
-            Quem manda na conversa continua sendo o comando do Inbox. Isto só
+            Quem manda na conversa continua sendo o comando da caixa de entrada. Isto só
             define o que a IA pode fazer.
           </p>
         </div>
@@ -125,8 +125,8 @@ export function AiModeForm({ initial }: { initial: { configured: AiMode } }) {
           ) : null}
           {estado ? (
             <p className="mt-1 text-muted-foreground">
-              Kill global: {estado.kill_global ? "ativo" : "inativo"}.{" "}
-              Agente publicado: {estado.agent_published ? "sim" : "não"}.
+              IA da instalação: {estado.kill_global ? "desligada" : "ligada"}.{" "}
+              Assistente publicado: {estado.agent_published ? "sim" : "não"}.
             </p>
           ) : null}
         </div>

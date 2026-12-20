@@ -751,6 +751,7 @@ const CAPITULOS_BASE: Capitulo[] = [
           ["Marcar um horário", "Agenda. Os tipos ficam em Configurações › Tipos de agendamento"],
           ["Convidar gente", "Configurações › Equipe"],
           ["Quem pega cliente novo", "Configurações › Distribuição de atendimento"],
+          ["A fila só a partir de um dia", "Configurações › Distribuição de atendimento — A fila começa neste dia"],
           ["Avisar vários clientes de uma vez", "Campanhas"],
           ["Preparar a locadora de veículos", "Modelos prontos → Ver modelo → Ativar → Meu modelo"],
           ["Preparar escritório, SaaS ou clínica", "Modelos prontos — o card do ramo"],

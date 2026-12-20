@@ -765,15 +765,17 @@ export const TELAS_EXTRAS: readonly Capitulo[] = [
   cap(
     "distribuicao",
     "Como a conversa é entregue",
-    "Quem recebe a próxima conversa. Não muda a que já está na mão de alguém.",
-    ["distribuição", "fila", "disponível", "próxima"],
+    "A entrada do atendimento. Cada porta abre uma tela: fila, IA, próximo passo, caixa e ajuda.",
+    ["distribuição", "fila", "disponível", "próxima", "ia", "próximo passo", "sdr"],
     [
       {
         tipo: "passos",
         itens: [
-          "Ligado distribui. Pausado deixa na fila.",
-          "A pessoa só recebe se estiver disponível.",
-          "Salvar vale para a próxima conversa.",
+          "Abra a porta do assunto. Cada tela trata de uma coisa só.",
+          "Quem recebe a conversa: manual deixa na fila; automática entrega a quem está disponível.",
+          "Como a IA atende: desligada, assistente, controlada ou automática.",
+          "Próximo passo no card: começa desligado. Ligado, só preenche card sem passo.",
+          "O ponto de interrogação explica a tela. Salvar vale para o que vier depois.",
         ],
       },
       atalho("Abrir a distribuição", "/app/settings/atendimento", "Distribuição"),

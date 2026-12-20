@@ -175,7 +175,7 @@ export const PASSO_FILA: PassoDaTela = {
   menu: "Organização → Distribuição de atendimento",
   href: "/app/settings/atendimento",
   tituloDaJanela: "Distribuição de atendimento",
-  oQueClicar: "Manual: alguém puxa. Rodízio: quem está disponível, no horário e com vaga.",
+  oQueClicar: "Abra Quem recebe a conversa. Manual: alguém puxa. Automática: quem está disponível, no horário e com vaga.",
 };
 
 export const PASSO_CONEXAO: PassoDaTela = {

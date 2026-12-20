@@ -37,9 +37,10 @@ function proximoSettings(
   corpo: unknown,
 ): Record<string, unknown> {
   const input = atendimentoConfigPatchSchema.parse(corpo);
-  const { visibility_mode, ...routing } = input;
+  const { visibility_mode, fila_desde, ...routing } = input;
   const proximo: Record<string, unknown> = { ...atual, routing };
   if (visibility_mode !== undefined) proximo.visibility_mode = visibility_mode;
+  if (fila_desde !== undefined) proximo.fila_desde = fila_desde;
   return proximo;
 }
 
@@ -84,6 +85,44 @@ describe("config de atendimento — routing + visibilidade na mesma porta", () =
         max_retries: 5,
         backoff_seconds: 60,
         visibility_mode: "somente_o_chefe",
+      }),
+    ).toThrow();
+  });
+
+  it("fila_desde fica na raiz e não entra no objeto de roteamento", () => {
+    const proximo = proximoSettings(
+      { visibility_mode: "own", fila_desde: "2026-01-01" },
+      {
+        mode: "manual",
+        max_retries: 5,
+        backoff_seconds: 60,
+        fila_desde: "2027-11-01",
+      },
+    );
+    expect(proximo.fila_desde).toBe("2027-11-01");
+    expect(proximo.routing).not.toHaveProperty("fila_desde");
+  });
+
+  it("corpo sem fila_desde preserva o dia já gravado", () => {
+    const proximo = proximoSettings(
+      { fila_desde: "2027-11-01", visibility_mode: "all" },
+      { mode: "manual", max_retries: 5, backoff_seconds: 60 },
+    );
+    expect(proximo.fila_desde).toBe("2027-11-01");
+  });
+
+  it("null apaga o corte; dia impossível é recusado", () => {
+    const proximo = proximoSettings(
+      { fila_desde: "2027-11-01" },
+      { mode: "manual", max_retries: 5, backoff_seconds: 60, fila_desde: null },
+    );
+    expect(proximo.fila_desde).toBeNull();
+    expect(() =>
+      atendimentoConfigPatchSchema.parse({
+        mode: "manual",
+        max_retries: 5,
+        backoff_seconds: 60,
+        fila_desde: "2027-02-31",
       }),
     ).toThrow();
   });

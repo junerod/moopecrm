@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/api/types";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { audit } from "@/lib/audit";
+import { corteDaFila } from "@/lib/inbox/corte-da-fila";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { CHAVE_LIGACAO_PERDIDA } from "@/lib/waha/ligacao";
 import type {
@@ -170,6 +171,12 @@ export async function listConversationsHandler(
     query = query.is("assigned_to_user_id", null);
   } else if (q.assigned_to) {
     query = query.eq("assigned_to_user_id", q.assigned_to);
+  }
+
+  // Só a fila. Minhas, Todas e Fechadas continuam com quem entrou antes do dia.
+  if (q.assigned_to === "unassigned") {
+    const { desde } = await corteDaFila(supabase, ctx.organization_id);
+    if (desde) query = query.gte("created_at", desde);
   }
 
   if (q.search) {

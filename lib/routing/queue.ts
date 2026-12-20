@@ -7,6 +7,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { corteDaFila } from "@/lib/inbox/corte-da-fila";
 import { CONVERSATION_QUEUE_STATUSES } from "@/lib/schemas";
 
 import { loadEligibleAttendants } from "./eligibles";
@@ -37,12 +38,16 @@ export async function getQueueStatus(
   organizationId: string,
   now: Date,
 ): Promise<QueueStatus> {
-  const { data: queueRows } = await supabase
+  // O mesmo corte da aba Fila. Sem isto o painel conta gente que a caixa não mostra.
+  const { desde } = await corteDaFila(supabase, organizationId);
+  let filaQuery = supabase
     .from("conversations")
     .select("last_inbound_at")
     .eq("organization_id", organizationId)
     .is("assigned_to_user_id", null)
     .in("status", [...CONVERSATION_QUEUE_STATUSES]);
+  if (desde) filaQuery = filaQuery.gte("created_at", desde);
+  const { data: queueRows } = await filaQuery;
 
   const rows = (queueRows ?? []) as Array<{ last_inbound_at: string | null }>;
   const queueSize = rows.length;
@@ -90,7 +95,8 @@ export async function getQueuePositions(
   supabase: SupabaseClient,
   organizationId: string,
 ): Promise<Map<string, number>> {
-  const { data } = await supabase
+  const { desde } = await corteDaFila(supabase, organizationId);
+  let posicoes = supabase
     .from("conversations")
     .select("id")
     .eq("organization_id", organizationId)
@@ -98,6 +104,8 @@ export async function getQueuePositions(
     .in("status", [...CONVERSATION_QUEUE_STATUSES])
     .order("last_inbound_at", { ascending: true, nullsFirst: false })
     .order("id", { ascending: true });
+  if (desde) posicoes = posicoes.gte("created_at", desde);
+  const { data } = await posicoes;
 
   const rows = (data ?? []) as Array<{ id: string }>;
   const map = new Map<string, number>();
@@ -111,6 +119,11 @@ export async function getQueuePositions(
  * last_inbound_at é ≤ ao da conversa alvo — 1-based, incluindo ela mesma
  * (o mais antigo aguardando = posição 1). last_inbound_at ausente ⇒ usa `now`
  * (recém-chegada, vai ao fim).
+ *
+ * Esta frase NÃO aplica `fila_desde`. Ela conta todo mundo ainda sem dono,
+ * inclusive quem a aba Fila esconde. Quem ouve o número é o cliente; misturar
+ * o corte aqui faria a frase dizer "você é o 1º" para uma conversa que a
+ * equipe escolheu não atender por esta fila.
  */
 export async function getQueuePosition(
   supabase: SupabaseClient,

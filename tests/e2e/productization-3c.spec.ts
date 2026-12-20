@@ -148,7 +148,7 @@ test.describe("3C — leigo configura o CRM", () => {
       await expect(achou).toContainText(/martelete/i);
     }
 
-    await page.goto("/app/settings/atendimento");
+    await page.goto("/app/settings/atendimento/ia");
     await page.getByTestId("opcao-ai-mode-copilot").click();
     const salvouModo = page.waitForResponse(
       (r) => r.url().includes("/api/v1/settings/ai-mode") && r.request().method() === "PATCH",

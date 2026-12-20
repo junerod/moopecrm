@@ -7,6 +7,8 @@ export interface ConversationCounts {
   mine: number;
   all: number;
   ligacoes: number;
+  /** Dia civil `YYYY-MM-DD` a partir do qual a fila mostra quem entrou. Null = todos. */
+  fila_desde: string | null;
 }
 
 /**

@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 
+import { lerDiaDaFila } from "@/lib/inbox/corte-da-fila";
 import { fusoValido } from "@/lib/tempo/fusos";
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -51,8 +52,17 @@ export type VisibilityModeInput = (typeof VISIBILITY_MODES)[number];
  * como está. Mandar `visibility_mode` sem querer mudá-la é o erro que faria uma
  * org perder a restrição por descuido de um cliente antigo.
  */
+const diaDaFilaSchema = z
+  .string()
+  .refine((dia) => lerDiaDaFila({ fila_desde: dia }) !== null, "data inválida");
+
 export const atendimentoConfigPatchSchema = routingConfigSchema.extend({
   visibility_mode: z.enum(VISIBILITY_MODES).optional(),
+  /**
+   * Dia civil em que a fila passa a mostrar quem entrou. Null apaga o corte.
+   * Ausente = não mexe no que já está gravado.
+   */
+  fila_desde: diaDaFilaSchema.nullable().optional(),
 });
 export type AtendimentoConfigPatch = z.infer<typeof atendimentoConfigPatchSchema>;
 

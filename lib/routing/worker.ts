@@ -14,6 +14,7 @@
  */
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
+import { entrouAntesDoCorte, lerDiaDaFila, inicioDoDiaNaFila } from "@/lib/inbox/corte-da-fila";
 import { decideRouting } from "@/lib/routing/decide";
 import { loadEligibleAttendants } from "@/lib/routing/eligibles";
 import { routingConfigSchema } from "@/lib/schemas/routing";
@@ -31,6 +32,7 @@ export type RoutingOutcome =
   | "requeued_no_eligible"
   | "dead_no_eligible"
   | "skipped_conv_missing"
+  | "skipped_antes_do_corte"
   | "skipped_invalid_payload"
   | "assign_lost_race"
   | "error";
@@ -58,6 +60,7 @@ const EMPTY_OUTCOMES = (): Record<RoutingOutcome, number> => ({
   requeued_no_eligible: 0,
   dead_no_eligible: 0,
   skipped_conv_missing: 0,
+  skipped_antes_do_corte: 0,
   skipped_invalid_payload: 0,
   assign_lost_race: 0,
   error: 0,
@@ -129,7 +132,7 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
 
   const { data: conv } = await admin
     .from("conversations")
-    .select("id, organization_id, contact_id, assigned_to_user_id, status")
+    .select("id, organization_id, contact_id, assigned_to_user_id, status, created_at")
     .eq("id", conversationId)
     .eq("organization_id", orgId)
     .maybeSingle();
@@ -149,6 +152,18 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
   const config = routingConfigSchema.parse(settings.routing ?? {});
 
   const alreadyAssigned = Boolean(conv.assigned_to_user_id);
+  const diaDaFila = lerDiaDaFila(org?.settings);
+  const corteIso = diaDaFila ? inicioDoDiaNaFila(diaDaFila) : null;
+  const criadaEm = (conv as { created_at?: string | null }).created_at;
+  if (
+    !alreadyAssigned &&
+    corteIso &&
+    typeof criadaEm === "string" &&
+    entrouAntesDoCorte(criadaEm, corteIso)
+  ) {
+    await markDone(event, "skipped_antes_do_corte");
+    return "skipped_antes_do_corte";
+  }
   const eligibles =
     !alreadyAssigned && config.mode === "round_robin"
       ? await loadEligibleAttendants(createAdminClient(), orgId, now)

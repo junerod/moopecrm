@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { corteDaFila } from "@/lib/inbox/corte-da-fila";
 import { CONVERSATION_QUEUE_STATUSES, CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { CHAVE_LIGACAO_PERDIDA } from "@/lib/waha/ligacao";
 import { createClient } from "@/lib/supabase/server";
@@ -35,6 +36,7 @@ export async function GET(): Promise<Response> {
   }
 
   const org = activeOrg.orgId;
+  const corte = await corteDaFila(supabase, org);
   const countExact = () =>
     supabase
       .from("conversations")
@@ -52,7 +54,12 @@ export async function GET(): Promise<Response> {
     // `pending`, e o badge que a ignorava mandava o atendente procurar um
     // trabalho que a aba mostraria — ou, pior, não mostrava nem uma coisa nem
     // outra. A constante é a mesma que a aba e o painel do gerente usam.
-    countExact().is("assigned_to_user_id", null).in("status", [...CONVERSATION_QUEUE_STATUSES]),
+    (corte.desde
+      ? countExact()
+          .is("assigned_to_user_id", null)
+          .in("status", [...CONVERSATION_QUEUE_STATUSES])
+          .gte("created_at", corte.desde)
+      : countExact().is("assigned_to_user_id", null).in("status", [...CONVERSATION_QUEUE_STATUSES])),
     countExact()
       .eq("assigned_to_user_id", user.id)
       .not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`),
@@ -73,6 +80,7 @@ export async function GET(): Promise<Response> {
       mine: mine.count ?? 0,
       all: all.count ?? 0,
       ligacoes: ligacoes.count ?? 0,
+      fila_desde: corte.dia,
     },
     { requestId },
   );

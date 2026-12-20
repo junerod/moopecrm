@@ -23,6 +23,11 @@ export const PUBLIC_PATHS: RegExp[] = [
   // Manual do que o escritório manda ao CRM e do que chega na inteligência.
   /^\/ajuda\/facejus$/,
   /^\/ajuda\/escritorio$/,
+  // Ajuda geral do atendimento. Página e PDF para o comercial mandar sem login.
+  // As figuras moram em /ajuda/atendimento/*.png, no mesmo recorte.
+  /^\/ajuda\/atendimento$/,
+  /^\/ajuda\/atendimento\.pdf$/,
+  /^\/ajuda\/atendimento\/[a-z0-9-]+\.png$/,
   /^\/auth\/confirm$/,
   /^\/403$/,
   /^\/admin\/forbidden$/,

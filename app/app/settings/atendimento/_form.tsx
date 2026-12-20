@@ -25,6 +25,8 @@ export interface AtendimentoConfig {
   max_retries: number;
   backoff_seconds: number;
   visibility_mode: VisibilityMode;
+  /** `YYYY-MM-DD` ou null. A fila só mostra quem entrou a partir deste dia. */
+  fila_desde: string | null;
 }
 
 const MODO_COPY: Record<RoutingMode, { titulo: string; corpo: string }> = {
@@ -136,9 +138,9 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
     <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-6" data-testid="form-atendimento">
       <Card className="space-y-4 p-4">
         <div>
-          <h2 className="text-sm font-semibold">Distribuição</h2>
+          <h2 className="text-sm font-semibold">Quem pega a conversa nova</h2>
           <p className="text-xs text-muted-foreground">
-            Vale para conversa que chega sem dono.
+            Vale só para conversa que chega sem dono. O que já está com alguém continua com essa pessoa.
           </p>
         </div>
         <div className="space-y-2">
@@ -219,7 +221,7 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
         <div>
           <h2 className="text-sm font-semibold">O que cada atendente enxerga</h2>
           <p className="text-xs text-muted-foreground">
-            Restringe apenas quem tem o papel <strong>Atendente</strong>. Gerente e
+            Vale só para quem tem o papel <strong>Atendente</strong>. Gerente e
             administrador continuam vendo a operação inteira.
           </p>
         </div>
@@ -236,6 +238,25 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
               onPick={(x) => setForm((f) => ({ ...f, visibility_mode: x as VisibilityMode }))}
             />
           ))}
+        </div>
+
+        <div className="space-y-1 border-t pt-4">
+          <Label htmlFor="fila-desde">A fila começa neste dia</Label>
+          <Input
+            id="fila-desde"
+            type="date"
+            value={form.fila_desde ?? ""}
+            disabled={isPending}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, fila_desde: e.target.value || null }))
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            A fila e o rodízio passam a ignorar conversa que entrou antes deste dia. Nada é
+            apagado: continua em Todas e em Fechadas. Quem escrever de novo numa conversa antiga
+            não volta para a fila — vale a data de entrada, não a da última mensagem. Em branco,
+            a fila mostra todo mundo.
+          </p>
         </div>
 
         {combinacaoMorta ? (

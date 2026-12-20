@@ -86,6 +86,8 @@ test.describe("distribuição de atendimento — a tela que liga o rodízio e a 
     await expect(
       page.getByRole("heading", { name: "Distribuição de atendimento" }),
     ).toBeVisible();
+    await page.getByTestId("porta-quem-recebe").click();
+    await page.waitForURL(/\/app\/settings\/atendimento\/quem-recebe/);
 
     // 2. O default do produto aparece: manual + "os seus e os sem dono".
     expect(await marcada(page, "modo", "manual")).toBe(true);
@@ -126,7 +128,7 @@ test.describe("distribuição de atendimento — a tela que liga o rodízio e a 
     // e nenhum cliente é atendido. É a configuração que o operador escolheria
     // achando que está sendo restritivo.
     await login(page, creds.users.manager!.email);
-    await page.goto("/app/settings/atendimento");
+    await page.goto("/app/settings/atendimento/quem-recebe");
 
     await page.getByTestId("opcao-modo-manual").click();
     await page.getByTestId("opcao-visibilidade-own").click();
@@ -140,6 +142,8 @@ test.describe("distribuição de atendimento — a tela que liga o rodízio e a 
     await login(page, creds.users.agent!.email);
 
     await page.goto("/app/settings/atendimento");
+    await expect(page.getByTestId("form-atendimento")).toHaveCount(0);
+    await page.goto("/app/settings/atendimento/quem-recebe");
     await expect(page.getByTestId("form-atendimento")).toHaveCount(0);
 
     // O redirect da página não é a defesa — é conforto. A defesa é o servidor:

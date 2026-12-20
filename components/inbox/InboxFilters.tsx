@@ -17,6 +17,7 @@ import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSes
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useConversationTagVocabulary } from "@/hooks/inbox/useConversationTags";
 import { useConversationCounts } from "@/hooks/inbox/useConversationCounts";
+import { rotuloDoDiaDaFila } from "@/lib/inbox/corte-da-fila";
 import type { Role, VisibilityMode } from "@/lib/auth/types";
 import { type FiltroDePapel } from "@/lib/crm/papel-e-temperatura";
 import { ESTILO_DO_TOM } from "@/lib/design-system/tones";
@@ -272,6 +273,12 @@ export function InboxFilters({ value, onChange }: Props) {
       </Tabs>
 
       <QueueWaitSummary visible={value.tab === "unassigned"} />
+      {value.tab === "unassigned" && counts?.fila_desde ? (
+        <p data-testid="fila-desde" className="text-xs leading-5 text-muted-foreground">
+          A fila mostra quem entrou a partir de {rotuloDoDiaDaFila(counts.fila_desde)}. Quem
+          chegou antes continua em Todas.
+        </p>
+      ) : null}
       {value.tab === "ligacoes" && (
         <div className="space-y-2 pt-1" data-testid="faixa-ligacoes">
           <div className="flex items-start justify-between gap-2">

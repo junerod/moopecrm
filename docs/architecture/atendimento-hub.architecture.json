@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Atendimento — hub com portas",
+    "subtitle": "a entrada escolhe o assunto; cada tela salva o que já salvava",
+    "output": "atendimento-hub.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "O que o humano vê" },
+    { "id": "borda", "label": "Borda HTTP (manager+)" },
+    { "id": "dados", "label": "Banco" },
+    { "id": "publico", "label": "Ajuda sem sessão" }
+  ],
+  "mainPath": ["hub", "fila", "api-fila", "settings"],
+  "nodes": [
+    { "id": "hub", "lane": "humano", "col": 1, "type": "frontend", "label": "/app/settings/atendimento", "sublabel": "portas · manager+" },
+    { "id": "fila", "lane": "humano", "col": 2, "type": "frontend", "label": "/quem-recebe", "sublabel": "AtendimentoForm" },
+    { "id": "ia", "lane": "humano", "col": 2, "type": "frontend", "label": "/ia", "sublabel": "AiModeForm" },
+    { "id": "sdr", "lane": "humano", "col": 2, "type": "frontend", "label": "/proximo-passo", "sublabel": "CicloSdrForm · começa desligado" },
+    { "id": "caixa", "lane": "humano", "col": 2, "type": "frontend", "label": "/caixa", "sublabel": "RecomecarFila · admin" },
+    { "id": "ajuda-app", "lane": "humano", "col": 3, "type": "frontend", "label": "/ajuda", "sublabel": "texto leigo + link público" },
+    { "id": "api-fila", "lane": "borda", "col": 3, "type": "api", "label": "PATCH /api/v1/settings/routing", "sublabel": "mode · visibility · fila_desde" },
+    { "id": "api-ia", "lane": "borda", "col": 3, "type": "api", "label": "PATCH /api/v1/settings/ai-mode", "sublabel": "ai_mode" },
+    { "id": "api-sdr", "lane": "borda", "col": 3, "type": "api", "label": "PATCH /api/v1/settings/ciclo-sdr", "sublabel": "ligado" },
+    { "id": "settings", "lane": "dados", "col": 4, "type": "database", "label": "organizations.settings", "sublabel": "routing · visibility · ai_mode · ciclo_sdr" },
+    { "id": "ajuda-publica", "lane": "publico", "col": 4, "type": "frontend", "label": "/ajuda/atendimento", "sublabel": "HTML + PDF + prints" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "hub", "to": "fila", "label": "porta Quem recebe a conversa" },
+    { "id": "e2", "from": "hub", "to": "ia", "label": "porta Como a IA atende" },
+    { "id": "e3", "from": "hub", "to": "sdr", "label": "porta Próximo passo no card" },
+    { "id": "e4", "from": "hub", "to": "caixa", "label": "porta Recomeçar a caixa" },
+    { "id": "e5", "from": "hub", "to": "ajuda-app", "label": "porta Ajuda do atendimento" },
+    { "id": "e6", "from": "fila", "to": "api-fila", "label": "salva a fila" },
+    { "id": "e7", "from": "ia", "to": "api-ia", "label": "salva o modo da IA" },
+    { "id": "e8", "from": "sdr", "to": "api-sdr", "label": "liga ou desliga o ciclo" },
+    { "id": "e9", "from": "api-fila", "to": "settings", "label": "merge sem apagar o resto" },
+    { "id": "e10", "from": "api-ia", "to": "settings", "label": "grava ai_mode" },
+    { "id": "e11", "from": "api-sdr", "to": "settings", "label": "grava ciclo_sdr.ligado" },
+    { "id": "e12", "from": "ajuda-app", "to": "ajuda-publica", "label": "abre a ajuda sem login" },
+    { "id": "e13", "from": "hub", "to": "settings", "label": "lê o estado atual para o selo Agora" },
+    { "id": "e14", "from": "caixa", "to": "hub", "label": "volta para a entrada" }
+  ]
+}

@@ -7,7 +7,7 @@ const ATALHOS = [
   { href: "/app/modelos-prontos", label: "Modelos prontos" },
   { href: "/app/ai/followups", label: "Automações" },
   { href: "/app/ai/knowledge/sources", label: "Conhecimento" },
-  { href: "/app/settings/atendimento", label: "IA e Assistentes" },
+  { href: "/app/settings/atendimento/ia", label: "IA e Assistentes" },
   { href: "/app/connections", label: "WhatsApp" },
 ];
 

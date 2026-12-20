@@ -16,7 +16,7 @@
   ],
   "mainPath": ["tela", "api", "settings", "estado", "regra", "demanda"],
   "nodes": [
-    { "id": "tela", "lane": "humano", "col": 1, "type": "frontend", "label": "/app/settings/atendimento", "sublabel": "CicloSdrForm · começa desligado · manager+" },
+    { "id": "tela", "lane": "humano", "col": 1, "type": "frontend", "label": "/app/settings/atendimento/proximo-passo", "sublabel": "CicloSdrForm · começa desligado · manager+" },
     { "id": "card", "lane": "humano", "col": 4, "type": "frontend", "label": "KanbanCard", "sublabel": "LinhaProximaAcao lê demandas.proximo_passo" },
     { "id": "timeline", "lane": "humano", "col": 5, "type": "frontend", "label": "LeadTimeline", "sublabel": "proximo_passo_do_ciclo_sdr" },
     { "id": "api", "lane": "borda", "col": 2, "type": "api", "label": "GET/PATCH /api/v1/settings/ciclo-sdr", "sublabel": "merge jsonb · audit ciclo_sdr.config_changed" },

@@ -642,8 +642,8 @@ export const NAV_DESTINATIONS: NavDestination[] = [
     href: "/app/settings/atendimento",
     label: "Distribuição de atendimento",
     description:
-      "Quem recebe cada cliente novo, zerar a fila mantendo o histórico, e limpar a caixa.",
-    aliases: ["fila", "fila do whatsapp", "zerar fila", "limpar caixa"],
+      "Portas do atendimento: quem recebe a conversa, o que a IA faz, o próximo passo no card, e a ajuda.",
+    aliases: ["fila", "fila do whatsapp", "zerar fila", "limpar caixa", "modo da ia", "ciclo sdr"],
     icon: UsersThree,
     group: "organizacao",
     section: "Sua empresa",

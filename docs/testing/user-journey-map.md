@@ -317,6 +317,24 @@ o fonte dos quatro sítios e compara o CONJUNTO do trigger com o da constante.
 
 ---
 
+## J12 — Achar o assunto certo em Atendimento `[P1]`
+
+Contexto: `/app/settings/atendimento` é a entrada. Cada assunto mora numa porta.
+Spec de persistência da fila: `tests/e2e/distribuicao-atendimento.spec.ts`.
+Ajuda pública: `/ajuda/atendimento`.
+
+| # | Caso | Expectativa |
+|---|------|-------------|
+| J12.1 | Gerente abre Distribuição de atendimento | vê as portas, não o formulário empilhado |
+| J12.2 | Abre Quem recebe a conversa | o formulário da fila aparece; salvar e recarregar mantém o estado |
+| J12.3 | Abre Como a IA atende | escolhe o modo e salva |
+| J12.4 | Abre Próximo passo no card | o comando começa desligado |
+| J12.5 | Toca no ? | o popup explica aquela tela |
+| J12.6 | Atendente tenta abrir a entrada ou uma porta | 403; o formulário não aparece |
+| J12.7 | Ajuda pública `/ajuda/atendimento` | abre sem login, com as telas e o PDF |
+
+---
+
 ## J9 — Ver o que o follow-up já fez, e intervir sem matá-lo `[P1]`
 
 Contexto do código: o dossiê do enrollment (`/app/ai/followups/enrollments/[id]`,

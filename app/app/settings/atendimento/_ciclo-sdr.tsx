@@ -48,7 +48,7 @@ export function CicloSdrForm({ initial }: { initial: { ligado: boolean } }) {
   return (
     <Card className="max-w-3xl space-y-4 p-4" data-testid="form-ciclo-sdr">
       <div>
-        <h2 className="text-sm font-semibold">Ciclo SDR</h2>
+        <h2 className="text-sm font-semibold">Próximo passo no card</h2>
         <p className="text-xs text-muted-foreground">
           O assistente qualifica e combina o próximo passo. Este comando diz se esse passo
           entra no card sozinho. Começa desligado, e desligar devolve o fluxo de aprovação.

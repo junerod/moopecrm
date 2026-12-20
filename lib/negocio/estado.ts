@@ -120,7 +120,7 @@ export function montarEstadoDoSetup(input: {
       resumo: `Modo: ${rotuloDoModoIa(aiMode)} · ${input.assistentes} ${
         input.assistentes === 1 ? "assistente" : "assistentes"
       }`,
-      href: "/app/settings/atendimento",
+      href: "/app/settings/atendimento/ia",
     },
     {
       id: "automacoes",
@@ -163,7 +163,7 @@ export function montarEstadoDoSetup(input: {
       feito: input.automacoesAtivas > 0,
       href: "/app/ai/followups",
     },
-    { id: "ia", label: "Configurar IA", feito: aiMode !== "off", href: "/app/settings/atendimento" },
+    { id: "ia", label: "Configurar IA", feito: aiMode !== "off", href: "/app/settings/atendimento/ia" },
     { id: "equipe", label: "Convidar equipe", feito: input.equipe > 1, href: "/app/team" },
   ];
 

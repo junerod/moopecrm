@@ -266,12 +266,72 @@ export const TELAS = {
     capitulo: "equipe",
   },
   distribuicao: {
-    titulo: "Como a conversa é entregue",
-    texto: "Aqui se decide quem recebe a próxima conversa. Não muda o que já está na mão de alguém.",
+    titulo: "Por onde começar no atendimento",
+    texto: "Esta é a entrada. Cada porta abre uma tela de um assunto. Nada se mistura no mesmo formulário.",
     passos: [
-      "Ligado distribui. Pausado deixa na fila.",
-      "A pessoa só recebe se estiver disponível.",
+      "Escolha a porta do que você quer mudar.",
+      "Leia o quadro verde e o quadro cinza antes de salvar.",
+      "O ponto de interrogação de cada tela explica o passo a passo.",
+    ],
+    capitulo: "distribuicao",
+  },
+  "atendimento-fila": {
+    titulo: "Quem pega a conversa nova",
+    texto: "Manual deixa na fila para alguém clicar. Automática entrega para quem está disponível. Não muda conversa que já tem dono.",
+    passos: [
+      "Escolha Manual se a equipe pega da fila.",
+      "Escolha Automática se a conversa deve chegar já com um dono.",
       "Salvar vale para a próxima conversa.",
+    ],
+    capitulo: "distribuicao",
+  },
+  "atendimento-visibilidade": {
+    titulo: "O que o atendente enxerga",
+    texto: "Isto vale só para o papel Atendente. Gerente e administrador continuam vendo tudo.",
+    passos: [
+      "Todos veem tudo: qualquer um abre a conversa do colega.",
+      "Os seus, mais os sem dono: vê a própria carteira e a fila.",
+      "Só os seus: não vê nem a fila. Combine com a distribuição automática.",
+    ],
+    capitulo: "distribuicao",
+  },
+  "atendimento-ia": {
+    titulo: "O que a IA pode fazer",
+    texto: "O modo da IA não troca o dono da conversa. Ele diz se a inteligência sugere, pede confirmação, ou responde sozinha.",
+    passos: [
+      "Desligada: a IA não participa.",
+      "Assistente: sugere, e a pessoa decide o envio.",
+      "Automática: responde o que foi autorizado. Salve para valer.",
+    ],
+    capitulo: "distribuicao",
+  },
+  "atendimento-sdr": {
+    titulo: "O próximo passo no card",
+    texto: "O assistente combina o que fazer depois. Este comando diz se esse combinado entra no card sozinho. Começa desligado.",
+    passos: [
+      "Desligado: uma pessoa aprova o passo, como hoje.",
+      "Ligado: o passo entra só se o card ainda estiver vazio.",
+      "Passo escrito por uma pessoa não é trocado.",
+    ],
+    capitulo: "distribuicao",
+  },
+  "atendimento-caixa": {
+    titulo: "Recomeçar a caixa",
+    texto: "Zerar guarda o histórico. Limpar apaga as conversas. Só o administrador faz isso, e as duas pedem confirmação de novo.",
+    passos: [
+      "Zerar fecha o que está aberto e manda para Fechadas.",
+      "Limpar apaga. Use só quando tiver certeza.",
+      "Isto não muda quem recebe a próxima conversa.",
+    ],
+    capitulo: "distribuicao",
+  },
+  "atendimento-ajuda": {
+    titulo: "Como usar a ajuda",
+    texto: "Esta tela explica cada porta. Ela não salva configuração. Para mudar algo, abra a porta do assunto.",
+    passos: [
+      "Leia o assunto que você precisa.",
+      "Abra a porta correspondente para salvar.",
+      "A ajuda pública pode ser mandada para alguém da equipe, sem login.",
     ],
     capitulo: "distribuicao",
   },
