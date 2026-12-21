@@ -71,6 +71,8 @@ describe("aviso do assessor quando o assistente fica mudo", () => {
     expect(texto).toMatch(/não foi chamado/);
     expect(texto).toMatch(/Locadora/);
     expect(texto).toMatch(/aba Agora/);
+    expect(texto).toMatch(/turno da inteligência não abriu/);
+    expect(texto).not.toMatch(/aviso da mensagem não chegou/);
     expect(texto).not.toMatch(/ENOTFOUND|host\.docker/);
   });
 });
@@ -82,5 +84,11 @@ describe("o vigia pergunta o silêncio, não só o status", () => {
       "utf8",
     );
     expect(cron).toMatch(/await vigiarSilencioDoAssistente\(/);
+  });
+
+  it("não conta mensagem de conversa em que o automático está pausado", () => {
+    const pulso = readFileSync(path.join(__dirname, "../../lib/ai/carregar-pulso.ts"), "utf8");
+    expect(pulso).toMatch(/decidirAPartirDosFatos/);
+    expect(pulso).toMatch(/inboundSemTurnoQuePedemAssistente/);
   });
 });

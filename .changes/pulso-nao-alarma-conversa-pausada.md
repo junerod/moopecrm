@@ -1,0 +1,1 @@
+O aviso “assistente não foi chamado” deixa de disparar quando a mensagem chegou e a conversa está com a equipe ou com o automático pausado. Esse silêncio é o comando da conversa, não falha do WhatsApp.

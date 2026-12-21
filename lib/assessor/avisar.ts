@@ -332,7 +332,7 @@ export function textoDoAvisoAssistenteMudo(entrada: {
     "⚠️ *O assistente não foi chamado*",
     `Empresa: *${entrada.organization}*`,
     `${n} ${n === 1 ? "mensagem entrou" : "mensagens entraram"} na fila sem a inteligência artificial.`,
-    "O WhatsApp pode continuar aparecendo como conectado. Não é falha do modelo: o aviso da mensagem não chegou no CRM.",
+    "O WhatsApp pode continuar aparecendo como conectado. A mensagem chegou no CRM, mas o turno da inteligência não abriu.",
     "Abra Execuções de IA, aba Agora, para ver desde quando.",
     "_Não precisa responder neste WhatsApp._",
   ].join("\n");
