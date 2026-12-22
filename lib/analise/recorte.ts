@@ -42,17 +42,7 @@ export function recortarSupervisao(
           ganhos: 0,
           perdidos: 0,
           conversao: null,
-          demandas_abertas: 0,
         },
     funil: funis ? kpis.funil : [],
-    ritmo: funis
-      ? kpis.ritmo
-      : {
-          mediana_dias_ate_ganho: null,
-          mediana_dias_ate_perda: null,
-          ganhos_com_data: 0,
-          perdas_com_data: 0,
-        },
-    saude: funis ? kpis.saude : [],
   };
 }
