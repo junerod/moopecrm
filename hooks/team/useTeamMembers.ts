@@ -12,6 +12,8 @@ export interface TeamMember {
   email: string | null;
   full_name: string | null;
   last_sign_in_at: string | null;
+  eh_responsavel?: boolean;
+  capabilities?: string[];
 }
 
 export function useTeamMembers(opts?: { enabled?: boolean }) {

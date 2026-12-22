@@ -20,8 +20,8 @@ export default async function TeamInvitePage() {
       <PageHeader
         faixa
         ajuda={<AjudaPadrao id="convite" />}
-        titulo="Convidar membros"
-        descricao="O time não tem teto. Neste envio cabem até 20 e-mails. Quem recebe o link cria a senha nele."
+        titulo="Adicionar subusuário"
+        descricao="Cada e-mail é um subusuário e ocupa uma vaga. O responsável da empresa não conta. Quem recebe o link cria a senha nele."
       />
       <InviteForm />
     </div>

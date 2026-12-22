@@ -8,6 +8,7 @@ export interface AssentosDaEmpresa {
   limite: number;
   usados: number;
   assistentes_habilitados: boolean;
+  responsavel_user_id: string | null;
 }
 
 export function useAssentosDaEmpresa() {

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useAssentosDaEmpresa } from "@/hooks/team/useAssentosDaEmpresa";
 import { useInviteMembers } from "@/hooks/team/useInviteMembers";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +27,10 @@ export function InviteForm() {
   const [role, setRole] = useState<Role>("agent");
   const [result, setResult] = useState<ResultState | null>(null);
   const invite = useInviteMembers();
+  const assentos = useAssentosDaEmpresa();
+  const retrato = assentos.data?.data;
+  const livres = retrato ? Math.max(0, retrato.limite - retrato.usados) : 0;
+  const semVaga = assentos.isLoading || assentos.isError || !retrato || livres < 1;
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,6 +45,14 @@ export function InviteForm() {
     }
     if (unique.length > 20) {
       toast.error("Máximo 20 emails por convite.");
+      return;
+    }
+    if (semVaga || unique.length > livres) {
+      toast.error(
+        livres < 1
+          ? "Não há vaga de subusuário. Quem administra a instalação libera mais na ficha da empresa."
+          : `Cabem ${livres} ${livres === 1 ? "subusuário" : "subusuários"} neste envio.`,
+      );
       return;
     }
     try {
@@ -84,7 +97,14 @@ export function InviteForm() {
             </SelectContent>
           </Select>
         </div>
-        <Button type="submit" disabled={invite.isPending}>
+        <p className="text-sm text-muted-foreground">
+          {assentos.isLoading
+            ? "Contando as vagas…"
+            : semVaga
+              ? "Sem vaga de subusuário. O convite não sai."
+              : `${livres} ${livres === 1 ? "vaga livre" : "vagas livres"} de subusuário.`}
+        </p>
+        <Button type="submit" disabled={invite.isPending || semVaga}>
           {invite.isPending ? "Enviando…" : "Enviar convites"}
         </Button>
       </form>

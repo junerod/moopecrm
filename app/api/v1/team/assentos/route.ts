@@ -21,7 +21,12 @@ export async function GET(): Promise<Response> {
   const ligados = await assistentesLigados(authz.org.orgId);
   if (!isServiceRoleConfigured()) {
     return ok(
-      { limite: ASSENTOS_PADRAO, usados: 0, assistentes_habilitados: ligados },
+      {
+        limite: ASSENTOS_PADRAO,
+        usados: 0,
+        assistentes_habilitados: ligados,
+        responsavel_user_id: null,
+      },
       { requestId },
     );
   }
@@ -35,6 +40,7 @@ export async function GET(): Promise<Response> {
       limite: retrato.limite,
       usados: retrato.usados,
       assistentes_habilitados: ligados,
+      responsavel_user_id: retrato.responsavelUserId,
     },
     { requestId },
   );

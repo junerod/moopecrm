@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ASSENTOS_PADRAO, cabeMaisAssento, subusuariosUsados } from "./assentos";
+import { ASSENTOS_PADRAO, cabeMaisAssento, responsavelUserId, subusuariosUsados } from "./assentos";
 
 describe("assentos", () => {
   it("empresa nova cabe 5 subusuários e o responsável não conta", () => {
@@ -19,6 +19,15 @@ describe("assentos", () => {
     expect(
       cabeMaisAssento({ limite: 5, membrosAtivos: 1, convitesPendentes: 5, novos: 1 }),
     ).toBe(false);
+  });
+
+  it("o responsável é a pessoa mais antiga, não qualquer admin", () => {
+    expect(
+      responsavelUserId([
+        { user_id: "b", accepted_at: "2026-12-21T00:00:00Z", created_at: "2026-12-21T00:00:00Z" },
+        { user_id: "a", accepted_at: "2026-09-10T00:00:00Z", created_at: "2026-09-10T00:00:00Z" },
+      ]),
+    ).toBe("a");
   });
 
   it("quem já tem mais gente do que o padrão não é empurrado para fora da conta", () => {

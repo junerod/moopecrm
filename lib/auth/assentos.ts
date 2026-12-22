@@ -10,6 +10,19 @@ export function subusuariosUsados(membrosAtivos: number, convitesPendentes: numb
   return alemDoResponsavel + Math.max(0, convitesPendentes);
 }
 
+/** A pessoa mais antiga da empresa é o responsável. Ela não ocupa vaga. */
+export function responsavelUserId(
+  membros: ReadonlyArray<{ user_id: string; accepted_at: string | null; created_at: string }>,
+): string | null {
+  const ordenados = [...membros].sort((a, b) => {
+    const quandoA = a.accepted_at ?? a.created_at;
+    const quandoB = b.accepted_at ?? b.created_at;
+    if (quandoA !== quandoB) return quandoA < quandoB ? -1 : 1;
+    return a.user_id < b.user_id ? -1 : 1;
+  });
+  return ordenados[0]?.user_id ?? null;
+}
+
 export function cabeMaisAssento(input: {
   limite: number;
   membrosAtivos: number;

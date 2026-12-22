@@ -40,6 +40,8 @@ import { DefinirSenhaDeMembroDialog } from "@/components/auth/DefinirSenhaDeMemb
 import { ConcessoesDoMembroDialog } from "./ConcessoesDoMembroDialog";
 import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { ROTULO_DA_CONCESSAO, ehConcessao } from "@/lib/auth/concessoes";
+import { ROTULO_DO_PAPEL, type Role as PapelHumano } from "@/lib/auth/types";
 import { ROLES, type Role } from "@/lib/schemas/team";
 import { DotsThree } from "@/lib/ui/icons";
 
@@ -75,8 +77,9 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Membro</TableHead>
-              <TableHead>Role</TableHead>
+              <TableHead>Pessoa</TableHead>
+              <TableHead>Função</TableHead>
+              <TableHead>Permissões</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Última atividade</TableHead>
               {canManage ? <TableHead className="w-[80px]" /> : null}
@@ -90,6 +93,11 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
                   {m.email ? (
                     <div className="text-xs text-muted-foreground">{m.email}</div>
                   ) : null}
+                  {m.eh_responsavel ? (
+                    <div className="mt-1 text-xs font-medium">Responsável · não ocupa vaga</div>
+                  ) : (
+                    <div className="mt-1 text-xs text-muted-foreground">Subusuário</div>
+                  )}
                 </TableCell>
                 <TableCell>
                   {canManage && m.user_id !== currentUserId ? (
@@ -108,14 +116,22 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
                       <SelectContent>
                         {ROLES.map((r) => (
                           <SelectItem key={r} value={r}>
-                            {r}
+                            {ROTULO_DO_PAPEL[r]}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   ) : (
-                    <Badge variant="secondary">{m.role}</Badge>
+                    <Badge variant="secondary">{rotuloDaFuncao(m.role)}</Badge>
                   )}
+                </TableCell>
+                <TableCell>
+                  <PermissoesDaPessoa
+                    role={m.role}
+                    capabilities={m.capabilities ?? []}
+                    podeAjustar={canManage && m.user_id !== currentUserId}
+                    onAjustar={() => setConcessoesDialog(m)}
+                  />
                 </TableCell>
                 <TableCell>
                   {m.accepted_at ? (
@@ -227,5 +243,44 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function rotuloDaFuncao(role: string): string {
+  if (role in ROTULO_DO_PAPEL) return ROTULO_DO_PAPEL[role as PapelHumano];
+  return role;
+}
+
+function PermissoesDaPessoa({
+  role,
+  capabilities,
+  podeAjustar,
+  onAjustar,
+}: {
+  role: string;
+  capabilities: string[];
+  podeAjustar: boolean;
+  onAjustar: () => void;
+}) {
+  const extras = capabilities.filter(ehConcessao);
+  return (
+    <div className="space-y-1">
+      {role === "admin" ? (
+        <p className="text-sm">Administra a empresa.</p>
+      ) : extras.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Só a função.</p>
+      ) : (
+        extras.map((chave) => (
+          <p key={chave} className="text-sm">
+            {ROTULO_DA_CONCESSAO[chave].titulo}
+          </p>
+        ))
+      )}
+      {podeAjustar ? (
+        <Button type="button" variant="outline" size="sm" onClick={onAjustar}>
+          Permissões
+        </Button>
+      ) : null}
+    </div>
   );
 }

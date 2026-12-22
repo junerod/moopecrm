@@ -1,15 +1,13 @@
-import Link from "next/link";
-
 import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { PageHeader } from "@/components/ds/PageHeader";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { UsersThree } from "@/lib/ui/icons";
 
 import { AssentosDaEquipe } from "./_components/AssentosDaEquipe";
+import { BotaoDeSubusuario } from "./_components/BotaoDeSubusuario";
 import { AttendantsClient } from "./_components/AttendantsClient";
 import { TeamMembersClient } from "./_components/TeamMembersClient";
 
@@ -28,14 +26,8 @@ export default async function TeamPage() {
         ajuda={<AjudaPadrao id="equipe" />}
         icon={<AppIcon icon={UsersThree} tone="teal" size="lg" />}
         titulo="Equipe"
-        descricao="Gestão de membros, roles e atendimento do tenant."
-        acoes={
-          isAdmin ? (
-            <Button asChild className="shrink-0">
-              <Link href="/app/team/invite">Convidar membros</Link>
-            </Button>
-          ) : null
-        }
+        descricao="O responsável da empresa e os subusuários. A função é o trabalho de cada um. A permissão extra soma o que ele pode gravar."
+        acoes={isAdmin ? <BotaoDeSubusuario /> : null}
       />
 
       <AssentosDaEquipe />

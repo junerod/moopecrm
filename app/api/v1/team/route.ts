@@ -10,6 +10,8 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 
 import { ok, fail } from "@/lib/api/wrappers";
+import { responsavelUserId } from "@/lib/auth/assentos";
+import { ehConcessao } from "@/lib/auth/concessoes";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -30,6 +32,8 @@ interface MemberDto extends MembershipRow {
   email: string | null;
   full_name: string | null;
   last_sign_in_at: string | null;
+  eh_responsavel: boolean;
+  capabilities: string[];
 }
 
 export async function GET(_req: NextRequest): Promise<Response> {
@@ -51,12 +55,29 @@ export async function GET(_req: NextRequest): Promise<Response> {
 
   const members: MembershipRow[] = (rows ?? []) as MembershipRow[];
 
+  const responsavel = responsavelUserId(members);
+  const capacidades = new Map<string, string[]>();
+  if (isServiceRoleConfigured() && members.length > 0) {
+    const { data: grants } = await createAdminClient()
+      .from("member_grants")
+      .select("user_id, capability")
+      .eq("organization_id", activeOrg.orgId);
+    for (const grant of grants ?? []) {
+      if (!ehConcessao(grant.capability)) continue;
+      const lista = capacidades.get(grant.user_id) ?? [];
+      lista.push(grant.capability);
+      capacidades.set(grant.user_id, lista);
+    }
+  }
+
   if (!isServiceRoleConfigured() || members.length === 0) {
     const degraded: MemberDto[] = members.map((m) => ({
       ...m,
       email: null,
       full_name: null,
       last_sign_in_at: null,
+      eh_responsavel: m.user_id === responsavel,
+      capabilities: capacidades.get(m.user_id) ?? [],
     }));
     return ok(degraded, { requestId });
   }
@@ -71,6 +92,8 @@ export async function GET(_req: NextRequest): Promise<Response> {
         email: u?.email ?? null,
         full_name: (u?.user_metadata?.full_name as string | undefined) ?? null,
         last_sign_in_at: u?.last_sign_in_at ?? null,
+        eh_responsavel: m.user_id === responsavel,
+        capabilities: capacidades.get(m.user_id) ?? [],
       };
     }),
   );

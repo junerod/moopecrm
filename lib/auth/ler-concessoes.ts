@@ -1,4 +1,4 @@
-import { cabeMaisAssento, subusuariosUsados } from "@/lib/auth/assentos";
+import { cabeMaisAssento, responsavelUserId, subusuariosUsados } from "@/lib/auth/assentos";
 import type { Concessao } from "@/lib/auth/concessoes";
 import { ehConcessao } from "@/lib/auth/concessoes";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,6 +9,7 @@ export interface RetratoDeAssentos {
   usados: number;
   membrosAtivos: number;
   convitesPendentes: number;
+  responsavelUserId: string | null;
 }
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -19,7 +20,7 @@ export async function retratoDeAssentos(admin: Admin, orgId: string): Promise<Re
     admin.from("organizations").select("seat_limit").eq("id", orgId).maybeSingle(),
     admin
       .from("user_organizations")
-      .select("user_id", { count: "exact", head: true })
+      .select("user_id, accepted_at, created_at")
       .eq("organization_id", orgId)
       .is("revoked_at", null),
     admin
@@ -32,12 +33,14 @@ export async function retratoDeAssentos(admin: Admin, orgId: string): Promise<Re
   ]);
   if (org.error || membros.error || pendentes.error) return null;
   const limite = org.data?.seat_limit ?? 5;
-  const membrosAtivos = membros.count ?? 0;
+  const linhas = membros.data ?? [];
+  const membrosAtivos = linhas.length;
   const convitesPendentes = pendentes.count ?? 0;
   return {
     limite,
     membrosAtivos,
     convitesPendentes,
+    responsavelUserId: responsavelUserId(linhas),
     usados: subusuariosUsados(membrosAtivos, convitesPendentes),
   };
 }
