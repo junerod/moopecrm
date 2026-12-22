@@ -118,16 +118,32 @@ export function moduloDoHref(href: string): ModuloDeAcesso | null {
   if (
     href === "/app/kanban" ||
     href.startsWith("/app/pipelines/") ||
+    href.startsWith("/app/leads/") ||
     href === "/app/settings/tenant/pipelines"
   ) {
     return "funis";
   }
   if (href === "/app/contacts" || href.startsWith("/app/contacts/")) return "contatos";
   if (href === "/app/catalogo" || href === "/app/casa") return "catalogo";
-  if (href === "/app/agenda" || href.startsWith("/app/agenda/")) return "agenda";
+  if (
+    href === "/app/agenda" ||
+    href.startsWith("/app/agenda/") ||
+    href === "/app/settings/tenant/agenda"
+  ) {
+    return "agenda";
+  }
   if (href === "/app/campanhas" || href.startsWith("/app/campanhas/")) return "campanhas";
   if (href === "/app/radar") return "radar";
-  if (href === "/app/ai/agents" || href.startsWith("/app/ai/agents/")) return "assistentes";
+  if (
+    href === "/app/ai/agents" ||
+    href.startsWith("/app/ai/agents/") ||
+    href === "/app/ai/routers" ||
+    href.startsWith("/app/ai/routers/") ||
+    href === "/app/ai/inbox" ||
+    href === "/app/ai/proposals"
+  ) {
+    return "assistentes";
+  }
   if (href === "/app/ai/followups" || href.startsWith("/app/ai/followups/")) return "bots";
   if (
     href === "/app/ai/knowledge/sources" ||
@@ -142,8 +158,7 @@ export function moduloDoHref(href: string): ModuloDeAcesso | null {
     href === "/app/analise" ||
     href === "/app/ai/evolution" ||
     href === "/app/ai/cases" ||
-    href === "/app/ai/runs" ||
-    href === "/app/ai/usage"
+    href === "/app/ai/runs"
   ) {
     return "analise";
   }
@@ -206,7 +221,122 @@ export function podeOperarModulo(
   return nivel === "opera";
 }
 
+/**
+ * A tela abre. Sem recorte, o papel de hoje continua.
+ * Com recorte, consulta ou opera bastam — inclusive quando o papel sozinho não abriria.
+ */
+export function podeAbrirPeloAcesso(
+  retrato: RetratoDeAcesso | null | undefined,
+  modulo: ModuloDeAcesso,
+  opts: { platformAdmin?: boolean; role?: Role | null; minRole?: Role } = {},
+): boolean {
+  if (opts.platformAdmin) return true;
+  if (!podeVerModulo(retrato, modulo, opts)) return false;
+  if (retrato?.personalizado && !retrato.responsavel) return true;
+  if (!opts.role) return false;
+  return ROLE_RANK[opts.role] >= ROLE_RANK[opts.minRole ?? "viewer"];
+}
+
+/**
+ * A pessoa grava neste módulo. Sem recorte, vale o papel mínimo de sempre.
+ * Com recorte, só Opera grava — e o papel curto deixa de barrar.
+ */
+export function podeOperarNaPratica(
+  retrato: RetratoDeAcesso | null | undefined,
+  modulo: ModuloDeAcesso,
+  opts: { platformAdmin?: boolean; role?: Role | null; minRole?: Role } = {},
+): boolean {
+  if (opts.platformAdmin) return true;
+  if (!moduloDaEmpresaLigado(retrato, modulo)) return false;
+  if (retrato?.responsavel) return true;
+  if (retrato?.personalizado) return (retrato.niveis[modulo] ?? "nenhum") === "opera";
+  if (!opts.role) return false;
+  return ROLE_RANK[opts.role] >= ROLE_RANK[opts.minRole ?? "agent"];
+}
+
 export function niveisDoPreset(preset: PresetDeAcesso): Record<ModuloDeAcesso, NivelDeAcesso> | null {
   if (preset === "papel") return null;
   return PRESETS[preset].niveis;
+}
+
+/** Recurso da API → módulo. Sem isto, a rota só pergunta o papel. */
+const MODULO_DO_RESOURCE: Record<string, ModuloDeAcesso> = {
+  messages: "atendimento",
+  conversations: "atendimento",
+  conversation_notes: "atendimento",
+  conversation_media: "atendimento",
+  conversation_assignment_events: "atendimento",
+  contacts: "contatos",
+  catalogo: "catalogo",
+  agenda: "agenda",
+  calendar_event_types: "agenda",
+  calendar_connections: "agenda",
+  ai_agents: "assistentes",
+  flywheel_proposals: "assistentes",
+  followup_flows: "bots",
+  followup_queue: "bots",
+  followup_enrollments: "bots",
+  followup_promises: "bots",
+};
+
+export function moduloDoResource(resource: string): ModuloDeAcesso | null {
+  return MODULO_DO_RESOURCE[resource] ?? null;
+}
+
+export function podeVerFunil(
+  retrato: RetratoDeAcesso | null | undefined,
+  pipelineId: string,
+): boolean {
+  if (!retrato || retrato.responsavel || !retrato.personalizado) return true;
+  if ((retrato.niveis.funis ?? "nenhum") === "nenhum") return false;
+  if (retrato.funilEscopo !== "escolhidos") return true;
+  return retrato.funis.some((funil) => funil.pipeline_id === pipelineId && funil.pode_ver);
+}
+
+/**
+ * A conversa entra na caixa desta pessoa.
+ * Sem card, o contato novo continua visível. Com card, basta um funil que ela vê.
+ */
+export function contatoCabeNoFunil(
+  retrato: RetratoDeAcesso | null | undefined,
+  pipelineIds: readonly string[],
+): boolean {
+  if (!retrato || retrato.responsavel || !retrato.personalizado) return true;
+  if (pipelineIds.length === 0) return true;
+  return pipelineIds.some((id) => podeVerFunil(retrato, id));
+}
+
+const MODULOS_DA_IA: ModuloDeAcesso[] = ["assistentes", "bots", "conhecimento", "analise"];
+
+/** Hub de IA só existe se alguma tela de IA ainda abre. */
+export function hubDeIaVisivel(
+  retrato: RetratoDeAcesso | null | undefined,
+  opts: { platformAdmin?: boolean; role?: Role | null } = {},
+): boolean {
+  if (opts.platformAdmin) return true;
+  return MODULOS_DA_IA.some((modulo) =>
+    podeVerModulo(retrato, modulo, { role: opts.role, minRole: "viewer" }),
+  );
+}
+
+/** Frase curta para a coluna Permissões da Equipe. */
+export function resumoDoAcesso(retrato: Pick<RetratoDeAcesso, "personalizado" | "responsavel" | "funilEscopo" | "niveis" | "funis">): string {
+  if (retrato.responsavel) return "Vê e opera a empresa.";
+  if (!retrato.personalizado) return "Como a função.";
+  const abertos = MODULOS_DE_ACESSO.filter((modulo) => {
+    const nivel = retrato.niveis[modulo] ?? "nenhum";
+    return nivel === "consulta" || nivel === "opera";
+  }).map((modulo) => {
+    const nivel = retrato.niveis[modulo] ?? "nenhum";
+    const nome = ROTULO_DO_MODULO[modulo].titulo;
+    return nivel === "consulta" ? `${nome} em consulta` : nome;
+  });
+  const funis =
+    retrato.funilEscopo === "escolhidos"
+      ? `${retrato.funis.filter((f) => f.pode_ver).length} funis`
+      : null;
+  if (abertos.length === 0) return "Nenhum módulo.";
+  return [abertos.slice(0, 3).join(" · "), abertos.length > 3 ? `+${abertos.length - 3}` : null, funis]
+    .filter(Boolean)
+    .join(" · ");
 }

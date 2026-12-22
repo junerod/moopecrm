@@ -18,7 +18,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
 
   // spec 13 §4: escrita é agent+ (viewer é read-only).
-  const authz = await requireRole("agent", { requestId, resource: "crm_leads" });
+  const authz = await requireRole("agent", {
+    requestId,
+    resource: "crm_leads",
+    modulo: "funis",
+    nivel: "opera",
+  });
   if (!authz.ok) return authz.response;
   const { user: authUser, org: activeOrg } = authz;
 

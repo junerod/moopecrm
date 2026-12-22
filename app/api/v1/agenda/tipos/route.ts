@@ -85,7 +85,7 @@ function slugDe(nome: string): string {
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? undefined;
-  const autorizado = await requireRole("viewer", { requestId, resource: "calendar_event_types" });
+  const autorizado = await requireRole("viewer", { requestId, resource: "calendar_event_types", modulo: "agenda", nivel: "consulta" });
   if (!autorizado.ok) return autorizado.response;
 
   const admin = createAdminClient();
@@ -104,7 +104,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? undefined;
-  const autorizado = await requireRole("manager", { requestId, resource: "calendar_event_types" });
+  const autorizado = await requireRole("manager", { requestId, resource: "calendar_event_types", modulo: "agenda", nivel: "opera" });
   if (!autorizado.ok) return autorizado.response;
 
   const lido = criarSchema.safeParse(await req.json().catch(() => ({})));
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
 export async function PATCH(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? undefined;
-  const autorizado = await requireRole("manager", { requestId, resource: "calendar_event_types" });
+  const autorizado = await requireRole("manager", { requestId, resource: "calendar_event_types", modulo: "agenda", nivel: "opera" });
   if (!autorizado.ok) return autorizado.response;
 
   const lido = alterarSchema.safeParse(await req.json().catch(() => ({})));
@@ -177,7 +177,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
 
 export async function DELETE(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? undefined;
-  const autorizado = await requireRole("manager", { requestId, resource: "calendar_event_types" });
+  const autorizado = await requireRole("manager", { requestId, resource: "calendar_event_types", modulo: "agenda", nivel: "opera" });
   if (!autorizado.ok) return autorizado.response;
 
   const lido = desativarSchema.safeParse(await req.json().catch(() => ({})));

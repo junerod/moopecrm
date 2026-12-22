@@ -19,7 +19,7 @@ const bodySchema = z.object({
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("manager", { requestId, resource: "campaigns" });
+  const authz = await requireRole("manager", { requestId, resource: "campaigns", modulo: "campanhas", nivel: "opera" });
   if (!authz.ok) return authz.response;
 
   const ia = authorizeAiAction({ action: "campaign_dispatch", ai_mode: "copilot" });

@@ -26,8 +26,7 @@ export async function POST(
 
   const authz = await requireRole("agent", {
     requestId,
-    resource: "contacts",
-  });
+    resource: "contacts", modulo: "contatos", nivel: "opera" });
   if (!authz.ok) return authz.response;
 
   const r = await iniciarImportacaoDaConversa(authz.org.orgId, id);

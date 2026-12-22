@@ -39,7 +39,7 @@ const REASON_TO_RESPONSE: Record<
 
 export async function POST(_req: NextRequest, { params }: RouteParams): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "conversations" });
+  const authz = await requireRole("agent", { requestId, resource: "conversations", modulo: "atendimento", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { org } = authz;
   const { id } = await params;

@@ -96,7 +96,12 @@ export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
 
   // `viewer`: olhar a agenda é o menor privilégio desta feature.
-  const authz = await requireRole("viewer", { requestId, resource: "agenda" });
+  const authz = await requireRole("viewer", {
+    requestId,
+    resource: "agenda",
+    modulo: "agenda",
+    nivel: "consulta",
+  });
   if (!authz.ok) return authz.response;
   const { org: activeOrg } = authz;
 
@@ -173,7 +178,12 @@ async function despachar<T>(
 ): Promise<Response> {
   const requestId = randomUUID();
 
-  const authz = await requireRole("agent", { requestId, resource: "agenda" });
+  const authz = await requireRole("agent", {
+    requestId,
+    resource: "agenda",
+    modulo: "agenda",
+    nivel: "opera",
+  });
   if (!authz.ok) return authz.response;
   const { org: activeOrg, user } = authz;
 

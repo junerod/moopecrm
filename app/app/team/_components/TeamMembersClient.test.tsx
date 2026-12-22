@@ -76,14 +76,21 @@ function renderClient(props: Partial<{ canManage: boolean }> = {}) {
   });
   return render(
     <QueryClientProvider client={qc}>
-      <TeamMembersClient currentUserId={ADMIN_ID} canManage={props.canManage ?? true} />
+      <TeamMembersClient
+        currentUserId={ADMIN_ID}
+        canManage={props.canManage ?? true}
+        podeDelegar={props.canManage ?? true}
+      />
     </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(apiClient.get).mockResolvedValue({ data: members() });
+  vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+    if (String(path).includes("/convites")) return { data: [] };
+    return { data: members() };
+  });
 });
 
 describe("TeamMembersClient — seletor de papel (G2-02)", () => {

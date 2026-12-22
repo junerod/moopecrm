@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 
 import { fail } from "@/lib/api/wrappers";
-import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { requireRole } from "@/lib/auth/require-role";
 import { servirBytesDaMidia } from "@/lib/messaging/media/servir";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,19 +23,14 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const requestId = randomUUID();
   const { id: messageId } = await ctx.params;
   const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authErr,
-  } = await supabase.auth.getUser();
-  if (authErr || !user) {
-    return fail("unauthenticated", "Auth required.", 401, { requestId });
-  }
-  const authUser = await loadAuthUser();
-  const activeOrg = authUser ? await resolveActiveOrg(authUser) : null;
-  if (!activeOrg) {
-    return fail("no_active_org", "No active organization.", 403, { requestId });
-  }
+  const authz = await requireRole("viewer", {
+    requestId,
+    resource: "messages",
+    modulo: "atendimento",
+    nivel: "consulta",
+  });
+  if (!authz.ok) return authz.response;
+  const activeOrg = authz.org;
 
   const { data: msg, error } = await supabase
     .from("messages")

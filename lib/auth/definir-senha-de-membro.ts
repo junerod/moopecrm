@@ -8,6 +8,7 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { audit } from "@/lib/audit";
+import { retratoDeAssentos } from "@/lib/auth/ler-concessoes";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -48,6 +49,17 @@ export async function definirSenhaDeMembro(
   }
   if (!membro || membro.revoked_at) {
     return { ok: false, code: "not_found", message: "Esta pessoa não entra neste tenant." };
+  }
+
+  if (args.origem === "tenant") {
+    const assentos = await retratoDeAssentos(admin, args.organizationId);
+    if (assentos?.responsavelUserId === args.targetUserId) {
+      return {
+        ok: false,
+        code: "state_conflict",
+        message: "A senha do responsável só ele troca, em Segurança.",
+      };
+    }
   }
 
   const { data: alvo, error: alvoErr } = await admin.auth.admin.getUserById(args.targetUserId);

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
-import { moduloDoHref, podeVerModulo } from "@/lib/auth/acesso";
+import { hubDeIaVisivel, moduloDoHref, podeVerModulo } from "@/lib/auth/acesso";
 import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { empresaExigeMfa, exigeCadastroDeMfa } from "@/lib/auth/politica-mfa";
 import { isMfaEnrolled, loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
@@ -75,9 +75,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     if (orgRow?.status === "suspended") redirect("/account-suspended");
     const caminho = (await headers()).get("x-pathname") ?? "";
     const moduloDaTela = moduloDoHref(caminho);
-    if (moduloDaTela && !user.is_platform_admin) {
+    if (!user.is_platform_admin && (moduloDaTela || caminho === "/app/ai")) {
       const acesso = await lerAcesso(admin, activeOrg.orgId, user.id);
-      if (!podeVerModulo(acesso, moduloDaTela, { role: activeOrg.role, minRole: "viewer" })) {
+      if (moduloDaTela && !podeVerModulo(acesso, moduloDaTela, { role: activeOrg.role, minRole: "viewer" })) {
+        redirect("/app/inicio");
+      }
+      if (caminho === "/app/ai" && !hubDeIaVisivel(acesso, { role: activeOrg.role })) {
         redirect("/app/inicio");
       }
     }

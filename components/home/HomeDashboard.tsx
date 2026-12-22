@@ -11,6 +11,9 @@ import { SectionHeader } from "@/components/ds/SectionHeader";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { useHomeSnapshot } from "@/hooks/home/useHomeSnapshot";
 import { useModulos } from "@/hooks/modulos/useModulos";
+import { useMeuAcesso } from "@/hooks/team/useMeuAcesso";
+import { podeVerModulo } from "@/lib/auth/acesso";
+import { useAuth } from "@/hooks/auth/AuthProvider";
 import {
   deltaAbsoluto,
   deltaEspera,
@@ -243,18 +246,26 @@ function KpiRow({ snap }: { snap: SnapshotDaHome }) {
 function Prioridades({
   snap,
   funilHref,
+  veAgenda,
+  veFunis,
+  veAtendimento,
+  veRadar,
 }: {
   snap: SnapshotDaHome | undefined;
   funilHref: string;
+  veAgenda: boolean;
+  veFunis: boolean;
+  veAtendimento: boolean;
+  veRadar: boolean;
 }) {
   const p = snap?.personal;
   const team = snap?.team;
-  const atrasadas = p?.atrasadas ?? 0;
-  const quentes = p?.quentes_sem_acao ?? 0;
-  const minhas = p?.conversas_minhas ?? 0;
-  const fila = team?.fila ?? 0;
+  const atrasadas = veAgenda ? (p?.atrasadas ?? 0) : 0;
+  const quentes = veFunis ? (p?.quentes_sem_acao ?? 0) : 0;
+  const minhas = veAtendimento ? (p?.conversas_minhas ?? 0) : 0;
+  const fila = veAtendimento ? (team?.fila ?? 0) : 0;
   const espera = team?.espera_mais_antiga_s ?? 0;
-  const paradas = snap?.commercial?.paradas ?? 0;
+  const paradas = veRadar ? (snap?.commercial?.paradas ?? 0) : 0;
   const manager = snap?.papel === "manager";
   const maisAntiga = segundosMaisAntiga(p?.acoes ?? []);
   const linhas: ReactNode[] = [];
@@ -357,8 +368,8 @@ function Prioridades({
       <SectionHeader
         titulo="Prioridades de hoje"
         subtitulo="O que merece sua atenção agora."
-        cta="Ver todas"
-        href="/app/agenda"
+        cta={veAgenda ? "Ver todas" : undefined}
+        href={veAgenda ? "/app/agenda" : undefined}
         icon={<AppIcon icon={Warning} tone="red" size="sm" />}
       />
       {ok ? (
@@ -890,6 +901,21 @@ export function HomeDashboard({
   const [ate, setAte] = useState("");
   const q = useHomeSnapshot(periodo, periodo === "intervalo" ? { de, ate } : null);
   const modulos = useModulos();
+  const { user, activeOrg } = useAuth();
+  const acesso = useMeuAcesso().data?.data ?? null;
+  const papel = activeOrg?.role ?? null;
+  const ve = (modulo: "atendimento" | "funis" | "agenda" | "radar" | "campanhas" | "analise") =>
+    podeVerModulo(acesso, modulo, {
+      platformAdmin: user.is_platform_admin,
+      role: papel,
+      minRole: "viewer",
+    });
+  const veAtendimento = ve("atendimento");
+  const veFunis = ve("funis");
+  const veAgenda = ve("agenda");
+  const veRadar = ve("radar");
+  const veCampanhas = ve("campanhas");
+  const veAnalise = ve("analise");
   const snap = q.data;
   const funilHref = snap?.pipeline_href ?? "/app/kanban";
   const manager = snap?.papel === "manager";
@@ -970,7 +996,7 @@ export function HomeDashboard({
         </p>
       ) : (
         <>
-          {manager && (modulos.data ? modulos.data.data.diagnostico === true : true) ? (
+          {manager && veAnalise && (modulos.data ? modulos.data.data.diagnostico === true : true) ? (
             <Link
               href="/app/analise"
               data-testid="home-analise"
@@ -991,43 +1017,66 @@ export function HomeDashboard({
           {manager ? (
             <>
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                <Prioridades snap={snap} funilHref={funilHref} />
-                <AtendimentoAgora snap={snap} />
-                <FunilSegmentado
-                  etapas={snap?.funnel ?? []}
-                  href={funilHref}
-                  erro={snap?.sources.funnel === "error"}
-                  className="lg:col-span-2"
+                <Prioridades
+                  snap={snap}
+                  funilHref={funilHref}
+                  veAgenda={veAgenda}
+                  veFunis={veFunis}
+                  veAtendimento={veAtendimento}
+                  veRadar={veRadar}
                 />
+                {veAtendimento ? <AtendimentoAgora snap={snap} /> : null}
+                {veFunis ? (
+                  <FunilSegmentado
+                    etapas={snap?.funnel ?? []}
+                    href={funilHref}
+                    erro={snap?.sources.funnel === "error"}
+                    className="lg:col-span-2"
+                  />
+                ) : null}
                 {snap ? <Pulso snap={snap} /> : null}
-                <AlteracoesDoFunil
-                  itens={snap?.movimentacoes_funil ?? []}
-                  className="lg:col-span-3"
-                />
+                {veFunis ? (
+                  <AlteracoesDoFunil
+                    itens={snap?.movimentacoes_funil ?? []}
+                    className="lg:col-span-3"
+                  />
+                ) : null}
               </div>
               <div className="grid gap-3 md:grid-cols-3">
-                <BlocoHoje snap={snap} />
-                {snap ? <Equipe snap={snap} /> : null}
-                {snap ? <Campanha snap={snap} /> : null}
+                {veAgenda ? <BlocoHoje snap={snap} /> : null}
+                {snap && veAtendimento ? <Equipe snap={snap} /> : null}
+                {snap && veCampanhas ? <Campanha snap={snap} /> : null}
               </div>
             </>
           ) : (
             <>
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                <Prioridades snap={snap} funilHref={funilHref} />
-                <BlocoHoje snap={snap} />
-                <FunilSegmentado
-                  etapas={snap?.funnel ?? []}
-                  href={funilHref}
-                  erro={snap?.sources.funnel === "error"}
-                  className="lg:col-span-3"
+                <Prioridades
+                  snap={snap}
+                  funilHref={funilHref}
+                  veAgenda={veAgenda}
+                  veFunis={veFunis}
+                  veAtendimento={veAtendimento}
+                  veRadar={veRadar}
                 />
-                <AlteracoesDoFunil
-                  itens={snap?.movimentacoes_funil ?? []}
-                  className="lg:col-span-3"
-                />
+                {veAgenda ? <BlocoHoje snap={snap} /> : null}
+                {veFunis ? (
+                  <FunilSegmentado
+                    etapas={snap?.funnel ?? []}
+                    href={funilHref}
+                    erro={snap?.sources.funnel === "error"}
+                    className="lg:col-span-3"
+                  />
+                ) : null}
+                {veFunis ? (
+                  <AlteracoesDoFunil
+                    itens={snap?.movimentacoes_funil ?? []}
+                    className="lg:col-span-3"
+                  />
+                ) : null}
               </div>
               {snap ? <Pulso snap={snap} /> : null}
+              {snap && veCampanhas ? <Campanha snap={snap} /> : null}
             </>
           )}
         </>

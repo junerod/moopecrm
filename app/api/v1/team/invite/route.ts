@@ -43,7 +43,7 @@ interface FailedItem {
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("admin", { requestId, resource: "team" });
+  const authz = await requireRole("admin", { requestId, resource: "team", concessao: "team.manage" });
   if (!authz.ok) return authz.response;
   const { user: authUser, org: activeOrg } = authz;
 
@@ -172,12 +172,28 @@ export async function POST(req: NextRequest): Promise<Response> {
         role: inv.role,
         preset: inv.preset ?? "papel",
         expires_at: expiresAt.toISOString(),
+        full_name: inv.full_name,
+        phone: inv.phone,
+        job_title: inv.job_title,
+        address: inv.address ?? null,
+        funil_escopo: inv.funil_escopo ?? "todos",
+        funis: inv.funis ?? [],
       });
       reservadosNestaChamada += 1;
     } else if (admin && reenvio) {
       await admin
         .from("team_invites")
-        .update({ role: inv.role, preset: inv.preset ?? "papel", expires_at: expiresAt.toISOString() })
+        .update({
+          role: inv.role,
+          preset: inv.preset ?? "papel",
+          expires_at: expiresAt.toISOString(),
+          full_name: inv.full_name,
+          phone: inv.phone,
+          job_title: inv.job_title,
+          address: inv.address ?? null,
+          funil_escopo: inv.funil_escopo ?? "todos",
+          funis: inv.funis ?? [],
+        })
         .eq("organization_id", activeOrg.orgId)
         .eq("email", email)
         .is("accepted_at", null)

@@ -23,7 +23,7 @@ import type { NextResponse } from "next/server";
 
 import { fail, type ApiError } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
-import { podeOperarModulo, podeVerModulo, type ModuloDeAcesso } from "@/lib/auth/acesso";
+import { moduloDoResource, podeOperarModulo, podeVerModulo, type ModuloDeAcesso } from "@/lib/auth/acesso";
 import { ehConcessao, type Concessao } from "@/lib/auth/concessoes";
 import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -53,6 +53,8 @@ interface RequireRoleOpts {
   modulo?: ModuloDeAcesso;
   /** consulta = pode ler. opera = pode gravar. Default: consulta. */
   nivel?: "consulta" | "opera";
+  /** Papel curto passa se esta concessão estiver marcada para a pessoa. */
+  concessao?: Concessao;
 }
 
 /**
@@ -60,7 +62,9 @@ interface RequireRoleOpts {
  * `if (!authz.ok) return authz.response;`
  */
 export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promise<RoleCheck> {
-  const { requestId, resource, allowPlatformAdmin = false, organizationId, modulo, nivel } = opts;
+  const { requestId, resource, allowPlatformAdmin = false, organizationId, concessao } = opts;
+  const modulo = opts.modulo ?? (resource ? moduloDoResource(resource) ?? undefined : undefined);
+  const nivel = opts.nivel ?? (modulo ? "consulta" : undefined);
 
   const user = await loadAuthUser();
   if (!user) {
@@ -211,6 +215,20 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
       return { ok: true, user, org: { ...org, role: effectiveRole as Role } };
     }
     if (porta && min === porta.min && (await temConcessao(supabase, org.orgId, user.id, porta.concessao))) {
+      if (await mfaEmDivida()) {
+        return {
+          ok: false,
+          response: fail(
+            "mfa_required",
+            "Esta sessão precisa da verificação em duas etapas. Entre novamente com o código do aplicativo.",
+            403,
+            { requestId },
+          ),
+        };
+      }
+      return { ok: true, user, org: { ...org, role: effectiveRole as Role } };
+    }
+    if (concessao && (await temConcessao(supabase, org.orgId, user.id, concessao))) {
       if (await mfaEmDivida()) {
         return {
           ok: false,

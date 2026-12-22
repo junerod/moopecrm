@@ -5,8 +5,8 @@ import { toast } from "sonner";
 
 import { copyToClipboard } from "@/lib/clipboard";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -20,7 +20,10 @@ import { ROTULO_DO_PAPEL } from "@/lib/auth/types";
 import { AcoesDoPasso } from "@/app/onboarding/_components/VoltarDoPasso";
 
 export function InviteTeamForm() {
-  const [emailsRaw, setEmailsRaw] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
   const [role, setRole] = useState<Role>("agent");
   const [undelivered, setUndelivered] = useState<{ email: string; accept_url: string }[]>([]);
   const [pending, startTransition] = useTransition();
@@ -32,66 +35,58 @@ export function InviteTeamForm() {
         if (res && !res.ok) toast.error(`Falha: ${res.error}`);
         return;
       }
-      const emails = Array.from(
-        new Set(
-          emailsRaw
-            .split(/[\n,;]/)
-            .map((s) => s.trim().toLowerCase())
-            .filter(Boolean),
-        ),
-      );
-      if (emails.length === 0) {
-        toast.error("Adicione ao menos um email ou clique em Pular.");
-        return;
-      }
-      if (emails.length > 20) {
-        toast.error("Máximo 20 emails por convite.");
+      const nome = fullName.trim();
+      const correio = email.trim().toLowerCase();
+      const telefone = phone.trim();
+      const cargo = jobTitle.trim();
+      if (nome.length < 2 || !correio.includes("@") || telefone.replace(/\D/g, "").length < 8 || cargo.length < 2) {
+        toast.error("Informe nome, e-mail, telefone e o que esta pessoa faz na equipe, ou pule.");
         return;
       }
       const res = await sendOnboardingInvites({
-        invitations: emails.map((email) => ({ email, role })),
+        invitations: [{ email: correio, role, full_name: nome, phone: telefone, job_title: cargo }],
       });
       if (res && !res.ok) {
         toast.error(`Falha: ${res.error}`);
         return;
       }
       if (res && res.ok && res.undelivered?.length) {
-        // Sem serviço de email configurado: mostra os links de aceite pro
-        // admin mandar por conta própria — nunca fingir que o email saiu.
         setUndelivered(res.undelivered);
         toast.warning(
-          `${res.failed} convite(s) não puderam ser enviados por email. Copie os links abaixo e envie você mesmo.`,
+          "O e-mail não saiu. Copie o link abaixo e envie você mesmo.",
         );
       }
-      // sucesso total redireciona no server action
     });
   };
 
   return (
     <div className="space-y-4 rounded-2xl border border-white/10 bg-zinc-900/70 p-6 shadow-xl shadow-black/30">
-      <div className="space-y-2">
-        <Label htmlFor="emails">E-mail de quem vai trabalhar com ele</Label>
-        <Textarea
-          id="emails"
-          value={emailsRaw}
-          onChange={(e) => setEmailsRaw(e.target.value)}
-          rows={6}
-          placeholder={"alice@empresa.com\nbob@empresa.com"}
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="full_name">Nome</Label>
+          <Input id="full_name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Maria Silva" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="email">E-mail de acesso</Label>
+          <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="maria@empresa.com" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="phone">Telefone</Label>
+          <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 99999-0000" />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="job_title">O que faz na equipe</Label>
+          <Input id="job_title" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} placeholder="Atendente" />
+        </div>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="role">O que essas pessoas podem fazer</Label>
+        <Label htmlFor="role">Função</Label>
         <Select value={role} onValueChange={(v) => setRole(v as Role)}>
           <SelectTrigger id="role">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {/*
-              Os valores do banco (viewer, agent, manager, admin) apareciam
-              crus no seletor. O produto já traduz esses papéis em
-              `ROTULO_DO_PAPEL` — a tela do wizard era a única que não usava.
-            */}
             {ROLES.map((r) => (
               <SelectItem key={r} value={r}>
                 {ROTULO_DO_PAPEL[r]}
@@ -104,8 +99,8 @@ export function InviteTeamForm() {
       {undelivered.length > 0 && (
         <div className="space-y-3 rounded-md border border-amber-300/60 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-950/20">
           <p className="text-sm font-medium">
-            Esta instalação não envia e-mail. Os convites estão prontos — copie o link de
-            cada pessoa e mande por onde você já fala com ela:
+            Esta instalação não envia e-mail. O convite está pronto — copie o link
+            e mande por onde você já fala com essa pessoa:
           </p>
           <ul className="space-y-2">
             {undelivered.map((u) => (
@@ -150,7 +145,7 @@ export function InviteTeamForm() {
         }
         avancar={
           <Button type="button" disabled={pending} onClick={() => submit(false)}>
-            {pending ? "Enviando..." : "Enviar convites"}
+            {pending ? "Enviando..." : "Cadastrar e enviar convite"}
           </Button>
         }
       />

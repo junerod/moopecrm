@@ -2,8 +2,9 @@ import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
+import { podeAdministrarEquipe } from "@/lib/auth/concessoes";
+import { lerConcessoes } from "@/lib/auth/ler-concessoes";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
 import { InviteForm } from "./_components/InviteForm";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
 export default async function TeamInvitePage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
-  if (!activeOrg || ROLE_RANK[activeOrg.role] < ROLE_RANK.admin) {
+  const concessoes = activeOrg ? await lerConcessoes(activeOrg.orgId, user.id) : [];
+  if (!activeOrg || !podeAdministrarEquipe(activeOrg.role, concessoes)) {
     redirect("/403");
   }
 
@@ -21,7 +23,7 @@ export default async function TeamInvitePage() {
         faixa
         ajuda={<AjudaPadrao id="convite" />}
         titulo="Adicionar subusuário"
-        descricao="Cada e-mail é um subusuário e ocupa uma vaga. O responsável da empresa não conta. Quem recebe o link cria a senha nele."
+        descricao="Cadastre a pessoa com nome, telefone e o que ela faz na equipe. O e-mail é a chave de entrada. Quem recebe o link cria a senha nele."
       />
       <InviteForm />
     </div>

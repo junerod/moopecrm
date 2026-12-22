@@ -46,7 +46,7 @@ export async function GET(req: NextRequest, ctx: Ctx): Promise<Response> {
   const { id } = await ctx.params;
   if (!UUID_RX.test(id)) return fail("invalid_request", "id inválido.", 400, { requestId });
 
-  const authz = await requireRole("manager", { requestId, resource: "ai_agents" });
+  const authz = await requireRole("manager", { requestId, resource: "ai_agents", modulo: "assistentes", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { org: activeOrg } = authz;
 

@@ -42,6 +42,7 @@ import { assumirPeloEnvioHumano, SILENCIO_DURAVEL } from "@/lib/inbox/assumir-pe
 import { decisaoDeColisaoHumana } from "@/lib/inbox/colisao-humana";
 import { decidirEnvioConversacional } from "@/lib/inbox/comando-da-conversa";
 import { logger } from "@/lib/logger";
+import { exigeConversaNoFunil } from "@/lib/auth/funil-da-conversa";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Message } from "@/lib/types/messaging";
 
@@ -195,6 +196,20 @@ export async function listMessagesHandler(
   conversationId: string,
   q: ListMessagesQuery,
 ): Promise<ListMessagesResult> {
+  const { data: conversa, error: conversaErr } = await supabase
+    .from("conversations")
+    .select("id, contact_id")
+    .eq("id", conversationId)
+    .eq("organization_id", ctx.organization_id)
+    .maybeSingle();
+  if (conversaErr) {
+    throw new ApiError(500, "internal_error", undefined, ctx.requestId, conversaErr.message);
+  }
+  if (!conversa) {
+    throw new ApiError(404, "not_found", undefined, ctx.requestId, "Conversa não encontrada.");
+  }
+  await exigeConversaNoFunil(ctx.organization_id, ctx.actor, conversa.contact_id, ctx.requestId);
+
   // A CONSULTA VAI DO MAIS NOVO PARA O MAIS VELHO — de propósito.
   //
   // Antes era `ascending: true`: a primeira página trazia as `limit` mensagens
@@ -291,6 +306,12 @@ export async function sendMessageHandler(
   if (!conv) {
     throw new ApiError(404, "not_found", undefined, ctx.requestId, "Conversa não encontrada.");
   }
+  await exigeConversaNoFunil(
+    ctx.organization_id,
+    ctx.actor,
+    (conv as { contact_id?: string | null }).contact_id ?? null,
+    ctx.requestId,
+  );
 
   type Joined = {
     id: string;

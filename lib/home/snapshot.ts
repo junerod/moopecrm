@@ -66,6 +66,63 @@ function vazioPessoal(): SnapshotPessoal {
   };
 }
 
+async function ultimaCampanhaDaHome(
+  db: SupabaseClient,
+  organizationId: string,
+): Promise<SnapshotDaHome["campaigns"]> {
+  const { data, error } = await db
+    .from("campaigns")
+    .select("id, name, started_at, status")
+    .eq("organization_id", organizationId)
+    .in("status", ["running", "completed"])
+    .order("started_at", { ascending: false, nullsFirst: false })
+    .limit(1);
+  if (error) throw new Error(error.message);
+  const camp = (data ?? [])[0] as
+    | { id: string; name: string; status: "running" | "completed" }
+    | undefined;
+  if (!camp) return null;
+  const { data: recs, error: e2 } = await db
+    .from("campaign_recipients")
+    .select("status, lead_id")
+    .eq("organization_id", organizationId)
+    .eq("campaign_id", camp.id);
+  if (e2) throw new Error(e2.message);
+  let m = agregarMetricas((recs ?? []) as Array<{ status: string; lead_id: string | null }>);
+  const leadIds = [
+    ...new Set(
+      ((recs ?? []) as Array<{ lead_id: string | null }>)
+        .map((r) => r.lead_id)
+        .filter((x): x is string => Boolean(x)),
+    ),
+  ];
+  if (leadIds.length > 0) {
+    const { data: leads, error: e3 } = await db
+      .from("crm_leads")
+      .select("status, value_cents")
+      .eq("organization_id", organizationId)
+      .in("id", leadIds);
+    if (e3) throw new Error(e3.message);
+    m = aplicarDesfecho(
+      m,
+      desfechoDosLeads(
+        (leads ?? []) as Array<{ status: string | null; value_cents: number | null }>,
+      ),
+    );
+  }
+  return {
+    id: camp.id,
+    name: camp.name,
+    enviados: m.enviadas,
+    respostas: m.respondidas,
+    opt_outs: m.opt_outs,
+    ganhos: m.ganhos,
+    perdidos: m.perdidos,
+    valor_ganho_cents: m.valor_ganho_cents,
+    status: camp.status,
+  };
+}
+
 async function fonte<T>(nome: string, fn: () => Promise<T>): Promise<{ ok: true; data: T } | { ok: false }> {
   try {
     return { ok: true, data: await fn() };
@@ -295,59 +352,7 @@ export async function carregarSnapshotDaHome(
       fonte("radar", () =>
         carregaRadarDeRisco(db, { organizationId: pedido.organizationId, limit: 50, now: agora }),
       ),
-      fonte("campanha", async () => {
-        const { data, error } = await db
-          .from("campaigns")
-          .select("id, name, started_at, status")
-          .eq("organization_id", pedido.organizationId)
-          .in("status", ["running", "completed"])
-          .order("started_at", { ascending: false, nullsFirst: false })
-          .limit(1);
-        if (error) throw new Error(error.message);
-        const camp = (data ?? [])[0] as
-          | { id: string; name: string; status: "running" | "completed" }
-          | undefined;
-        if (!camp) return null;
-        const { data: recs, error: e2 } = await db
-          .from("campaign_recipients")
-          .select("status, lead_id")
-          .eq("organization_id", pedido.organizationId)
-          .eq("campaign_id", camp.id);
-        if (e2) throw new Error(e2.message);
-        let m = agregarMetricas((recs ?? []) as Array<{ status: string; lead_id: string | null }>);
-        const leadIds = [
-          ...new Set(
-            ((recs ?? []) as Array<{ lead_id: string | null }>)
-              .map((r) => r.lead_id)
-              .filter((x): x is string => Boolean(x)),
-          ),
-        ];
-        if (leadIds.length > 0) {
-          const { data: leads, error: e3 } = await db
-            .from("crm_leads")
-            .select("status, value_cents")
-            .eq("organization_id", pedido.organizationId)
-            .in("id", leadIds);
-          if (e3) throw new Error(e3.message);
-          m = aplicarDesfecho(
-            m,
-            desfechoDosLeads(
-              (leads ?? []) as Array<{ status: string | null; value_cents: number | null }>,
-            ),
-          );
-        }
-        return {
-          id: camp.id,
-          name: camp.name,
-          enviados: m.enviadas,
-          respostas: m.respondidas,
-          opt_outs: m.opt_outs,
-          ganhos: m.ganhos,
-          perdidos: m.perdidos,
-          valor_ganho_cents: m.valor_ganho_cents,
-          status: camp.status,
-        };
-      }),
+      fonte("campanha", () => ultimaCampanhaDaHome(db, pedido.organizationId)),
       fonte("kpis_anterior", async () => {
         const duracao = to.getTime() - from.getTime();
         return carregarKpisDeSupervisao(db, {
@@ -425,6 +430,14 @@ export async function carregarSnapshotDaHome(
       team.pessoas = rosterF.data;
       team.disponiveis = rosterF.data.filter((p) => p.disponivel).length;
     }
+  } else {
+    const campF = await fonte("campanha", () => ultimaCampanhaDaHome(db, pedido.organizationId));
+    if (campF.ok) {
+      campaigns = campF.data;
+      campaignsSrc = "ok";
+    } else {
+      campaignsSrc = "error";
+    }
   }
 
   const elapsed = Date.now() - t0;
@@ -448,7 +461,7 @@ export async function carregarSnapshotDaHome(
     team: gestor ? team : null,
     commercial: gestor ? commercial : null,
     funnel,
-    campaigns: gestor ? campaigns : null,
+    campaigns,
     origem: gestor ? origem : [],
     conteudos: gestor ? conteudos : [],
     perdas: gestor ? perdas : [],
@@ -460,7 +473,7 @@ export async function carregarSnapshotDaHome(
       team: gestor ? teamSrc : "omit",
       commercial: gestor ? commercialSrc : "omit",
       funnel: funnelSrc,
-      campaigns: gestor ? campaignsSrc : "omit",
+      campaigns: campaignsSrc,
     },
     elapsed_ms: elapsed,
   };

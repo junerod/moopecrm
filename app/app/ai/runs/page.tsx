@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { exigeVerModulo } from "@/lib/auth/abrir-tela";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
 
 import { ExecucoesDeIa } from "./_components/ExecucoesDeIa";
 
@@ -19,8 +19,9 @@ export const dynamic = "force-dynamic";
 export default async function ExecucoesPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
+  void user;
   if (!activeOrg) redirect("/app");
-  if (ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) redirect("/403");
+  await exigeVerModulo("analise", "manager");
 
   return <ExecucoesDeIa />;
 }

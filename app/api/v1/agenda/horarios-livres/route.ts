@@ -56,7 +56,7 @@ const querySchema = z.object({
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
 
-  const authz = await requireRole("viewer", { requestId, resource: "agenda" });
+  const authz = await requireRole("viewer", { requestId, resource: "agenda", modulo: "agenda", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { org: activeOrg } = authz;
 

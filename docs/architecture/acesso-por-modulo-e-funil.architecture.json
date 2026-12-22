@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "Acesso por módulo e funil",
-    "subtitle": "A instalação libera cota e módulo do cliente. O admin da empresa reparte o que cada subusuário vê, consulta ou opera.",
+    "subtitle": "A instalação libera cota e módulo. O admin reparte o recorte, e a API recusa gravação de quem só consulta.",
     "output": "acesso-por-modulo-e-funil.html",
     "quality_profile": "standard"
   },
@@ -15,17 +15,20 @@
     { "id": "dados", "label": "Banco" },
     { "id": "volta", "label": "Quando erra" }
   ],
-  "mainPath": ["ficha", "cotas", "equipe", "acesso", "menu", "funil"],
+  "mainPath": ["ficha", "cotas", "convite", "equipe", "acesso", "api", "caixa"],
   "nodes": [
     { "id": "ficha", "lane": "super", "col": 1, "type": "frontend", "label": "Ficha do cliente", "sublabel": "Cotas e módulos da empresa" },
     { "id": "cotas", "lane": "regra", "col": 1, "type": "api", "label": "PATCH assentos e módulos", "sublabel": "5 atendentes, 5 assistentes, 5 bots" },
-    { "id": "equipe", "lane": "admin", "col": 1, "type": "frontend", "label": "Equipe", "sublabel": "Acesso de cada subusuário" },
+    { "id": "convite", "lane": "admin", "col": 2, "type": "frontend", "label": "Convite nominado", "sublabel": "Nome, telefone, cargo e funis" },
+    { "id": "equipe", "lane": "admin", "col": 1, "type": "frontend", "label": "Equipe", "sublabel": "Ficha, histórico, reenvio e acesso" },
     { "id": "acesso", "lane": "regra", "col": 2, "type": "api", "label": "PATCH /team/:id/acesso", "sublabel": "Nível e funis. Responsável não é recortado" },
+    { "id": "api", "lane": "regra", "col": 3, "type": "api", "label": "requireRole com módulo", "sublabel": "Consulta lê. Opera grava" },
     { "id": "menu", "lane": "pessoa", "col": 1, "type": "frontend", "label": "Menu e tela", "sublabel": "Some o que é nenhum. Consulta abre sem gravar" },
-    { "id": "funil", "lane": "dados", "col": 1, "type": "database", "label": "crm_pipelines e crm_leads", "sublabel": "fn_ve_funil e fn_atende_funil" },
+    { "id": "caixa", "lane": "pessoa", "col": 2, "type": "frontend", "label": "Caixa e diagnóstico", "sublabel": "Só funil visível. Diagnóstico recorta o retrato" },
+    { "id": "funil", "lane": "dados", "col": 1, "type": "database", "label": "crm_pipelines e conversas", "sublabel": "fn_ve_funil e fn_ve_contato_do_funil" },
     { "id": "org", "lane": "dados", "col": 2, "type": "database", "label": "organization_modules e cotas", "sublabel": "Sem linha de módulo, fica ligado" },
-    { "id": "membro", "lane": "dados", "col": 3, "type": "database", "label": "member_access", "sublabel": "Sem personalização, o papel de hoje vale" },
-    { "id": "audit", "lane": "volta", "col": 1, "type": "database", "label": "api_audit_log", "sublabel": "member.access_changed e tenant.modules_changed" },
+    { "id": "membro", "lane": "dados", "col": 3, "type": "database", "label": "member_access e convite", "sublabel": "Sem personalização, o papel de hoje vale" },
+    { "id": "audit", "lane": "volta", "col": 1, "type": "database", "label": "api_audit_log", "sublabel": "acesso, convite reenviado, responsável" },
     { "id": "aviso", "lane": "volta", "col": 2, "type": "frontend", "label": "403 na tela ou na rota", "sublabel": "Módulo desligado ou só consulta" }
   ],
   "edges": [
@@ -40,7 +43,14 @@
     { "id": "e9", "from": "funil", "to": "aviso", "label": "funil fora da lista não aparece" },
     { "id": "e10", "from": "aviso", "to": "equipe", "label": "o admin corrige o acesso" },
     { "id": "e11", "from": "cotas", "to": "audit", "label": "tenant.modules_changed" },
-    { "id": "e12", "from": "org", "to": "ficha", "label": "a ficha relê o que está ligado" }
+    { "id": "e12", "from": "org", "to": "ficha", "label": "a ficha relê o que está ligado" },
+    { "id": "e13", "from": "convite", "to": "membro", "label": "grava ficha e funis no convite" },
+    { "id": "e14", "from": "convite", "to": "equipe", "label": "convite pendente aparece na lista" },
+    { "id": "e15", "from": "membro", "to": "api", "label": "requireRole lê o nível" },
+    { "id": "e16", "from": "api", "to": "aviso", "label": "consulta que grava leva 403" },
+    { "id": "e17", "from": "funil", "to": "caixa", "label": "RLS esconde conversa de funil fechado" },
+    { "id": "e18", "from": "api", "to": "caixa", "label": "diagnóstico zera o que a pessoa não vê" },
+    { "id": "e19", "from": "equipe", "to": "audit", "label": "reenvio e troca de responsável" }
   ],
   "cards": [
     {

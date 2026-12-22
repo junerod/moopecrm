@@ -47,7 +47,7 @@ function voltarComErro(codigo: string): NextResponse {
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const requestId = req.headers.get("x-request-id") ?? undefined;
 
-  const autorizado = await requireRole("agent", { requestId, resource: "calendar_connections" });
+  const autorizado = await requireRole("agent", { requestId, resource: "calendar_connections", modulo: "agenda", nivel: "consulta" });
   if (!autorizado.ok) return autorizado.response;
   const { user, org } = autorizado;
 

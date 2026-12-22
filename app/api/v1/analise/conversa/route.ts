@@ -23,6 +23,8 @@ import {
 import { pickToolsFromMcp, type RuntimeHandoffSignal } from "@/lib/ai/runtime/tools";
 import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { recortarSupervisao, veNoDiagnostico } from "@/lib/analise/recorte";
+import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { lerModulos } from "@/lib/catalogo/store";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -65,7 +67,7 @@ function nomesDasFerramentas(result: {
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("manager", { requestId, resource: "analise" });
+  const authz = await requireRole("manager", { requestId, resource: "analise", modulo: "analise", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const modulos = await lerModulos(createAdminClient(), authz.org.orgId);
   if (!modulos.diagnostico) {
@@ -83,11 +85,15 @@ export async function POST(req: NextRequest): Promise<Response> {
   let retrato: string | null = null;
   try {
     const supabase = await createClient();
-    const kpis = await carregarKpisDeSupervisao(supabase, {
-      organizationId: authz.org.orgId,
-      from,
-      to,
-    });
+    const kpis = recortarSupervisao(
+      await carregarKpisDeSupervisao(supabase, {
+        organizationId: authz.org.orgId,
+        from,
+        to,
+      }),
+      await lerAcesso(createAdminClient(), authz.org.orgId, authz.user.id),
+      authz.org.role,
+    );
     retrato = textoDoRetrato({
       periodo,
       fila: kpis.atendimento.fila,
@@ -137,11 +143,31 @@ export async function POST(req: NextRequest): Promise<Response> {
     supabase: admin,
   };
   const handoffSignal: RuntimeHandoffSignal = { triggered: false };
+  const acesso = await lerAcesso(admin, authz.org.orgId, authz.user.id);
+  const toolIds = LEITURAS_DA_ANALISE.filter((id) => {
+    if (
+      id === "crm_get_queue_status" ||
+      id === "crm_list_conversations" ||
+      id === "crm_get_conversation" ||
+      id === "crm_get_conversation_history"
+    ) {
+      return veNoDiagnostico(acesso, "atendimento", authz.org.role);
+    }
+    if (
+      id === "crm_list_leads" ||
+      id === "crm_get_lead" ||
+      id === "crm_list_pipelines" ||
+      id === "crm_list_at_risk_leads"
+    ) {
+      return veNoDiagnostico(acesso, "funis", authz.org.role);
+    }
+    return true;
+  });
   const tools = pickToolsFromMcp({
     supabase: admin,
     ctx,
     auth,
-    toolIds: [...LEITURAS_DA_ANALISE],
+    toolIds: [...toolIds],
     handoffToolEnabled: false,
     pipelineIds: [],
     handoffSignal,

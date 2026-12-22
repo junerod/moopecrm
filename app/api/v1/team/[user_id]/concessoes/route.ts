@@ -11,6 +11,7 @@ import { audit } from "@/lib/audit";
 import { CONCESSOES, ehConcessao } from "@/lib/auth/concessoes";
 import { assistentesLigados } from "@/lib/auth/ler-concessoes";
 import { requireRole } from "@/lib/auth/require-role";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ const bodySchema = z
   .strict();
 
 async function membroDaOrg(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Awaited<ReturnType<typeof createClient>> | ReturnType<typeof createAdminClient>,
   orgId: string,
   userId: string,
 ): Promise<boolean> {
@@ -42,14 +43,14 @@ export async function GET(
 ): Promise<Response> {
   const requestId = randomUUID();
   const { user_id: userId } = await params;
-  const authz = await requireRole("admin", { requestId, resource: "member_grants" });
+  const authz = await requireRole("admin", { requestId, resource: "member_grants", concessao: "team.manage" });
   if (!authz.ok) return authz.response;
 
-  const supabase = await createClient();
-  if (!(await membroDaOrg(supabase, authz.org.orgId, userId))) {
+  const admin = createAdminClient();
+  if (!(await membroDaOrg(admin, authz.org.orgId, userId))) {
     return fail("not_found", "Esta pessoa não está na empresa.", 404, { requestId });
   }
-  const { data, error } = await supabase
+  const { data, error } = await admin
     .from("member_grants")
     .select("capability")
     .eq("organization_id", authz.org.orgId)
@@ -82,11 +83,12 @@ export async function PATCH(
     });
   }
 
+  const pedeIa = parsed.data.capabilities.some((chave) => chave !== "team.manage");
   const ligados = await assistentesLigados(authz.org.orgId);
-  if (!ligados && parsed.data.capabilities.length > 0) {
+  if (!ligados && pedeIa) {
     return fail(
       "modulo_indisponivel",
-      "Esta empresa não tem assistentes liberados. A permissão não pode ser marcada.",
+      "Esta empresa não tem assistentes liberados. A permissão de assistente ou bot não pode ser marcada.",
       403,
       { requestId },
     );

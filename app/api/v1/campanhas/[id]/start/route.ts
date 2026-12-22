@@ -36,7 +36,7 @@ export async function POST(
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("manager", { requestId, resource: "campaigns" });
+  const authz = await requireRole("manager", { requestId, resource: "campaigns", modulo: "campanhas", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { id } = await ctx.params;
 

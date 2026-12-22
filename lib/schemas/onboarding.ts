@@ -161,6 +161,10 @@ export const inviteOnboardingSchema = z.object({
       z.object({
         email: z.string().email(),
         role: z.enum(["viewer", "agent", "manager", "admin"]),
+        full_name: z.string().trim().min(2).max(120),
+        phone: z.string().trim().min(8).max(32),
+        job_title: z.string().trim().min(2).max(80),
+        address: z.string().trim().max(240).optional(),
       }),
     )
     .min(1)

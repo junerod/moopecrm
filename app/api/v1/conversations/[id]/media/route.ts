@@ -8,7 +8,6 @@ import { type NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
-import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
 import { extFromMime, MAX_MEDIA_BYTES } from "@/lib/messaging/media/types";
 import { validateOutboundMedia } from "@/lib/messaging/media/upload-validation";
 import { transcodificarNotaDeVoz } from "@/lib/messaging/media/voice-transcode";
@@ -31,12 +30,9 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // o viewer enxergar toda conversa da org, o papel mais fraco do tenant tinha
   // escrita irrestrita no bucket (50 MB por arquivo, com service_role). A irmã
   // claim/route.ts:35 é o modelo literal.
-  const authz = await requireRole("agent", { requestId, resource: "conversation_media" });
+  const authz = await requireRole("agent", { requestId, resource: "conversation_media", modulo: "atendimento", nivel: "opera" });
   if (!authz.ok) return authz.response;
-  const user = authz.user;
-  const authUser = await loadAuthUser();
-  const activeOrg = authUser ? await resolveActiveOrg(authUser) : null;
-  if (!activeOrg) return fail("no_active_org", "No active organization.", 403, { requestId });
+  const activeOrg = authz.org;
 
   // RLS + filtro explícito: a conversa precisa ser da org ativa.
   const { data: conv, error: convErr } = await supabase

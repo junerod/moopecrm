@@ -12,6 +12,8 @@ import type { NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api/wrappers";
 import { responsavelUserId } from "@/lib/auth/assentos";
 import { ehConcessao } from "@/lib/auth/concessoes";
+import { resumoDoAcesso } from "@/lib/auth/acesso";
+import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,27 +28,36 @@ interface MembershipRow {
   accepted_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  display_name: string | null;
+  phone: string | null;
+  job_title: string | null;
+  address: string | null;
 }
 
 interface MemberDto extends MembershipRow {
   email: string | null;
   full_name: string | null;
+  phone: string | null;
+  job_title: string | null;
+  address: string | null;
   last_sign_in_at: string | null;
   eh_responsavel: boolean;
   capabilities: string[];
+  acesso_resumo: string;
+  personalizado: boolean;
 }
 
 export async function GET(_req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   // spec 13 §4: team read é manager+ (viewer/agent = none; nota 7).
-  const authz = await requireRole("manager", { requestId, resource: "team" });
+  const authz = await requireRole("manager", { requestId, resource: "team", concessao: "team.manage" });
   if (!authz.ok) return authz.response;
   const { org: activeOrg } = authz;
 
   const supabase = await createClient();
   const { data: rows, error } = await supabase
     .from("user_organizations")
-    .select("user_id, role, invited_at, accepted_at, revoked_at, created_at")
+    .select("user_id, role, invited_at, accepted_at, revoked_at, created_at, display_name, phone, job_title, address")
     .eq("organization_id", activeOrg.orgId)
     .is("revoked_at", null)
     .order("created_at", { ascending: true });
@@ -55,7 +66,16 @@ export async function GET(_req: NextRequest): Promise<Response> {
 
   const members: MembershipRow[] = (rows ?? []) as MembershipRow[];
 
-  const responsavel = responsavelUserId(members);
+  let escolhido: string | null = null;
+  if (isServiceRoleConfigured()) {
+    const { data: org } = await createAdminClient()
+      .from("organizations")
+      .select("responsavel_user_id")
+      .eq("id", activeOrg.orgId)
+      .maybeSingle();
+    escolhido = org?.responsavel_user_id ?? null;
+  }
+  const responsavel = responsavelUserId(members, escolhido);
   const capacidades = new Map<string, string[]>();
   if (isServiceRoleConfigured() && members.length > 0) {
     const { data: grants } = await createAdminClient()
@@ -74,10 +94,15 @@ export async function GET(_req: NextRequest): Promise<Response> {
     const degraded: MemberDto[] = members.map((m) => ({
       ...m,
       email: null,
-      full_name: null,
+      full_name: m.display_name,
+      phone: m.phone,
+      job_title: m.job_title,
+      address: m.address,
       last_sign_in_at: null,
       eh_responsavel: m.user_id === responsavel,
       capabilities: capacidades.get(m.user_id) ?? [],
+      acesso_resumo: "Como a função.",
+      personalizado: false,
     }));
     return ok(degraded, { requestId });
   }
@@ -87,13 +112,19 @@ export async function GET(_req: NextRequest): Promise<Response> {
     members.map(async (m) => {
       const { data: userRes } = await admin.auth.admin.getUserById(m.user_id);
       const u = userRes?.user;
+      const retrato = await lerAcesso(admin, activeOrg.orgId, m.user_id);
       return {
         ...m,
         email: u?.email ?? null,
-        full_name: (u?.user_metadata?.full_name as string | undefined) ?? null,
+        full_name: m.display_name ?? (u?.user_metadata?.full_name as string | undefined) ?? null,
+        phone: m.phone,
+        job_title: m.job_title,
+        address: m.address,
         last_sign_in_at: u?.last_sign_in_at ?? null,
         eh_responsavel: m.user_id === responsavel,
         capabilities: capacidades.get(m.user_id) ?? [],
+        acesso_resumo: resumoDoAcesso(retrato),
+        personalizado: retrato.personalizado,
       };
     }),
   );

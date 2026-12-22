@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, ctx: Ctx): Promise<Response> {
     return fail("invalid_request", "id inválido.", 400, { requestId });
   }
 
-  const authz = await requireRole("agent", { requestId, resource: "flywheel_proposals" });
+  const authz = await requireRole("agent", { requestId, resource: "flywheel_proposals", modulo: "assistentes", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { org } = authz;
 

@@ -18,7 +18,7 @@ export async function GET(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id, docId } = await ctx.params;
-  const authz = await requireRole("viewer", { requestId, resource: "contacts" });
+  const authz = await requireRole("viewer", { requestId, resource: "contacts", modulo: "contatos", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const baixou = await baixarDocumento(createAdminClient(), authz.org.orgId, id, docId);
   if (!baixou.ok) return fail("not_found", "Documento não encontrado.", 404, { requestId });
@@ -39,7 +39,7 @@ export async function DELETE(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id, docId } = await ctx.params;
-  const authz = await requireRole("agent", { requestId, resource: "contacts" });
+  const authz = await requireRole("agent", { requestId, resource: "contacts", modulo: "contatos", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const apagou = await apagarDocumento(createAdminClient(), authz.org.orgId, id, docId);
   if (!apagou.ok) return fail("not_found", "Documento não encontrado.", 404, { requestId });

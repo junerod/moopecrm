@@ -15,8 +15,10 @@ import type { NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api/wrappers";
 import { ApiError } from "@/lib/api/types";
 import { audit } from "@/lib/audit";
+import { retratoDeAssentos } from "@/lib/auth/ler-concessoes";
 import { requireRole } from "@/lib/auth/require-role";
 import { changeRoleSchema, validateRequest } from "@/lib/schemas";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export async function changeMemberRole(
@@ -26,7 +28,7 @@ export async function changeMemberRole(
   const requestId = randomUUID();
   const { user_id: targetUserId } = await ctx.params;
 
-  const authz = await requireRole("admin", { requestId, resource: "team" });
+  const authz = await requireRole("admin", { requestId, resource: "team", concessao: "team.manage" });
   if (!authz.ok) return authz.response;
   const { user: authUser, org: activeOrg } = authz;
 
@@ -55,6 +57,18 @@ export async function changeMemberRole(
   if (!target) return fail("not_found", "Membro não encontrado.", 404, { requestId });
   if (target.revoked_at) {
     return fail("state_conflict", "Membro está revogado.", 409, { requestId });
+  }
+  if (targetUserId === authUser.id) {
+    return fail("unprocessable_entity", "Você não altera a própria função.", 422, { requestId });
+  }
+  if (authz.org.role !== "admin" && input.role === "admin") {
+    return fail("forbidden_role", "Só o admin da empresa promove alguém a admin.", 403, { requestId });
+  }
+  const assentos = await retratoDeAssentos(createAdminClient(), activeOrg.orgId);
+  if (assentos?.responsavelUserId === targetUserId) {
+    return fail("unprocessable_entity", "A função do responsável da empresa não muda por aqui.", 422, {
+      requestId,
+    });
   }
 
   if (target.role === "admin" && input.role !== "admin") {

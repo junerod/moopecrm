@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { Button } from "@/components/ui/button";
+import { sessaoOperaModulo } from "@/lib/auth/abrir-tela";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { InstagramLogo, Plus } from "@/lib/ui/icons";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function CampanhasPage() {
   const user = await requireAuth();
   const org = await resolveActiveOrg(user);
-  const podeEnviar = !!org && ROLE_RANK[org.role] >= ROLE_RANK.manager;
+  const podeEnviar = await sessaoOperaModulo("campanhas", "manager");
   const podeInstagram = !!user.is_platform_admin || (!!org && ROLE_RANK[org.role] >= ROLE_RANK.admin);
 
   return (

@@ -636,6 +636,7 @@ export const NAV_DESTINATIONS: NavDestination[] = [
     icon: UsersThree,
     group: "organizacao",
     section: "Sua empresa",
+    minRole: "manager",
   },
   {
     // A porta que faltava (issue #144): rodízio de atendimento e restrição de
@@ -843,10 +844,17 @@ export function sidebarGroups(
     ),
   })).filter((g) => {
     if (g.items.length > 0) return true;
-    // Hub de IA sem itens no menu: o grupo continua, só com a porta do hub.
     // Organização tem hub no rodapé — não repetir o grupo vazio na trilha.
     if (g.group.id === GRUPO_NO_RODAPE) return false;
-    return Boolean(g.group.hub);
+    // Hub só fica se alguma tela do grupo ainda abre. Sem isso, quem não vê
+    // assistente, bot nem conhecimento ainda ganhava a porta "IA".
+    if (!g.group.hub) return false;
+    return NAV_DESTINATIONS.some(
+      (d) =>
+        d.group === g.group.id &&
+        canSee(d, isPlatformAdmin, role, concessoes, acesso) &&
+        moduloAberto(d, modulos),
+    );
   });
 }
 

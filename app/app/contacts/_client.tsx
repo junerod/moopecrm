@@ -18,6 +18,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSincronizarContatosDoAparelho } from "@/hooks/channels/useSincronizarContatosDoAparelho";
 import { useContactList } from "@/hooks/contacts/useContactList";
+import { useAuth } from "@/hooks/auth/AuthProvider";
+import { useMeuAcesso } from "@/hooks/team/useMeuAcesso";
+import { podeOperarNaPratica, podeVerModulo } from "@/lib/auth/acesso";
 import { AppIcon } from "@/components/ds/AppIcon";
 import { ChipFiltro, FaixaDeIndicadores } from "@/components/ds/FaixaOperacional";
 import { PageHeader } from "@/components/ds/PageHeader";
@@ -43,6 +46,18 @@ const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 
 export function ContactsListClient() {
   const router = useRouter();
+  const { user, activeOrg } = useAuth();
+  const acesso = useMeuAcesso().data?.data ?? null;
+  const operaContatos = podeOperarNaPratica(acesso, "contatos", {
+    platformAdmin: user.is_platform_admin,
+    role: activeOrg?.role ?? null,
+    minRole: "agent",
+  });
+  const veAtendimento = podeVerModulo(acesso, "atendimento", {
+    platformAdmin: user.is_platform_admin,
+    role: activeOrg?.role ?? null,
+    minRole: "agent",
+  });
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [tag, setTag] = useState<string | undefined>(undefined);
@@ -146,6 +161,8 @@ export function ContactsListClient() {
             ]}
             capitulo="contatos"
           />
+          {operaContatos ? (
+            <>
           <Button
             onClick={() => void abrirFichaNova()}
             className="min-h-11 md:min-h-9"
@@ -190,6 +207,8 @@ export function ContactsListClient() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+            </>
+          ) : null}
         </div>
         }
       />
@@ -365,6 +384,8 @@ export function ContactsListClient() {
               orderBy={orderBy}
               orderDir={orderDir}
               onSort={handleSort}
+              podeEditar={operaContatos}
+              podeConversar={veAtendimento}
             />
           </Card>
           <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-between">

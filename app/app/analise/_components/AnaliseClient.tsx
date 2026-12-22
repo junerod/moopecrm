@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { AppCard } from "@/components/ds/AppCard";
+import { RetratoDoFunil } from "@/components/indicadores/RetratoDoFunil";
 import { useSupervisao } from "@/hooks/supervisao/useSupervisao";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
@@ -24,7 +25,13 @@ interface Mensagem {
   consultas?: string[];
 }
 
-export function AnaliseClient() {
+export function AnaliseClient({
+  veAtendimento,
+  veFunis,
+}: {
+  veAtendimento: boolean;
+  veFunis: boolean;
+}) {
   const [periodo, setPeriodo] = useState<PeriodoDoRetrato>("7d");
   const supervisao = useSupervisao(periodo, true);
   const dados = supervisao.data;
@@ -32,9 +39,6 @@ export function AnaliseClient() {
   const [rascunho, setRascunho] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-
-  const funil = dados?.funil ?? [];
-  const maxFunil = Math.max(1, ...funil.map((e) => e.count));
 
   async function perguntar(texto: string) {
     const pergunta = texto.trim();
@@ -98,63 +102,66 @@ export function AnaliseClient() {
         ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Cartao
-            titulo="Na fila agora"
-            valor={dados?.atendimento.fila}
-            nota="Quem espera atendimento neste momento. Não muda com o período."
-            carregando={supervisao.isLoading}
-          />
-          <Cartao
-            titulo="Conversas abertas"
-            valor={dados?.atendimento.conversas_abertas}
-            nota="Fios ainda sem encerrar."
-            carregando={supervisao.isLoading}
-          />
-          <Cartao
-            titulo="Sem próximo passo"
-            valor={dados?.comercial.sem_proxima_acao}
-            nota={`No recorte de ${rotuloDoPeriodo(periodo).toLowerCase()}.`}
-            carregando={supervisao.isLoading}
-          />
-          <Cartao
-            titulo="Atrasadas"
-            valor={dados?.comercial.atrasadas}
-            nota="Passaram do prazo combinado."
-            carregando={supervisao.isLoading}
-          />
+          {veAtendimento ? (
+            <>
+              <Cartao
+                titulo="Na fila agora"
+                valor={dados?.atendimento.fila}
+                nota="Quem espera atendimento neste momento. Não muda com o período."
+                carregando={supervisao.isLoading}
+              />
+              <Cartao
+                titulo="Conversas abertas"
+                valor={dados?.atendimento.conversas_abertas}
+                nota="Fios ainda sem encerrar."
+                carregando={supervisao.isLoading}
+              />
+            </>
+          ) : null}
+          {veFunis ? (
+            <>
+              <Cartao
+                titulo="Sem próximo passo"
+                valor={dados?.comercial.sem_proxima_acao}
+                nota="Demandas abertas sem um passo marcado. Não depende do período."
+                carregando={supervisao.isLoading}
+              />
+              <Cartao
+                titulo="Atrasadas"
+                valor={dados?.comercial.atrasadas}
+                nota="Passaram do prazo combinado."
+                carregando={supervisao.isLoading}
+              />
+            </>
+          ) : null}
         </div>
 
+        {veFunis ? (
         <AppCard testid="analise-funil">
-          <h2 className="text-[15px] font-medium">Negócios abertos por etapa</h2>
+          <h2 className="text-[15px] font-medium">Funil e saúde</h2>
           <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
-            É a foto de agora. Ganhos e perdidos do período ficam nos números ao lado:{" "}
+            A foto de agora, mais o tempo até ganhar ou perder no período:{" "}
             {supervisao.isLoading
               ? "…"
-              : `${dados?.comercial.ganhos ?? 0} ganhos, ${dados?.comercial.perdidos ?? 0} perdidos, ${dados?.comercial.leads_novos ?? 0} novos.`}
+              : `${dados?.comercial.ganhos ?? 0} ganhos, ${dados?.comercial.perdidos ?? 0} perdas, ${dados?.comercial.leads_novos ?? 0} novos.`}
           </p>
-          {funil.length === 0 && !supervisao.isLoading ? (
-            <p className="mt-4 text-sm text-[var(--color-text-muted)]">Nenhuma etapa aberta.</p>
+          {dados ? (
+            <div className="mt-4">
+              <RetratoDoFunil funil={dados.funil} ritmo={dados.ritmo} saude={dados.saude} />
+            </div>
+          ) : supervisao.isLoading ? (
+            <p className="mt-4 text-sm text-[var(--color-text-muted)]">Carregando o retrato…</p>
           ) : (
-            <ul className="mt-4 space-y-3">
-              {funil.map((etapa) => (
-                <li key={etapa.stage_id}>
-                  <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
-                    <span className="truncate">{etapa.stage_name}</span>
-                    <span className="shrink-0 tabular-nums text-[var(--color-text-muted)]">
-                      {etapa.count}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[var(--color-surface-elevated)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--moope-primary)]"
-                      style={{ width: `${Math.max(etapa.count === 0 ? 0 : 4, (etapa.count / maxFunil) * 100)}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <p className="mt-4 text-sm text-[var(--color-text-muted)]">O retrato não carregou.</p>
           )}
         </AppCard>
+        ) : (
+          <AppCard testid="analise-funil-oculto">
+            <p className="text-sm text-[var(--color-text-muted)]">
+              O funil não entra neste diagnóstico: ele não está liberado para você.
+            </p>
+          </AppCard>
+        )}
       </div>
 
       <AppCard testid="analise-chat" className="flex min-h-[28rem] flex-col lg:sticky lg:top-4">
@@ -166,7 +173,11 @@ export function AnaliseClient() {
         </p>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          {PERGUNTAS.map((p) => (
+          {PERGUNTAS.filter((p) => {
+            if (!veAtendimento && (p.includes("esperando") || p.includes("fila"))) return false;
+            if (!veFunis && (p.includes("negócios") || p.includes("esfriou"))) return false;
+            return true;
+          }).map((p) => (
             <button
               key={p}
               type="button"

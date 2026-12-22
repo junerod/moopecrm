@@ -27,6 +27,8 @@ interface Props {
   orderBy: ContactOrderBy;
   orderDir: "asc" | "desc";
   onSort: (column: ContactOrderBy) => void;
+  podeEditar?: boolean;
+  podeConversar?: boolean;
 }
 
 function displayName(c: Contact): string {
@@ -83,14 +85,26 @@ function Cabecalho({
   );
 }
 
-function AcoesDoContato({ c, nome }: { c: Contact; nome: string }) {
+function AcoesDoContato({
+  c,
+  nome,
+  podeEditar,
+  podeConversar,
+}: {
+  c: Contact;
+  nome: string;
+  podeEditar: boolean;
+  podeConversar: boolean;
+}) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <Link href={`/app/contacts/${c.id}?editar=1`} className={BOTAO_SECUNDARIO}>
-        <PencilSimple size={14} weight="bold" aria-hidden />
-        Editar
-      </Link>
-      {c.conversa ? (
+      {podeEditar ? (
+        <Link href={`/app/contacts/${c.id}?editar=1`} className={BOTAO_SECUNDARIO}>
+          <PencilSimple size={14} weight="bold" aria-hidden />
+          Editar
+        </Link>
+      ) : null}
+      {podeConversar && c.conversa ? (
         <Link
           href={`/app/inbox?id=${c.conversa.id}`}
           aria-label={`Abrir conversa com ${nome}`}
@@ -103,31 +117,40 @@ function AcoesDoContato({ c, nome }: { c: Contact; nome: string }) {
           Ficha
         </Link>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-11 w-11 !text-[var(--color-text)]"
-            aria-label={`Mais ações para ${nome}`}
-          >
-            <DotsThree size={18} weight="bold" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild>
-            <Link href={`/app/contacts/${c.id}`}>Abrir ficha</Link>
-          </DropdownMenuItem>
-          <div className="px-1 py-1">
-            <ImportarConversaButton contact={c} compact jaTemFio={Boolean(c.conversa)} />
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {podeConversar ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-11 w-11 !text-[var(--color-text)]"
+              aria-label={`Mais ações para ${nome}`}
+            >
+              <DotsThree size={18} weight="bold" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild>
+              <Link href={`/app/contacts/${c.id}`}>Abrir ficha</Link>
+            </DropdownMenuItem>
+            <div className="px-1 py-1">
+              <ImportarConversaButton contact={c} compact jaTemFio={Boolean(c.conversa)} />
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
     </div>
   );
 }
 
-export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
+export function ContactsTable({
+  contacts,
+  orderBy,
+  orderDir,
+  onSort,
+  podeEditar = true,
+  podeConversar = true,
+}: Props) {
   return (
     <>
     <ul className="flex flex-col gap-3 md:hidden">
@@ -180,7 +203,7 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
             </div>
             <p className="mt-2 text-sm text-[var(--color-text)]">{c.conversa?.preview || "Sem conversa"}</p>
             <div className="mt-3">
-              <AcoesDoContato c={c} nome={nome} />
+              <AcoesDoContato c={c} nome={nome} podeEditar={podeEditar} podeConversar={podeConversar} />
             </div>
           </li>
         );
@@ -258,7 +281,7 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                   {c.last_activity_at ? formatUltimaAtividade(c.last_activity_at) : "—"}
                 </td>
                 <td className="px-3 py-3">
-                  <AcoesDoContato c={c} nome={nome} />
+                  <AcoesDoContato c={c} nome={nome} podeEditar={podeEditar} podeConversar={podeConversar} />
                 </td>
               </tr>
             );

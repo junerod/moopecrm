@@ -260,8 +260,11 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
     await login(page);
     await page.waitForURL(/\/onboarding\/invite-team/);
 
-    await page.locator("#emails").fill("atendente@qa.local");
-    await page.getByRole("button", { name: /enviar convites/i }).click();
+    await page.locator("#full_name").fill("Atendente QA");
+    await page.locator("#email").fill("atendente@qa.local");
+    await page.locator("#phone").fill("11999990000");
+    await page.locator("#job_title").fill("Atendente");
+    await page.getByRole("button", { name: /cadastrar e enviar convite/i }).click();
 
     // Honestidade: sem RESEND_API_KEY nenhum email sai. A UI deve dizer isso
     // e oferecer o link de aceite copiável (nunca redirecionar em silêncio).

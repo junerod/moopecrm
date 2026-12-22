@@ -30,7 +30,7 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "conversations" });
+  const authz = await requireRole("agent", { requestId, resource: "conversations", modulo: "atendimento", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { id } = await ctx.params;
 
@@ -62,7 +62,7 @@ export async function POST(
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "conversations" });
+  const authz = await requireRole("agent", { requestId, resource: "conversations", modulo: "atendimento", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { id } = await ctx.params;
 

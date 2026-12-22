@@ -16,7 +16,7 @@ export async function PATCH(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id } = await ctx.params;
-  const authz = await requireRole("agent", { requestId, resource: "catalogo" });
+  const authz = await requireRole("agent", { requestId, resource: "catalogo", modulo: "catalogo", nivel: "opera" });
   if (!authz.ok) return authz.response;
   let bruto: unknown;
   try {
@@ -56,7 +56,7 @@ export async function DELETE(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id } = await ctx.params;
-  const authz = await requireRole("agent", { requestId, resource: "catalogo" });
+  const authz = await requireRole("agent", { requestId, resource: "catalogo", modulo: "catalogo", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const apagado = await apagarItem(createAdminClient(), authz.org.orgId, id);
   if (!apagado.ok) {

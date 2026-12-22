@@ -30,6 +30,15 @@ describe("assentos", () => {
     ).toBe("a");
   });
 
+  it("o responsável gravado vale enquanto ainda está na empresa", () => {
+    const membros = [
+      { user_id: "a", accepted_at: "2026-09-10T00:00:00Z", created_at: "2026-09-10T00:00:00Z" },
+      { user_id: "b", accepted_at: "2026-12-21T00:00:00Z", created_at: "2026-12-21T00:00:00Z" },
+    ];
+    expect(responsavelUserId(membros, "b")).toBe("b");
+    expect(responsavelUserId(membros, "sumiu")).toBe("a");
+  });
+
   it("quem já tem mais gente do que o padrão não é empurrado para fora da conta", () => {
     expect(subusuariosUsados(8, 0)).toBe(7);
     expect(

@@ -32,7 +32,7 @@ export async function GET(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id } = await ctx.params;
-  const authz = await requireRole("viewer", { requestId, resource: "catalogo" });
+  const authz = await requireRole("viewer", { requestId, resource: "catalogo", modulo: "catalogo", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const item = await itemDaEmpresa(authz.org.orgId, id);
   if (!item?.image_path) return fail("not_found", "Este item não tem foto.", 404, { requestId });
@@ -72,7 +72,7 @@ export async function POST(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id } = await ctx.params;
-  const authz = await requireRole("agent", { requestId, resource: "catalogo" });
+  const authz = await requireRole("agent", { requestId, resource: "catalogo", modulo: "catalogo", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const db = createAdminClient();
   if (!(await lerModulo(db, authz.org.orgId))) {

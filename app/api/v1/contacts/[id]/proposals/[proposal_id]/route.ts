@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
 
   // `agent`: paridade com o PATCH do próprio contato. Confirmar um dado é
   // editar a ficha, e editar ficha é trabalho de quem atende.
-  const guard = await requireRole("agent", { requestId });
+  const guard = await requireRole("agent", { requestId, modulo: "contatos", nivel: "opera" });
   if (!guard.ok) return guard.response;
   const orgId = guard.org.orgId;
   const userId = guard.user.id;

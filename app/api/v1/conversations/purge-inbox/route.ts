@@ -28,8 +28,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   const authz = await requireRole("admin", {
     requestId,
     resource: "conversations",
-    allowPlatformAdmin: true,
-  });
+    allowPlatformAdmin: true, modulo: "atendimento", nivel: "opera" });
   if (!authz.ok) return authz.response;
 
   let json: unknown;

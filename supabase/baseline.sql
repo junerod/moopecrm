@@ -18572,7 +18572,7 @@ create table if not exists public.member_grants (
   created_at timestamptz not null default now(),
   created_by uuid,
   constraint member_grants_capability_check
-    check (capability in ('ai.agents.manage', 'ai.bots.manage')),
+    check (capability in ('ai.agents.manage', 'ai.bots.manage', 'team.manage')),
   constraint member_grants_unica unique (organization_id, user_id, capability)
 );
 
@@ -19239,6 +19239,191 @@ create policy "crm_leads_delete" on public.crm_leads
           and public.fn_role_at_least(organization_id, 'agent')
           and (public.fn_role_at_least(organization_id, 'manager')
                or public.fn_can_view_lead(organization_id, owner_user_id)))
+    )
+  );
+
+-- ---- ficha do subusuario (migration 0229) ----
+-- O convite deixa de ser só um e-mail. Nome, telefone, cargo e endereço
+-- opcional ficam no convite e, no aceite, na membership desta empresa.
+
+alter table public.team_invites
+  add column if not exists full_name text;
+alter table public.team_invites
+  add column if not exists phone text;
+alter table public.team_invites
+  add column if not exists job_title text;
+alter table public.team_invites
+  add column if not exists address text;
+
+alter table public.user_organizations
+  add column if not exists display_name text;
+alter table public.user_organizations
+  add column if not exists phone text;
+alter table public.user_organizations
+  add column if not exists job_title text;
+alter table public.user_organizations
+  add column if not exists address text;
+
+comment on column public.team_invites.full_name is
+  'Nome da pessoa convidada. Convite antigo pode estar vazio.';
+comment on column public.user_organizations.job_title is
+  'O que esta pessoa faz nesta empresa. Não é o papel de acesso.';
+
+alter table public.member_grants
+  drop constraint if exists member_grants_capability_check;
+alter table public.member_grants
+  add constraint member_grants_capability_check
+  check (capability in ('ai.agents.manage', 'ai.bots.manage', 'team.manage'));
+
+-- ---- recorte comercial (migration 0230) ----
+-- Convite guarda funis. Responsável pode ser transferido. A caixa respeita o funil.
+
+alter table public.organizations
+  add column if not exists responsavel_user_id uuid references auth.users(id);
+
+alter table public.team_invites
+  add column if not exists funil_escopo text not null default 'todos';
+alter table public.team_invites
+  add column if not exists funis jsonb not null default '[]'::jsonb;
+
+alter table public.team_invites
+  drop constraint if exists team_invites_funil_escopo_check;
+alter table public.team_invites
+  add constraint team_invites_funil_escopo_check
+  check (funil_escopo in ('todos', 'escolhidos'));
+
+create or replace function public.fn_eh_responsavel(p_org uuid, p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p_user is not null and p_user = coalesce(
+    (
+      select o.responsavel_user_id
+      from public.organizations o
+      join public.user_organizations uo
+        on uo.organization_id = o.id
+       and uo.user_id = o.responsavel_user_id
+       and uo.revoked_at is null
+      where o.id = p_org
+    ),
+    (
+      select uo.user_id
+      from public.user_organizations uo
+      where uo.organization_id = p_org
+        and uo.revoked_at is null
+      order by coalesce(uo.accepted_at, uo.created_at), uo.user_id
+      limit 1
+    )
+  );
+$$;
+
+revoke execute on function public.fn_eh_responsavel(uuid, uuid) from public, anon;
+grant execute on function public.fn_eh_responsavel(uuid, uuid) to authenticated, service_role;
+
+create or replace function public.fn_ve_contato_do_funil(p_org uuid, p_contact uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_nivel text;
+  v_escopo text;
+  v_personalizado boolean;
+begin
+  if public.fn_is_platform_admin() then
+    return true;
+  end if;
+  if v_user is null or p_org is null then
+    return false;
+  end if;
+  if public.fn_user_role_in_org(p_org) is null then
+    return false;
+  end if;
+  if public.fn_eh_responsavel(p_org, v_user) then
+    return true;
+  end if;
+  v_nivel := public.fn_nivel_modulo(p_org, 'funis');
+  if v_nivel = 'papel' then
+    return true;
+  end if;
+  select a.personalizado, a.funil_escopo into v_personalizado, v_escopo
+  from public.member_access a
+  where a.organization_id = p_org and a.user_id = v_user;
+  if v_personalizado is not true or coalesce(v_escopo, 'todos') = 'todos' then
+    return v_nivel is distinct from 'nenhum' or not exists (
+      select 1 from public.crm_leads l
+      where l.organization_id = p_org and l.contact_id = p_contact
+    );
+  end if;
+  if p_contact is null or not exists (
+    select 1 from public.crm_leads l
+    where l.organization_id = p_org and l.contact_id = p_contact
+  ) then
+    return true;
+  end if;
+  return exists (
+    select 1
+    from public.crm_leads l
+    where l.organization_id = p_org
+      and l.contact_id = p_contact
+      and public.fn_ve_funil(p_org, l.pipeline_id)
+  );
+end;
+$$;
+
+revoke execute on function public.fn_ve_contato_do_funil(uuid, uuid) from public, anon;
+grant execute on function public.fn_ve_contato_do_funil(uuid, uuid) to authenticated, service_role;
+
+drop policy if exists "conversations_select" on public.conversations;
+create policy "conversations_select" on public.conversations
+  for select using (
+    public.fn_can_view_conversation(organization_id, assigned_to_user_id)
+    and public.fn_ve_contato_do_funil(organization_id, contact_id)
+  );
+
+drop policy if exists "conversations_agent_insert" on public.conversations;
+create policy "conversations_agent_insert" on public.conversations
+  for insert with check (
+    public.fn_is_platform_admin()
+    or (
+      (organization_id in (select public.fn_user_org_ids()))
+      and public.fn_role_at_least(organization_id, 'agent')
+      and public.fn_ve_contato_do_funil(organization_id, contact_id)
+    )
+  );
+
+drop policy if exists "conversations_agent_update" on public.conversations;
+create policy "conversations_agent_update" on public.conversations
+  for update using (
+    public.fn_is_platform_admin()
+    or (
+      (organization_id in (select public.fn_user_org_ids()))
+      and public.fn_role_at_least(organization_id, 'agent')
+      and public.fn_ve_contato_do_funil(organization_id, contact_id)
+    )
+  ) with check (
+    public.fn_is_platform_admin()
+    or (
+      (organization_id in (select public.fn_user_org_ids()))
+      and public.fn_role_at_least(organization_id, 'agent')
+      and public.fn_ve_contato_do_funil(organization_id, contact_id)
+    )
+  );
+
+drop policy if exists "conversations_agent_delete" on public.conversations;
+create policy "conversations_agent_delete" on public.conversations
+  for delete using (
+    public.fn_is_platform_admin()
+    or (
+      (organization_id in (select public.fn_user_org_ids()))
+      and public.fn_role_at_least(organization_id, 'agent')
+      and public.fn_ve_contato_do_funil(organization_id, contact_id)
     )
   );
 

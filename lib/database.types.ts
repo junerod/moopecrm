@@ -5735,33 +5735,51 @@ export type Database = {
       team_invites: {
         Row: {
           accepted_at: string | null
+          address: string | null
           created_at: string
           email: string
           expires_at: string
+          full_name: string | null
+          funil_escopo: string
+          funis: Json
           id: string
+          job_title: string | null
           organization_id: string
+          phone: string | null
           revoked_at: string | null
           preset: string
           role: string
         }
         Insert: {
           accepted_at?: string | null
+          address?: string | null
           created_at?: string
           email: string
           expires_at: string
+          full_name?: string | null
+          funil_escopo?: string
+          funis?: Json
           id?: string
+          job_title?: string | null
           organization_id: string
+          phone?: string | null
           preset?: string
           revoked_at?: string | null
           role: string
         }
         Update: {
           accepted_at?: string | null
+          address?: string | null
           created_at?: string
           email?: string
           expires_at?: string
+          full_name?: string | null
+          funil_escopo?: string
+          funis?: Json
           id?: string
+          job_title?: string | null
           organization_id?: string
+          phone?: string | null
           preset?: string
           revoked_at?: string | null
           role?: string
@@ -5799,6 +5817,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           display_name: string
+          responsavel_user_id: string | null
           seat_limit: number
           dpo_email: string | null
           id: string
@@ -5828,6 +5847,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           display_name: string
+          responsavel_user_id?: string | null
           seat_limit?: number
           dpo_email?: string | null
           id?: string
@@ -5857,6 +5877,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           display_name?: string
+          responsavel_user_id?: string | null
           seat_limit?: number
           dpo_email?: string | null
           id?: string
@@ -6715,15 +6736,19 @@ export type Database = {
       user_organizations: {
         Row: {
           accepted_at: string | null
+          address: string | null
           alert_antecedencia_min: number
           alert_proxima_acao: boolean
           alert_whatsapp_phone: string | null
           calendar_trilha: number | null
           created_at: string
+          display_name: string | null
           id: string
           invited_at: string | null
           invited_by: string | null
+          job_title: string | null
           organization_id: string
+          phone: string | null
           revoked_at: string | null
           role: string
           updated_at: string
@@ -6731,15 +6756,19 @@ export type Database = {
         }
         Insert: {
           accepted_at?: string | null
+          address?: string | null
           alert_antecedencia_min?: number
           alert_proxima_acao?: boolean
           alert_whatsapp_phone?: string | null
           calendar_trilha?: number | null
           created_at?: string
+          display_name?: string | null
           id?: string
           invited_at?: string | null
           invited_by?: string | null
+          job_title?: string | null
           organization_id: string
+          phone?: string | null
           revoked_at?: string | null
           role: string
           updated_at?: string
@@ -6747,15 +6776,19 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          address?: string | null
           alert_antecedencia_min?: number
           alert_proxima_acao?: boolean
           alert_whatsapp_phone?: string | null
           calendar_trilha?: number | null
           created_at?: string
+          display_name?: string | null
           id?: string
           invited_at?: string | null
           invited_by?: string | null
+          job_title?: string | null
           organization_id?: string
+          phone?: string | null
           revoked_at?: string | null
           role?: string
           updated_at?: string

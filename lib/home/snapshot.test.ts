@@ -124,10 +124,26 @@ const kpisOk = {
     ganhos: 3,
     perdidos: 1,
     conversao: 0.75,
+    demandas_abertas: 10,
   },
   funil: [
-    { stage_id: "s1", stage_name: "Novo", pipeline_id: "p1", count: 5, value_cents: 100000 },
+    {
+      stage_id: "s1",
+      stage_name: "Novo",
+      pipeline_id: "p1",
+      pipeline_name: "Funil",
+      count: 5,
+      value_cents: 100000,
+      mediana_dias: null,
+    },
   ],
+  ritmo: {
+    mediana_dias_ate_ganho: null,
+    mediana_dias_ate_perda: null,
+    ganhos_com_data: 0,
+    perdas_com_data: 0,
+  },
+  saude: [],
   campanhas: {
     executadas: 1,
     enviados: 10,

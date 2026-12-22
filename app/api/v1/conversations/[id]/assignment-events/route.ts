@@ -23,7 +23,7 @@ interface RouteParams {
 
 export async function GET(_req: NextRequest, { params }: RouteParams): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "conversation_assignment_events" });
+  const authz = await requireRole("agent", { requestId, resource: "conversation_assignment_events", modulo: "atendimento", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { org } = authz;
   const { id } = await params;

@@ -10,6 +10,13 @@ import { z } from "zod";
 export const ROLES = ["viewer", "agent", "manager", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
+const textoOpcional = z
+  .string()
+  .trim()
+  .max(240)
+  .optional()
+  .transform((valor) => (valor ? valor : undefined));
+
 export const inviteMemberSchema = z.object({
   invitations: z
     .array(
@@ -17,6 +24,20 @@ export const inviteMemberSchema = z.object({
         email: z.string().email(),
         role: z.enum(ROLES),
         preset: z.enum(["papel", "atendimento", "campanhas", "atendimento_e_campanhas"]).optional(),
+        full_name: z.string().trim().min(2).max(120),
+        phone: z.string().trim().min(8).max(32),
+        job_title: z.string().trim().min(2).max(80),
+        address: textoOpcional,
+        funil_escopo: z.enum(["todos", "escolhidos"]).optional(),
+        funis: z
+          .array(
+            z.object({
+              pipeline_id: z.string().uuid(),
+              pode_ver: z.boolean(),
+              pode_atender: z.boolean(),
+            }),
+          )
+          .optional(),
       }),
     )
     .min(1)
@@ -28,6 +49,14 @@ export const acceptInviteSchema = z.object({
   token: z.string().min(20),
 });
 export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
+
+export const fichaDoMembroSchema = z.object({
+  full_name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(8).max(32),
+  job_title: z.string().trim().min(2).max(80),
+  address: textoOpcional,
+});
+export type FichaDoMembroInput = z.infer<typeof fichaDoMembroSchema>;
 
 export const changeRoleSchema = z.object({
   role: z.enum(ROLES),

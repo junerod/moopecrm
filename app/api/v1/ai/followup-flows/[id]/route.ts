@@ -30,7 +30,7 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
     return fail("invalid_request", "id inválido.", 400, { requestId });
   }
 
-  const authz = await requireRole("viewer", { requestId, resource: "followup_flows" });
+  const authz = await requireRole("viewer", { requestId, resource: "followup_flows", modulo: "bots", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { org: activeOrg } = authz;
 
@@ -74,7 +74,7 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
     return fail("invalid_request", "id inválido.", 400, { requestId });
   }
 
-  const authz = await requireRole("manager", { requestId, resource: "followup_flows" });
+  const authz = await requireRole("manager", { requestId, resource: "followup_flows", modulo: "bots", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user, org: activeOrg } = authz;
 
@@ -162,7 +162,7 @@ export async function DELETE(_req: NextRequest, ctx: RouteCtx): Promise<Response
     return fail("invalid_request", "id inválido.", 400, { requestId });
   }
 
-  const authz = await requireRole("manager", { requestId, resource: "followup_flows" });
+  const authz = await requireRole("manager", { requestId, resource: "followup_flows", modulo: "bots", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user, org: activeOrg } = authz;
 

@@ -49,7 +49,7 @@ export async function GET(
 ): Promise<Response> {
   const requestId = randomUUID();
   const { user_id: userId } = await params;
-  const authz = await requireRole("admin", { requestId, resource: "team_access" });
+  const authz = await requireRole("admin", { requestId, resource: "team_access", concessao: "team.manage" });
   if (!authz.ok) return authz.response;
 
   const admin = createAdminClient();
@@ -78,7 +78,7 @@ export async function PATCH(
 ): Promise<Response> {
   const requestId = randomUUID();
   const { user_id: userId } = await params;
-  const authz = await requireRole("admin", { requestId, resource: "team_access" });
+  const authz = await requireRole("admin", { requestId, resource: "team_access", concessao: "team.manage" });
   if (!authz.ok) return authz.response;
 
   let json: unknown;
@@ -93,6 +93,10 @@ export async function PATCH(
       requestId,
       details: parsed.error.flatten(),
     });
+  }
+
+  if (userId === authz.user.id) {
+    return fail("unprocessable_entity", "Você não altera o próprio acesso.", 422, { requestId });
   }
 
   const admin = createAdminClient();

@@ -23,6 +23,8 @@ import { IndicadorDeCarga } from "@/components/feedback/IndicadorDeCarga";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useContact } from "@/hooks/contacts/useContact";
 import { useAuth } from "@/hooks/auth/AuthProvider";
+import { useMeuAcesso } from "@/hooks/team/useMeuAcesso";
+import { podeOperarNaPratica, podeVerModulo } from "@/lib/auth/acesso";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { TimelineView } from "@/components/contacts/TimelineView";
 import { EditContactDialog } from "@/components/contacts/EditContactDialog";
@@ -48,6 +50,17 @@ interface Props {
 export function ContactDetailClient({ contactId }: Props) {
   const q = useContact(contactId);
   const { user, activeOrg } = useAuth();
+  const acesso = useMeuAcesso().data?.data ?? null;
+  const operaContatos = podeOperarNaPratica(acesso, "contatos", {
+    platformAdmin: user.is_platform_admin,
+    role: activeOrg?.role ?? null,
+    minRole: "agent",
+  });
+  const veAtendimento = podeVerModulo(acesso, "atendimento", {
+    platformAdmin: user.is_platform_admin,
+    role: activeOrg?.role ?? null,
+    minRole: "agent",
+  });
   const [editOpen, setEditOpen] = useState(false);
   const [anonOpen, setAnonOpen] = useState(false);
   const [aba, setAba] = useState("ficha");
@@ -156,7 +169,7 @@ export function ContactDetailClient({ contactId }: Props) {
             </div>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            {contact.conversa ? (
+            {contact.conversa && veAtendimento ? (
               <Button asChild className="h-11 !bg-white !text-[#0b1f3a] hover:!bg-white/90">
                 <Link href={`/app/inbox?id=${contact.conversa.id}`}>Abrir conversa</Link>
               </Button>
@@ -175,7 +188,7 @@ export function ContactDetailClient({ contactId }: Props) {
             >
               Histórico
             </Button>
-            {!contact.is_anonymized ? (
+            {!contact.is_anonymized && operaContatos ? (
               <Button
                 variant="outline"
                 className="h-11 !border-white/40 !bg-transparent !text-white hover:!bg-white/10 hover:!text-white"
@@ -185,7 +198,7 @@ export function ContactDetailClient({ contactId }: Props) {
                 Tags
               </Button>
             ) : null}
-            {!contact.is_anonymized && (
+            {!contact.is_anonymized && (operaContatos || isAdmin) ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -198,12 +211,14 @@ export function ContactDetailClient({ contactId }: Props) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <div className="px-1 py-1">
-                    <ImportarConversaButton
-                      contact={contact}
-                      jaTemFio={Boolean(contact.conversa)}
-                    />
-                  </div>
+                  {operaContatos ? (
+                    <div className="px-1 py-1">
+                      <ImportarConversaButton
+                        contact={contact}
+                        jaTemFio={Boolean(contact.conversa)}
+                      />
+                    </div>
+                  ) : null}
                   {isAdmin ? (
                     <DropdownMenuItem onClick={() => setAnonOpen(true)}>
                       Excluir cadastro
@@ -211,7 +226,7 @@ export function ContactDetailClient({ contactId }: Props) {
                   ) : null}
                 </DropdownMenuContent>
               </DropdownMenu>
-            )}
+            ) : null}
             <AjudaDaTela
               tom="faixa"
               testid="ajuda-ficha"
@@ -238,7 +253,7 @@ export function ContactDetailClient({ contactId }: Props) {
       {!contact.is_anonymized && (
         <PropostasDeDado
           contactId={contactId}
-          podeDecidir={Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent)}
+          podeDecidir={operaContatos}
           aoDecidir={() => void q.refetch()}
         />
       )}
@@ -255,7 +270,7 @@ export function ContactDetailClient({ contactId }: Props) {
         <TabsContent value="ficha" className="mt-4 space-y-4">
           <FichaDoCliente
             contact={contact}
-            podeEditar={Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent) && !contact.is_anonymized}
+            podeEditar={operaContatos && !contact.is_anonymized}
             podeExcluir={Boolean(isAdmin)}
             onExcluir={() => setAnonOpen(true)}
             onVerHistorico={() => setAba("timeline")}

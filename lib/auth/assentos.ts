@@ -10,10 +10,17 @@ export function subusuariosUsados(membrosAtivos: number, convitesPendentes: numb
   return alemDoResponsavel + Math.max(0, convitesPendentes);
 }
 
-/** A pessoa mais antiga da empresa é o responsável. Ela não ocupa vaga. */
+/**
+ * O responsável gravado vale se ainda está na empresa.
+ * Sem isso, a pessoa mais antiga. Ela não ocupa vaga.
+ */
 export function responsavelUserId(
   membros: ReadonlyArray<{ user_id: string; accepted_at: string | null; created_at: string }>,
+  escolhido?: string | null,
 ): string | null {
+  if (escolhido && membros.some((membro) => membro.user_id === escolhido)) {
+    return escolhido;
+  }
   const ordenados = [...membros].sort((a, b) => {
     const quandoA = a.accepted_at ?? a.created_at;
     const quandoB = b.accepted_at ?? b.created_at;

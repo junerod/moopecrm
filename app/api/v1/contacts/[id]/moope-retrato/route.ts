@@ -25,7 +25,7 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "contacts" });
+  const authz = await requireRole("agent", { requestId, resource: "contacts", modulo: "contatos", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { id } = await ctx.params;
 

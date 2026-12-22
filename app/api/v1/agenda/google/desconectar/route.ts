@@ -60,7 +60,7 @@ const corpo = z.object({
 export async function DELETE(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? undefined;
 
-  const autorizado = await requireRole("agent", { requestId, resource: "calendar_connections" });
+  const autorizado = await requireRole("agent", { requestId, resource: "calendar_connections", modulo: "agenda", nivel: "opera" });
   if (!autorizado.ok) return autorizado.response;
   const { user, org } = autorizado;
 
@@ -72,7 +72,7 @@ export async function DELETE(req: NextRequest): Promise<Response> {
   }
   if (lido.data.user_id && lido.data.user_id !== user.id) {
     // Desconectar a agenda de OUTRA pessoa é ato de gestão, não de uso.
-    const gestor = await requireRole("manager", { requestId, resource: "calendar_connections" });
+    const gestor = await requireRole("manager", { requestId, resource: "calendar_connections", modulo: "agenda", nivel: "opera" });
     if (!gestor.ok) return gestor.response;
     alvo = lido.data.user_id;
   }

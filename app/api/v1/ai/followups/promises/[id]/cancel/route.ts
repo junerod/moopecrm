@@ -37,7 +37,7 @@ export async function POST(_req: NextRequest, ctx: RouteCtx): Promise<Response> 
     return fail("invalid_request", "id inválido.", 400, { requestId });
   }
 
-  const authz = await requireRole("manager", { requestId, resource: "followup_promises" });
+  const authz = await requireRole("manager", { requestId, resource: "followup_promises", modulo: "bots", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user, org } = authz;
 

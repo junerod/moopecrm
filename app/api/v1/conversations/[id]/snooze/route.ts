@@ -29,7 +29,7 @@ interface RouteParams {
 
 export async function POST(req: NextRequest, { params }: RouteParams): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "conversations" });
+  const authz = await requireRole("agent", { requestId, resource: "conversations", modulo: "atendimento", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user, org } = authz;
   const { id } = await params;
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
 
 export async function DELETE(_req: NextRequest, { params }: RouteParams): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "conversations" });
+  const authz = await requireRole("agent", { requestId, resource: "conversations", modulo: "atendimento", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user, org } = authz;
   const { id } = await params;

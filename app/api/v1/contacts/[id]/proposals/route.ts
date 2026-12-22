@@ -38,7 +38,7 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
 
   // `viewer` porque LER o que está pendente é informação, não poder. Quem
   // decide precisa de `agent` — está na rota de decisão, ao lado do efeito.
-  const guard = await requireRole("viewer", { requestId });
+  const guard = await requireRole("viewer", { requestId, modulo: "contatos", nivel: "consulta" });
   if (!guard.ok) return guard.response;
 
   const supabase = await createClient();

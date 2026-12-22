@@ -124,7 +124,15 @@ async function loginAdminTotp(page: Page): Promise<void> {
 // admin convida o convidado como agent → devolve o accept_url (token stateless)
 async function issueInvite(page: Page, email: string, role: string): Promise<{ acceptUrl: string; failed: Array<{ email: string; reason: string }> }> {
   const res = await page.request.post("/api/v1/team/invite", {
-    data: { invitations: [{ email, role }] },
+    data: {
+      invitations: [{
+        email,
+        role,
+        full_name: "Convidado E2E",
+        phone: "11999990000",
+        job_title: "Atendente",
+      }],
+    },
   });
   expect(res.status(), await res.text()).toBe(201);
   const json = (await res.json()) as { data: { sent: Array<{ email: string; accept_url: string }>; failed: Array<{ email: string; reason: string }> } };
@@ -158,7 +166,7 @@ test.describe("ciclo de vida do convite (ponta a ponta + adversarial)", () => {
     }
     // compila o endpoint de convite (agent → 403, mas compila a rota)
     await page.request
-      .post("/api/v1/team/invite", { data: { invitations: [{ email: "warm@deskcomm.test", role: "agent" }] } })
+      .post("/api/v1/team/invite", { data: { invitations: [{ email: "warm@deskcomm.test", role: "agent", full_name: "Warm Up", phone: "11999990000", job_title: "Atendente" }] } })
       .catch(() => {});
     // compila a tela de aceite (token dummy → inválido, mas compila a página)
     await page.goto("/team/accept-invite/warmup").catch(() => {});
@@ -234,7 +242,7 @@ test.describe("ciclo de vida do convite (ponta a ponta + adversarial)", () => {
   test("3. permissão pós-aceite: agent NÃO consegue convidar (403)", async ({ page }) => {
     await login(page, inv.invitee_email);
     const res = await page.request.post("/api/v1/team/invite", {
-      data: { invitations: [{ email: "outro.invite@deskcomm.test", role: "agent" }] },
+      data: { invitations: [{ email: "outro.invite@deskcomm.test", role: "agent", full_name: "Outro", phone: "11999990000", job_title: "Atendente" }] },
     });
     expect(res.status()).toBe(403);
   });

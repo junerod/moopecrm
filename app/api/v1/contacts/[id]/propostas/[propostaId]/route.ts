@@ -20,7 +20,7 @@ export async function PATCH(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id, propostaId } = await ctx.params;
-  const authz = await requireRole("agent", { requestId, resource: "contacts" });
+  const authz = await requireRole("agent", { requestId, resource: "contacts", modulo: "contatos", nivel: "opera" });
   if (!authz.ok) return authz.response;
   let bruto: unknown;
   try {

@@ -28,7 +28,7 @@ export async function lerAcesso(
   orgId: string,
   userId: string,
 ): Promise<RetratoDeAcesso> {
-  const [modulos, acesso, niveis, funis, membros] = await Promise.all([
+  const [modulos, acesso, niveis, funis, membros, org] = await Promise.all([
     admin.from("organization_modules").select("module_key, enabled").eq("organization_id", orgId),
     admin
       .from("member_access")
@@ -51,6 +51,7 @@ export async function lerAcesso(
       .select("user_id, accepted_at, created_at")
       .eq("organization_id", orgId)
       .is("revoked_at", null),
+    admin.from("organizations").select("responsavel_user_id").eq("id", orgId).maybeSingle(),
   ]);
 
   if (modulos.error || acesso.error || niveis.error || funis.error || membros.error) {
@@ -71,7 +72,11 @@ export async function lerAcesso(
 
   return {
     personalizado: acesso.data?.personalizado === true,
-    responsavel: responsavelUserId(membros.data ?? []) === userId,
+    responsavel:
+      responsavelUserId(
+        membros.data ?? [],
+        org.error ? null : (org.data?.responsavel_user_id ?? null),
+      ) === userId,
     funilEscopo: acesso.data?.funil_escopo === "escolhidos" ? "escolhidos" : "todos",
     niveis: mapa,
     modulosDaEmpresa,

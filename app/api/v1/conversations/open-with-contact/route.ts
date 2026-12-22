@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
 
-  const authz = await requireRole("agent", { requestId, resource: "conversations" });
+  const authz = await requireRole("agent", { requestId, resource: "conversations", modulo: "atendimento", nivel: "opera" });
   if (!authz.ok) return authz.response;
 
   let input;

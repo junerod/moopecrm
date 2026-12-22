@@ -58,7 +58,7 @@ function resolveRange(qs: { from?: string; to?: string }): { from: Date; to: Dat
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
 
-  const authz = await requireRole("manager", { requestId, resource: "ai_evolution" });
+  const authz = await requireRole("manager", { requestId, resource: "ai_evolution", modulo: "analise", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const orgId = authz.org.orgId;
 

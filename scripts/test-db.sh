@@ -154,6 +154,13 @@ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then
     create role service_role nologin bypassrls;
   end if;
+  -- O apêndice 0213 faz `alter default privileges for role supabase_storage_admin`.
+  -- No Supabase o papel existe. Aqui, sem ele, o bloco morre com
+  -- `role does not exist` — e o handler só pega `insufficient_privilege`.
+  -- O install com ON_ERROR_STOP para antes de qualquer migration posterior.
+  if not exists (select 1 from pg_roles where rolname = 'supabase_storage_admin') then
+    create role supabase_storage_admin nologin;
+  end if;
 end
 $$;
 

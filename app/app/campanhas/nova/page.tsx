@@ -1,7 +1,7 @@
 import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { PageHeader } from "@/components/ds/PageHeader";
-import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
+import { sessaoOperaModulo } from "@/lib/auth/abrir-tela";
+import { requireAuth } from "@/lib/auth/server";
 import { redirect } from "next/navigation";
 
 import { NovaCampanhaClient } from "./_client";
@@ -9,9 +9,8 @@ import { NovaCampanhaClient } from "./_client";
 export const dynamic = "force-dynamic";
 
 export default async function NovaCampanhaPage() {
-  const user = await requireAuth();
-  const org = await resolveActiveOrg(user);
-  const podeEnviar = !!org && ROLE_RANK[org.role] >= ROLE_RANK.manager;
+  await requireAuth();
+  const podeEnviar = await sessaoOperaModulo("campanhas", "manager");
   if (!podeEnviar) redirect("/app/campanhas");
 
   return (

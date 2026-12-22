@@ -17,7 +17,7 @@ type Admin = ReturnType<typeof createAdminClient>;
 export async function retratoDeAssentos(admin: Admin, orgId: string): Promise<RetratoDeAssentos | null> {
   const agora = new Date().toISOString();
   const [org, membros, pendentes] = await Promise.all([
-    admin.from("organizations").select("seat_limit").eq("id", orgId).maybeSingle(),
+    admin.from("organizations").select("seat_limit, responsavel_user_id").eq("id", orgId).maybeSingle(),
     admin
       .from("user_organizations")
       .select("user_id, accepted_at, created_at")
@@ -40,7 +40,7 @@ export async function retratoDeAssentos(admin: Admin, orgId: string): Promise<Re
     limite,
     membrosAtivos,
     convitesPendentes,
-    responsavelUserId: responsavelUserId(linhas),
+    responsavelUserId: responsavelUserId(linhas, org.data?.responsavel_user_id ?? null),
     usados: subusuariosUsados(membrosAtivos, convitesPendentes),
   };
 }

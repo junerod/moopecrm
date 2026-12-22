@@ -19,7 +19,7 @@ interface RouteParams {
 
 export async function DELETE(_req: NextRequest, { params }: RouteParams): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "conversation_notes" });
+  const authz = await requireRole("agent", { requestId, resource: "conversation_notes", modulo: "atendimento", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user, org } = authz;
   const { id, noteId } = await params;

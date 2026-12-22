@@ -44,10 +44,12 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: "u-1" } }, error: null }) },
   }),
 }));
-vi.mock("@/lib/auth/server", () => ({
-  mfaEmDivida: vi.fn(async () => false),
-  loadAuthUser: async () => ({ id: "u-1" }),
-  resolveActiveOrg: async () => ({ orgId: "org-1", role: "agent" }),
+vi.mock("@/lib/auth/require-role", () => ({
+  requireRole: async () => ({
+    ok: true,
+    user: { id: "u-1" },
+    org: { orgId: "org-1", role: "agent" },
+  }),
 }));
 
 /** A query que o handler recebeu na última chamada. */

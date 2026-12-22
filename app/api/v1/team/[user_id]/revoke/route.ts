@@ -11,7 +11,9 @@ import type { NextRequest } from "next/server";
 
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { retratoDeAssentos } from "@/lib/auth/ler-concessoes";
 import { requireRole } from "@/lib/auth/require-role";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -23,11 +25,15 @@ export async function POST(
   const requestId = randomUUID();
   const { user_id: targetUserId } = await ctx.params;
 
-  const authz = await requireRole("admin", { requestId, resource: "team" });
+  const authz = await requireRole("admin", { requestId, resource: "team", concessao: "team.manage" });
   if (!authz.ok) return authz.response;
   const { user: authUser, org: activeOrg } = authz;
   if (targetUserId === authUser.id) {
     return fail("state_conflict", "Não é possível revogar o próprio acesso.", 409, { requestId });
+  }
+  const assentos = await retratoDeAssentos(createAdminClient(), activeOrg.orgId);
+  if (assentos?.responsavelUserId === targetUserId) {
+    return fail("unprocessable_entity", "O responsável da empresa não sai por aqui.", 422, { requestId });
   }
 
   const supabase = await createClient();

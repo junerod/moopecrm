@@ -19,6 +19,8 @@ import { buildInviteEmail } from "@/lib/email/templates/invite";
 import { sendEmail } from "@/lib/email/resend";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { inviteOnboardingSchema } from "@/lib/schemas/onboarding";
+import { aindaCabe, retratoDeAssentos } from "@/lib/auth/ler-concessoes";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOnboardingCtx, patchOnboardingState, OnboardingError } from "./_shared";
 
 type PapelHumano = "viewer" | "agent" | "manager" | "admin";
@@ -37,7 +39,14 @@ export type SendInvitesResult =
 interface InvitePayload {
   // Convite é para PESSOA: só papel humano. `ai_operator` não entra aqui de
   // propósito — é papel de token de agente, ninguém o recebe por e-mail.
-  invitations: { email: string; role: PapelHumano }[];
+  invitations: {
+    email: string;
+    role: PapelHumano;
+    full_name: string;
+    phone: string;
+    job_title: string;
+    address?: string;
+  }[];
   skip?: boolean;
 }
 
@@ -80,8 +89,15 @@ export async function sendOnboardingInvites(payload: InvitePayload): Promise<Sen
   let sent = 0;
   let failed = 0;
   const undelivered: { email: string; accept_url: string }[] = [];
+  const admin = createAdminClient();
+  const retrato = await retratoDeAssentos(admin, ctx.orgId);
+  let reservados = 0;
   for (const inv of input.invitations) {
     const email = inv.email.trim().toLowerCase();
+    if (retrato && !aindaCabe(retrato, reservados + 1)) {
+      failed += 1;
+      continue;
+    }
     const inviteId = randomUUID();
     const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_SECONDS;
     const token = signInviteToken({
@@ -118,6 +134,20 @@ export async function sendOnboardingInvites(payload: InvitePayload): Promise<Sen
       failed += 1;
       undelivered.push({ email, accept_url: acceptUrl });
     }
+
+    await admin.from("team_invites").insert({
+      id: inviteId,
+      organization_id: ctx.orgId,
+      email,
+      role: inv.role,
+      preset: "papel",
+      expires_at: expiresAt.toISOString(),
+      full_name: inv.full_name,
+      phone: inv.phone,
+      job_title: inv.job_title,
+      address: inv.address ?? null,
+    });
+    reservados += 1;
 
     await audit({
       action: "member.invited",

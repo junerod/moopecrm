@@ -29,7 +29,12 @@ export async function POST(
   const requestId = randomUUID();
   const { id: leadId } = await ctx.params;
 
-  const authz = await requireRole("agent", { requestId, resource: "crm_leads" });
+  const authz = await requireRole("agent", {
+    requestId,
+    resource: "crm_leads",
+    modulo: "funis",
+    nivel: "opera",
+  });
   if (!authz.ok) return authz.response;
 
   let json: unknown;

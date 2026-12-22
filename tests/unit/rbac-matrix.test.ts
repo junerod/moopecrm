@@ -16,6 +16,7 @@ import { NextRequest } from "next/server";
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
 import { audit } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { AuthUser, Role } from "@/lib/auth/types";
 
 vi.mock("@/lib/auth/server", () => ({
@@ -91,6 +92,8 @@ function session(role: Role | null, tables: Record<string, unknown> = {}) {
   );
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   vi.mocked(createClient).mockResolvedValue(makeSupabaseStub(role, tables) as any);
+  // Sem recorte gravado, lerAcesso devolve o papel de hoje. O stub vazio é isso.
+  vi.mocked(createAdminClient).mockReturnValue(makeSupabaseStub(role, tables) as any);
 }
 
 async function errorCode(res: Response): Promise<string> {

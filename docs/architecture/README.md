@@ -17,7 +17,7 @@ ser fonte sem ninguém decidir isso.
 | arquivo | escopo |
 |---|---|
 | `assentos-e-concessoes.architecture.json` | vaga da empresa e permissão extra da pessoa — 5 subusuários além do responsável; o admin delega assistente e bot; credencial de IA não sai dele |
-| `acesso-por-modulo-e-funil.architecture.json` | cota de atendente, assistente e bot; módulo da empresa; nível nenhum/consulta/opera e funil por subusuário |
+| `acesso-por-modulo-e-funil.architecture.json` | cota, módulo, consulta/opera na API, funil na caixa e convite nominado |
 | `agent-turn.workflow.json` | os **dois** turnos do agente — Conversador (fala, 2 chamadas de modelo) e Operador (opera, sem canal). 24 peças, 33 arestas, 13 faixas. **É o único mapa que o archify renderiza** — ver o aviso abaixo |
 | `crm-vivo.architecture.json` | subsistema **CRM Vivo** — 24 peças, 44 arestas, 6 faixas |
 | `atualizacao-self-service.architecture.json` | botão de atualizar pela UI — `agent.sh`/`update.sh` (host) ↔ rota do agente ↔ tabelas de instância ↔ rodapé/tela |

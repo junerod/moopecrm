@@ -11,9 +11,14 @@ export interface TeamMember {
   created_at: string;
   email: string | null;
   full_name: string | null;
+  phone?: string | null;
+  job_title?: string | null;
+  address?: string | null;
   last_sign_in_at: string | null;
   eh_responsavel?: boolean;
   capabilities?: string[];
+  acesso_resumo?: string;
+  personalizado?: boolean;
 }
 
 export function useTeamMembers(opts?: { enabled?: boolean }) {

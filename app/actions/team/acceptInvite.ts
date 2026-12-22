@@ -58,7 +58,7 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
   const agora = new Date().toISOString();
   const { data: pendente, error: pendenteErr } = await db
     .from("team_invites")
-    .select("id, preset")
+    .select("id, preset, full_name, phone, job_title, address, funil_escopo, funis")
     .eq("organization_id", payload.organization_id)
     .eq("email", inviteEmail)
     .is("accepted_at", null)
@@ -83,6 +83,13 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
   }
 
   const nowIso = new Date().toISOString();
+  const ficha = pendente?.[0];
+  const perfil = {
+    display_name: ficha?.full_name ?? null,
+    phone: ficha?.phone ?? null,
+    job_title: ficha?.job_title ?? null,
+    address: ficha?.address ?? null,
+  };
 
   if (existing?.id) {
     const { error: updErr } = await db
@@ -92,6 +99,7 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
         revoked_at: null,
         accepted_at: existing.revoked_at ? nowIso : (nowIso),
         updated_at: nowIso,
+        ...perfil,
       })
       .eq("id", existing.id);
     if (updErr) return { ok: false, error: "internal_error", message: updErr.message };
@@ -113,6 +121,7 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
         role: payload.role,
         invited_at: new Date(payload.exp * 1000 - 24 * 60 * 60 * 1000).toISOString(),
         accepted_at: nowIso,
+        ...perfil,
       })
       .select("id")
       .single();
@@ -138,7 +147,27 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
     const preset = pendente?.[0]?.preset ?? "papel";
     if (preset !== "papel") {
       const { aplicarPresetNoMembro } = await import("@/lib/auth/aplicar-preset");
-      await aplicarPresetNoMembro(db, payload.organization_id, user.id, preset);
+      const bruto = pendente?.[0]?.funis;
+      const itens = Array.isArray(bruto)
+        ? bruto.filter(
+            (item): item is { pipeline_id: string; pode_ver: boolean; pode_atender: boolean } =>
+              Boolean(item) &&
+              typeof item === "object" &&
+              typeof (item as { pipeline_id?: unknown }).pipeline_id === "string",
+          )
+        : [];
+      await aplicarPresetNoMembro(db, payload.organization_id, user.id, preset, {
+        escopo: pendente?.[0]?.funil_escopo === "escolhidos" ? "escolhidos" : "todos",
+        itens,
+      });
+    }
+    if (ficha?.full_name) {
+      const atual = (user.user_metadata?.full_name as string | undefined)?.trim();
+      if (!atual) {
+        await db.auth.admin.updateUserById(user.id, {
+          user_metadata: { ...user.user_metadata, full_name: ficha.full_name },
+        });
+      }
     }
   }
 

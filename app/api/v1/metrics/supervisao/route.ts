@@ -7,15 +7,18 @@ import { type NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { recortarSupervisao } from "@/lib/analise/recorte";
+import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { ehPeriodoPronto, janelaDoPeriodo, type PeriodoPronto } from "@/lib/supervisao/periodo";
 import { carregarKpisDeSupervisao } from "@/lib/supervisao/kpis";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("manager", { requestId, resource: "metrics" });
+  const authz = await requireRole("manager", { requestId, resource: "metrics", modulo: "analise", nivel: "consulta" });
   if (!authz.ok) return authz.response;
 
   const raw = req.nextUrl.searchParams.get("periodo") ?? "30d";
@@ -29,11 +32,13 @@ export async function GET(req: NextRequest): Promise<Response> {
       from,
       to,
     });
+    const acesso = await lerAcesso(createAdminClient(), authz.org.orgId, authz.user.id);
+    const recorte = recortarSupervisao(kpis, acesso, authz.org.role);
     return ok(
       {
         periodo,
         window: { from: from.toISOString(), to: to.toISOString() },
-        ...kpis,
+        ...recorte,
       },
       { requestId },
     );

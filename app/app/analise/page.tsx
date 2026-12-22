@@ -5,8 +5,10 @@ import Link from "next/link";
 import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { AppCard } from "@/components/ds/AppCard";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { exigeVerModulo } from "@/lib/auth/abrir-tela";
+import { veNoDiagnostico } from "@/lib/analise/recorte";
+import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
 import { lerModulos } from "@/lib/catalogo/store";
 import { ChartLineUp } from "@/lib/ui/icons";
 import { AppIcon } from "@/components/ds/AppIcon";
@@ -19,9 +21,11 @@ export const dynamic = "force-dynamic";
 export default async function AnalisePage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
-  if (!activeOrg || ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) {
-    redirect("/403");
-  }
+  if (!activeOrg) redirect("/403");
+  await exigeVerModulo("analise", "manager");
+  const acesso = await lerAcesso(createAdminClient(), activeOrg.orgId, user.id);
+  const veAtendimento = veNoDiagnostico(acesso, "atendimento", activeOrg.role);
+  const veFunis = veNoDiagnostico(acesso, "funis", activeOrg.role);
   const modulos = await lerModulos(createAdminClient(), activeOrg.orgId);
   if (!modulos.diagnostico) {
     return (
@@ -53,7 +57,7 @@ export default async function AnalisePage() {
         titulo="Diagnóstico"
         descricao="O retrato é calculado sem inteligência. O chat usa o modelo que esta empresa já conectou e só lê — não manda mensagem e não move o funil."
       />
-      <AnaliseClient />
+      <AnaliseClient veAtendimento={veAtendimento} veFunis={veFunis} />
     </div>
   );
 }

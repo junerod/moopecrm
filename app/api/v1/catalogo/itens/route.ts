@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
-  const authz = await requireRole("viewer", { requestId, resource: "catalogo" });
+  const authz = await requireRole("viewer", { requestId, resource: "catalogo", modulo: "catalogo", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const lista = await listarItens(createAdminClient(), authz.org.orgId);
   if (!lista.ok) {
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "catalogo" });
+  const authz = await requireRole("agent", { requestId, resource: "catalogo", modulo: "catalogo", nivel: "opera" });
   if (!authz.ok) return authz.response;
   let bruto: unknown;
   try {

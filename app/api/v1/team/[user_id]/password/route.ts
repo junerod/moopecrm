@@ -21,7 +21,7 @@ export async function POST(
   const requestId = randomUUID();
   const { user_id: targetUserId } = await ctx.params;
 
-  const authz = await requireRole("admin", { requestId, resource: "team" });
+  const authz = await requireRole("admin", { requestId, resource: "team", concessao: "team.manage" });
   if (!authz.ok) return authz.response;
   const { user, org } = authz;
 

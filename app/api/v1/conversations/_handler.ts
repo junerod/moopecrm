@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "@/lib/api/types";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { audit } from "@/lib/audit";
+import { conversasVisiveisPeloFunil, exigeConversaNoFunil } from "@/lib/auth/funil-da-conversa";
 import { corteDaFila } from "@/lib/inbox/corte-da-fila";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { CHAVE_LIGACAO_PERDIDA } from "@/lib/waha/ligacao";
@@ -214,8 +215,9 @@ export async function listConversationsHandler(
     hasMore && last
       ? encodeCursor({ sort: (last[sortCol] as string | null) ?? null, id: last.id })
       : null;
+  const visiveis = await conversasVisiveisPeloFunil(ctx.organization_id, ctx.actor, page);
 
-  return { conversations: page, cursor, has_more: hasMore };
+  return { conversations: visiveis, cursor, has_more: hasMore };
 }
 
 // ---------------------------------------------------------------------------
@@ -240,7 +242,9 @@ export async function getConversationHandler(
   if (!data) {
     throw new ApiError(404, "not_found", undefined, ctx.requestId, "Conversa não encontrada.");
   }
-  return data as unknown as Conversation;
+  const conversa = data as unknown as Conversation;
+  await exigeConversaNoFunil(ctx.organization_id, ctx.actor, conversa.contact_id, ctx.requestId);
+  return conversa;
 }
 
 // ---------------------------------------------------------------------------
@@ -270,6 +274,8 @@ export async function patchConversationHandler(
    * É a API pública versionada, alcançável por qualquer bearer agent+: dois
    * caminhos de assumir com efeitos diferentes é o defeito, não a conveniência.
    */
+  await getConversationHandler(supabase, ctx, conversationId);
+
   const assumirPelaRpc =
     input.status === "claimed" && ctx.actor.type === "user" ? ctx.actor.id : null;
 

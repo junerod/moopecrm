@@ -9,7 +9,7 @@
 import { randomUUID } from "node:crypto";
 
 import { fail, ok } from "@/lib/api/wrappers";
-import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { requireRole } from "@/lib/auth/require-role";
 import { corteDaFila } from "@/lib/inbox/corte-da-fila";
 import { CONVERSATION_QUEUE_STATUSES, CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { CHAVE_LIGACAO_PERDIDA } from "@/lib/waha/ligacao";
@@ -20,20 +20,15 @@ export const dynamic = "force-dynamic";
 export async function GET(): Promise<Response> {
   const requestId = randomUUID();
   const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authErr,
-  } = await supabase.auth.getUser();
-  if (authErr || !user) {
-    return fail("unauthenticated", "Auth required.", 401, { requestId });
-  }
-
-  const authUser = await loadAuthUser();
-  const activeOrg = authUser ? await resolveActiveOrg(authUser) : null;
-  if (!activeOrg) {
-    return fail("no_active_org", "No active organization.", 403, { requestId });
-  }
+  const authz = await requireRole("viewer", {
+    requestId,
+    resource: "conversations",
+    modulo: "atendimento",
+    nivel: "consulta",
+  });
+  if (!authz.ok) return authz.response;
+  const user = authz.user;
+  const activeOrg = authz.org;
 
   const org = activeOrg.orgId;
   const corte = await corteDaFila(supabase, org);

@@ -35,7 +35,12 @@ export async function GET(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id } = await ctx.params;
-  const authz = await requireRole("viewer", { requestId, resource: "contacts" });
+  const authz = await requireRole("viewer", {
+    requestId,
+    resource: "contacts",
+    modulo: "contatos",
+    nivel: "consulta",
+  });
   if (!authz.ok) return authz.response;
   const lista = await listarEnderecos(createAdminClient(), authz.org.orgId, id);
   if (!lista.ok) return respostaDeFalha(lista.motivo, requestId);
@@ -48,7 +53,12 @@ export async function PUT(
 ): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   const { id } = await ctx.params;
-  const authz = await requireRole("agent", { requestId, resource: "contacts" });
+  const authz = await requireRole("agent", {
+    requestId,
+    resource: "contacts",
+    modulo: "contatos",
+    nivel: "opera",
+  });
   if (!authz.ok) return authz.response;
   let body: unknown;
   try {

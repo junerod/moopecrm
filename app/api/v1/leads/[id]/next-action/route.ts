@@ -47,7 +47,12 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
 
   // Mesmo piso do move: quem não pode mexer no negócio não decide por ele.
   // `viewer` lê o board e vê a proposta, mas não aprova nem descarta.
-  const authz = await requireRole("agent", { requestId, resource: "crm_leads" });
+  const authz = await requireRole("agent", {
+    requestId,
+    resource: "crm_leads",
+    modulo: "funis",
+    nivel: "opera",
+  });
   if (!authz.ok) return authz.response;
   const { user } = authz;
 

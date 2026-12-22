@@ -19,7 +19,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   const supabase = await createClient();
 
   // spec 13 §4: escrita é agent+ (viewer é read-only).
-  const authz = await requireRole("agent", { requestId, resource: "messages" });
+  const authz = await requireRole("agent", {
+    requestId,
+    resource: "messages",
+    modulo: "atendimento",
+    nivel: "opera",
+  });
   if (!authz.ok) return authz.response;
   const user = authz.user;
   const activeOrg = authz.org;

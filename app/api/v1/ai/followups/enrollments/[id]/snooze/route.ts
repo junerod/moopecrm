@@ -32,7 +32,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const invalido = validaIdDaRota(id, requestId);
   if (invalido) return invalido;
 
-  const authz = await requireRole("manager", { requestId, resource: "followup_enrollments" });
+  const authz = await requireRole("manager", { requestId, resource: "followup_enrollments", modulo: "bots", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user, org } = authz;
 

@@ -28,7 +28,7 @@ export default async function AiHubPage() {
       concessoes={concessoes}
       acesso={acesso}
       title="Agente de IA"
-      subtitle="Cada linha abre uma tela. O que está ligado, pausado ou parado fica na lista de assistentes e de bots."
+      subtitle="Cada linha abre uma tela que o seu acesso libera."
       apresentacao="lista"
     />
   );

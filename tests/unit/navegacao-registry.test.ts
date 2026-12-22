@@ -93,6 +93,36 @@ describe("canSee", () => {
     expect(canSee(dest("/app/campanhas"), false, "viewer", [], acesso)).toBe(true);
   });
 
+  it("só campanhas tira o grupo de IA da barra, inclusive o hub", () => {
+    const acesso = {
+      personalizado: true,
+      responsavel: false,
+      funilEscopo: "todos" as const,
+      niveis: {
+        atendimento: "nenhum" as const,
+        funis: "nenhum" as const,
+        campanhas: "opera" as const,
+        assistentes: "nenhum" as const,
+        bots: "nenhum" as const,
+        conhecimento: "nenhum" as const,
+        analise: "consulta" as const,
+      },
+      modulosDaEmpresa: {},
+      funis: [],
+    };
+    const grupos = sidebarGroups(false, "agent", { catalogo: true, diagnostico: true }, [], acesso);
+    const hrefs = grupos.flatMap((g) => g.items.map((i) => i.href));
+    expect(hrefs).toContain("/app/campanhas");
+    expect(hrefs).not.toContain("/app/kanban");
+    expect(hrefs).not.toContain("/app/ai/agents");
+    const semNadaDeIa = {
+      ...acesso,
+      niveis: { ...acesso.niveis, analise: "nenhum" as const },
+    };
+    const gruposSemIa = sidebarGroups(false, "agent", { catalogo: true, diagnostico: true }, [], semNadaDeIa);
+    expect(gruposSemIa.some((g) => g.group.id === "ia")).toBe(false);
+  });
+
   it("platform admin vê tudo, inclusive sem org ativa", () => {
     for (const d of NAV_DESTINATIONS) expect(canSee(d, true, null)).toBe(true);
   });
@@ -239,6 +269,7 @@ describe("searchable", () => {
   it("respeita o papel", () => {
     const hrefs = searchable(AGENT.platform, AGENT.role).map((d) => d.href);
     expect(hrefs).not.toContain("/app/audit");
+    expect(hrefs).not.toContain("/app/team");
   });
 });
 
@@ -247,5 +278,10 @@ describe("concessão no menu", () => {
     expect(canSee(dest("/app/ai/agents"), false, "agent")).toBe(false);
     expect(canSee(dest("/app/ai/agents"), false, "agent", ["ai.agents.manage"])).toBe(true);
     expect(canSee(dest("/app/ai/credentials"), false, "agent", ["ai.agents.manage"])).toBe(false);
+  });
+
+  it("agente com permissão de equipe vê Equipe, e sem ela não vê", () => {
+    expect(canSee(dest("/app/team"), false, "agent")).toBe(false);
+    expect(canSee(dest("/app/team"), false, "agent", ["team.manage"])).toBe(true);
   });
 });
