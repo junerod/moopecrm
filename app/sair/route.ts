@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { audit } from "@/lib/audit";
 import { nomesDeCookieDoLogout } from "@/lib/auth/cookies-do-logout";
+import { env } from "@/lib/env";
 import { cookieSecure } from "@/lib/supabase/cookie-secure";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,7 +42,10 @@ async function responder(request: Request): Promise<NextResponse> {
     // abrir o cliente já falhou — a resposta abaixo ainda sai
   }
 
-  const res = NextResponse.redirect(new URL("/login", request.url), 303);
+  // NUNCA usar request.url aqui: o processo escuta em 0.0.0.0:3666, e o
+  // Next entrega esse bind como origem. O navegador seguiria para um
+  // endereço que só existe dentro da VPS.
+  const res = NextResponse.redirect(new URL("/login", env.NEXT_PUBLIC_APP_URL), 303);
   try {
     let nomes = nomesDeCookieDoLogout([]);
     try {

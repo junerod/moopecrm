@@ -39,6 +39,8 @@ describe("sair da conta", () => {
     expect(plataforma).not.toMatch(/actions\/auth\/signOut/);
     expect(rota).toMatch(/NextResponse\.redirect/);
     expect(rota).toMatch(/\/login/);
+    expect(rota).toMatch(/NEXT_PUBLIC_APP_URL/);
+    expect(rota).not.toMatch(/new URL\("\/login", request\.url\)/);
   });
 
   it("sessão caída no proxy vira ausência de usuário, e a segurança sai por /sair", () => {
