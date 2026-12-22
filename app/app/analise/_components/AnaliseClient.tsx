@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import { AppCard } from "@/components/ds/AppCard";
-import { RetratoDoFunil } from "@/components/indicadores/RetratoDoFunil";
 import { useSupervisao } from "@/hooks/supervisao/useSupervisao";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
@@ -35,6 +34,8 @@ export function AnaliseClient({
   const [periodo, setPeriodo] = useState<PeriodoDoRetrato>("7d");
   const supervisao = useSupervisao(periodo, true);
   const dados = supervisao.data;
+  const funil = dados?.funil ?? [];
+  const maxFunil = Math.max(1, ...funil.map((e) => e.count));
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const [rascunho, setRascunho] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -138,21 +139,34 @@ export function AnaliseClient({
 
         {veFunis ? (
         <AppCard testid="analise-funil">
-          <h2 className="text-[15px] font-medium">Funil e saúde</h2>
+          <h2 className="text-[15px] font-medium">Negócios abertos por etapa</h2>
           <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
-            A foto de agora, mais o tempo até ganhar ou perder no período:{" "}
+            É a foto de agora. Ganhos e perdidos do período ficam nos números ao lado:{" "}
             {supervisao.isLoading
               ? "…"
-              : `${dados?.comercial.ganhos ?? 0} ganhos, ${dados?.comercial.perdidos ?? 0} perdas, ${dados?.comercial.leads_novos ?? 0} novos.`}
+              : `${dados?.comercial.ganhos ?? 0} ganhos, ${dados?.comercial.perdidos ?? 0} perdidos, ${dados?.comercial.leads_novos ?? 0} novos.`}
           </p>
-          {dados ? (
-            <div className="mt-4">
-              <RetratoDoFunil funil={dados.funil} ritmo={dados.ritmo} saude={dados.saude} />
-            </div>
-          ) : supervisao.isLoading ? (
-            <p className="mt-4 text-sm text-[var(--color-text-muted)]">Carregando o retrato…</p>
+          {funil.length === 0 && !supervisao.isLoading ? (
+            <p className="mt-4 text-sm text-[var(--color-text-muted)]">Nenhuma etapa aberta.</p>
           ) : (
-            <p className="mt-4 text-sm text-[var(--color-text-muted)]">O retrato não carregou.</p>
+            <ul className="mt-4 space-y-3">
+              {funil.map((etapa) => (
+                <li key={etapa.stage_id}>
+                  <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+                    <span className="truncate">{etapa.stage_name}</span>
+                    <span className="shrink-0 tabular-nums text-[var(--color-text-muted)]">
+                      {etapa.count}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-[var(--color-surface-elevated)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--moope-primary)]"
+                      style={{ width: `${Math.max(etapa.count === 0 ? 0 : 4, (etapa.count / maxFunil) * 100)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </AppCard>
         ) : (
