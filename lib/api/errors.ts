@@ -27,6 +27,8 @@ export const ApiErrorCodes = {
   forbidden_role: "forbidden_role",
   forbidden_tenant: "forbidden_tenant",
   lgpd_anonymization_irreversible: "lgpd_anonymization_irreversible",
+  seat_limit_reached: "seat_limit_reached",
+  modulo_indisponivel: "modulo_indisponivel",
 
   // 404
   not_found: "not_found",

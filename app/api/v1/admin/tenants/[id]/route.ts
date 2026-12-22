@@ -5,6 +5,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { randomUUID } from "node:crypto";
 import { inicioDoMesUtc } from "@/components/admin/tenants/datas";
+import { retratoDeAssentos } from "@/lib/auth/ler-concessoes";
 
 // ---------------------------------------------------------------------------
 // GET /api/v1/admin/tenants/[id]
@@ -40,7 +41,9 @@ export async function GET(
       onboarded_at,
       suspended_at,
       created_at,
-      settings
+      settings,
+      seat_limit,
+      assistentes_habilitados
     `,
     )
     .eq("id", id)
@@ -120,6 +123,8 @@ export async function GET(
       .length,
   };
 
+  const retrato = await retratoDeAssentos(admin, id);
+
   // Audit lightweight — fire-and-forget
   void audit({
     action: "platform_admin.tenant_viewed",
@@ -133,5 +138,14 @@ export async function GET(
     metadata: { tenant_slug: org.slug },
   });
 
-  return ok({ organization: org, counts }, { requestId });
+  return ok(
+    {
+      organization: org,
+      counts: {
+        ...counts,
+        subusuarios_usados: retrato?.usados ?? null,
+      },
+    },
+    { requestId },
+  );
 }

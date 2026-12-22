@@ -19,6 +19,8 @@ export interface TenantOrganization {
   suspended_at: string | null;
   created_at: string;
   settings: Record<string, unknown> | null;
+  seat_limit?: number;
+  assistentes_habilitados?: boolean;
 }
 
 export interface TenantCounts {
@@ -30,6 +32,7 @@ export interface TenantCounts {
   ai_invocations_do_mes: number;
   whatsapp_sessions_count: number;
   whatsapp_sessions_working: number;
+  subusuarios_usados?: number | null;
 }
 
 export interface TenantDetailResponse {

@@ -253,6 +253,7 @@ aplica.
 | `20261214180000` | `0224_oauth_do_chatgpt` | **Login do ChatGPT.** Cliente da instalação, código e refresh com a empresa de quem entrou. O token de acesso reusa `api_tokens`. Sem chave compartilhada. |
 | `20261215200000` | `0225_dono_grava_bot_e_resposta` | **Menu do bot e resposta rápida no modo de suporte.** As policies de `followup_flow_*` e a escrita de `message_templates` passam a aceitar `fn_is_platform_admin()`, no mesmo molde do funil. Sem isto o dono da instalação, dentro da empresa do cliente e sem ser membro, leva erro de RLS ao salvar o menu e a resposta da equipe. O agente continua sem gravar resposta compartilhada. |
 | `20261220140000` | `0226_impersonate_opera_a_empresa` | **Impersonate opera o assistente e o restante da empresa.** A ficha lê `ai_agent_versions` com o JWT; a policy só aceitava membro, então a tela abria sem versão. A escrita da chave, os roteadores, os casos, a memória, as skills e o storage da política de IA passam a aceitar `fn_is_platform_admin()`. O membro continua na regra de antes. |
+| `20261221220000` | `0227_assentos_e_concessoes` | **A empresa nasce com 5 subusuários.** `organizations.seat_limit` default 5, sem contar o responsável. Quem já tem mais gente fica com o teto no uso atual. Convite pendente ocupa vaga (`team_invites`). `assistentes_habilitados` nasce verdadeiro. `member_grants` só delega gravar assistente e bot; credencial de IA não entra. Sem linha de concessão, o papel continua valendo. |
 
 ## Reproducibility
 

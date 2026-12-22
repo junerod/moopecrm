@@ -1,5 +1,6 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
+import { concessaoDoHref } from "@/lib/auth/concessoes";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
 import {
   Bell,
@@ -790,10 +791,16 @@ export const NAV_DESTINATIONS: NavDestination[] = [
  * — hooks não rodam em laço condicional, então cada permissão exigia sua linha.
  * Como função pura, um `.filter()` resolve todas.
  */
-export function canSee(d: NavDestination, isPlatformAdmin: boolean, role: Role | null): boolean {
+export function canSee(
+  d: NavDestination,
+  isPlatformAdmin: boolean,
+  role: Role | null,
+  concessoes?: readonly string[],
+): boolean {
   if (isPlatformAdmin) return true;
-  if (!role) return false;
-  return ROLE_RANK[role] >= ROLE_RANK[d.minRole ?? "viewer"];
+  if (role && ROLE_RANK[role] >= ROLE_RANK[d.minRole ?? "viewer"]) return true;
+  const precisa = concessaoDoHref(d.href);
+  return Boolean(role && precisa && concessoes?.includes(precisa));
 }
 
 export type ModulosNoMenu = { catalogo: boolean; diagnostico: boolean };
@@ -811,6 +818,7 @@ export function sidebarGroups(
   isPlatformAdmin: boolean,
   role: Role | null,
   modulos: ModulosNoMenu = MODULOS_DESLIGADOS,
+  concessoes?: readonly string[],
 ): Array<{ group: NavGroup; items: NavDestination[] }> {
   return NAV_GROUPS.map((group) => ({
     group,
@@ -818,7 +826,7 @@ export function sidebarGroups(
       (d) =>
         d.group === group.id &&
         d.sidebar &&
-        canSee(d, isPlatformAdmin, role) &&
+        canSee(d, isPlatformAdmin, role, concessoes) &&
         moduloAberto(d, modulos),
     ),
   })).filter((g) => {
@@ -841,10 +849,11 @@ export function hubSections(
   group: NavGroupId,
   isPlatformAdmin: boolean,
   role: Role | null,
+  concessoes?: readonly string[],
 ): Array<{ section: string; items: NavDestination[] }> {
   const porSecao = new Map<string, NavDestination[]>();
   for (const d of NAV_DESTINATIONS) {
-    if (d.group !== group || !canSee(d, isPlatformAdmin, role)) continue;
+    if (d.group !== group || !canSee(d, isPlatformAdmin, role, concessoes)) continue;
     const secao = d.section ?? "";
     const atual = porSecao.get(secao);
     if (atual) atual.push(d);
@@ -858,8 +867,9 @@ export function searchable(
   isPlatformAdmin: boolean,
   role: Role | null,
   modulos: ModulosNoMenu = MODULOS_DESLIGADOS,
+  concessoes?: readonly string[],
 ): NavDestination[] {
   return NAV_DESTINATIONS.filter(
-    (d) => canSee(d, isPlatformAdmin, role) && moduloAberto(d, modulos),
+    (d) => canSee(d, isPlatformAdmin, role, concessoes) && moduloAberto(d, modulos),
   );
 }

@@ -121,7 +121,14 @@ export function InviteForm() {
                   {result.failed.map((f) => (
                     <li key={f.email}>
                       <span className="font-medium">{f.email}</span>{" "}
-                      <span className="text-muted-foreground">— {f.reason}</span>
+                      <span className="text-muted-foreground">
+                        —{" "}
+                        {f.reason === "seat_limit_reached"
+                          ? "sem assento livre. Peça a quem administra a instalação para liberar mais."
+                          : f.reason === "already_member"
+                            ? "já está na empresa."
+                            : f.reason}
+                      </span>
                     </li>
                   ))}
                 </ul>

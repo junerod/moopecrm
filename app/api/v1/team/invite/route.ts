@@ -1,10 +1,11 @@
 /**
  * POST /api/v1/team/invite — bulk-invite up to 20 emails.
  *
- * Pragmatic MVP: invitations are stateless HMAC tokens (no team_invites table).
- * If a user with that email already has an active membership in the org, we
- * skip with reason `already_member`. Otherwise we sign a 24h token containing
- * a fresh invite_id (uuid) + email + org_id + role and email the link.
+ * O link continua HMAC de 24h. A linha em team_invites existe para a vaga:
+ * convite pendente ocupa assento, reenvio do mesmo e-mail não ocupa outra,
+ * e o aceite marca a linha como aceita. Sem service role, a contagem não roda
+ * (o mesmo degrade de hoje).
+ * Se o e-mail já tem membership ativa na org, pula com `already_member`.
  *
  * Membership row is created at /accept-invite time (Server Action) — that's
  * also when audit emits `member.accepted`. Here we audit `member.invited`.
@@ -20,6 +21,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inviteMemberSchema, validateRequest } from "@/lib/schemas";
 import { signInviteToken, INVITE_TTL_SECONDS } from "@/lib/auth/invite-token";
+import { aindaCabe, retratoDeAssentos } from "@/lib/auth/ler-concessoes";
 import { ROTULO_DO_PAPEL, type Role } from "@/lib/auth/types";
 import { buildInviteEmail } from "@/lib/email/templates/invite";
 import { sendEmail } from "@/lib/email/resend";
@@ -75,6 +77,11 @@ export async function POST(req: NextRequest): Promise<Response> {
   // resolvemos email↔usuário pela GoTrue admin API (getUserById) — mesmo padrão de
   // app/api/v1/team/route.ts. N pequeno (poucos membros por org no perfil BPO).
   const memberEmails = new Set<string>();
+  const retrato = admin ? await retratoDeAssentos(admin, activeOrg.orgId) : null;
+  if (admin && !retrato) {
+    return fail("internal_error", "Não consegui contar os assentos desta empresa.", 500, { requestId });
+  }
+  let reservadosNestaChamada = 0;
   if (admin) {
     const { data: members } = await admin
       .from("user_organizations")
@@ -95,6 +102,25 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (memberEmails.has(email)) {
       failed.push({ email, reason: "already_member" });
       continue;
+    }
+
+    const agora = new Date().toISOString();
+    let reenvio = false;
+    if (admin && retrato) {
+      const { data: pendente } = await admin
+        .from("team_invites")
+        .select("id")
+        .eq("organization_id", activeOrg.orgId)
+        .eq("email", email)
+        .is("accepted_at", null)
+        .is("revoked_at", null)
+        .gt("expires_at", agora)
+        .maybeSingle();
+      reenvio = Boolean(pendente);
+      if (!reenvio && !aindaCabe(retrato, reservadosNestaChamada + 1)) {
+        failed.push({ email, reason: "seat_limit_reached" });
+        continue;
+      }
     }
 
     const inviteId = randomUUID();
@@ -137,6 +163,25 @@ export async function POST(req: NextRequest): Promise<Response> {
       email_dispatched: result.ok,
       accept_url: acceptUrl,
     });
+
+    if (admin && !reenvio) {
+      await admin.from("team_invites").insert({
+        id: inviteId,
+        organization_id: activeOrg.orgId,
+        email,
+        role: inv.role,
+        expires_at: expiresAt.toISOString(),
+      });
+      reservadosNestaChamada += 1;
+    } else if (admin && reenvio) {
+      await admin
+        .from("team_invites")
+        .update({ role: inv.role, expires_at: expiresAt.toISOString() })
+        .eq("organization_id", activeOrg.orgId)
+        .eq("email", email)
+        .is("accepted_at", null)
+        .is("revoked_at", null);
+    }
 
     await audit({
       action: "member.invited",

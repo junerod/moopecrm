@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useModulos } from "@/hooks/modulos/useModulos";
+import { useMinhasConcessoes } from "@/hooks/team/useMinhasConcessoes";
 import { PORTA_DA_PLATAFORMA } from "@/lib/navigation/porta-da-plataforma";
 import {
   NAV_GROUPS,
@@ -62,11 +63,18 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
   const [destacado, setDestacado] = useState(0);
 
   const modulos = useModulos();
+  const concessoes = useMinhasConcessoes();
+  const capacidades = concessoes.data?.data.capabilities;
   const visiveis = useMemo(() => {
-    const doTenant = searchable(user.is_platform_admin, activeOrg?.role ?? null, {
-      catalogo: modulos.data?.data.catalogo === true,
-      diagnostico: modulos.data ? modulos.data.data.diagnostico === true : true,
-    });
+    const doTenant = searchable(
+      user.is_platform_admin,
+      activeOrg?.role ?? null,
+      {
+        catalogo: modulos.data?.data.catalogo === true,
+        diagnostico: modulos.data ? modulos.data.data.diagnostico === true : true,
+      },
+      capacidades,
+    );
     if (!user.is_platform_admin) return doTenant;
     const porta: NavDestination = {
       href: PORTA_DA_PLATAFORMA.href,
@@ -82,6 +90,7 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
     activeOrg?.role,
     modulos.data?.data.catalogo,
     modulos.data?.data.diagnostico,
+    capacidades,
   ]);
 
   const resultados = useMemo(() => {

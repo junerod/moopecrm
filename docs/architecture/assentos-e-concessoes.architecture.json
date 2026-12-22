@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Assentos e concessões — a vaga é da empresa, a permissão extra é da pessoa",
+    "subtitle": "5 subusuários além do responsável; o admin delega assistente e bot; a chave de IA não sai dele",
+    "output": "assentos-e-concessoes.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "super", "label": "Quem administra a instalação" },
+    { "id": "admin", "label": "Admin da empresa" },
+    { "id": "pessoa", "label": "Subusuário" },
+    { "id": "regra", "label": "Decisão" },
+    { "id": "dados", "label": "Banco" },
+    { "id": "volta", "label": "Quando erra" }
+  ],
+  "mainPath": ["ficha", "limite", "convite", "cota", "assentos", "aceite", "membros"],
+  "nodes": [
+    { "id": "novo", "lane": "super", "col": 1, "type": "frontend", "label": "Novo tenant", "sublabel": "/admin/tenants/new — nasce com 5 e assistentes ligados" },
+    { "id": "ficha", "lane": "super", "col": 2, "type": "frontend", "label": "Ficha do tenant", "sublabel": "AssentosDoTenant — muda o teto e liga ou desliga assistentes" },
+    { "id": "equipe", "lane": "admin", "col": 1, "type": "frontend", "label": "Equipe (/app/team)", "sublabel": "AssentosDaEquipe mostra N de M. O responsável não conta" },
+    { "id": "dialogo", "lane": "admin", "col": 2, "type": "frontend", "label": "Permissões do membro", "sublabel": "ConcessoesDoMembroDialog — só assistente e bot" },
+    { "id": "menu", "lane": "pessoa", "col": 1, "type": "frontend", "label": "Menu e hub", "sublabel": "canSee recebe a lista; credencial continua escondida" },
+    { "id": "telas", "lane": "pessoa", "col": 2, "type": "frontend", "label": "Assistentes e bots", "sublabel": "podeGravarAssistente / podeGravarBot. Sem a concessão, o papel antigo vale" },
+    { "id": "limite", "lane": "regra", "col": 1, "type": "api", "label": "PATCH /admin/tenants/:id/assentos", "sublabel": "platform admin. Recusa teto menor que o uso atual" },
+    { "id": "convite", "lane": "regra", "col": 2, "type": "api", "label": "POST /api/v1/team/invite", "sublabel": "admin. Pendente ocupa vaga. Reenvio do mesmo e-mail não ocupa outra" },
+    { "id": "aceite", "lane": "regra", "col": 3, "type": "service", "label": "acceptInvite", "sublabel": "Pendente vira membro sem consumir vaga extra. Token antigo sem linha passa pela cota" },
+    { "id": "porta", "lane": "regra", "col": 4, "type": "service", "label": "requireRole", "sublabel": "ai_agents admin e followup_flows manager. Concessão soma. MFA continua" },
+    { "id": "cota", "lane": "regra", "col": 5, "type": "service", "label": "cabeMaisAssento", "sublabel": "usados = max(0, membros − 1) + convites pendentes" },
+    { "id": "org", "lane": "dados", "col": 1, "type": "database", "label": "organizations", "sublabel": "seat_limit default 5 · assistentes_habilitados default true" },
+    { "id": "assentos", "lane": "dados", "col": 2, "type": "database", "label": "team_invites", "sublabel": "um pendente por e-mail. RLS: admin da org ou platform admin" },
+    { "id": "grants", "lane": "dados", "col": 3, "type": "database", "label": "member_grants", "sublabel": "ai.agents.manage e ai.bots.manage. Ausência de linha não tira o papel" },
+    { "id": "membros", "lane": "dados", "col": 4, "type": "database", "label": "user_organizations", "sublabel": "revogar apaga as concessões da pessoa antes de fechar a membership" },
+    { "id": "agentes", "lane": "dados", "col": 5, "type": "database", "label": "ai_agents / versions", "sublabel": "escrita: admin ou concessão, e só com assistentes ligados" },
+    { "id": "audit", "lane": "volta", "col": 1, "type": "database", "label": "api_audit_log", "sublabel": "tenant.seat_limit_changed · member.grants_changed · member.invited" },
+    { "id": "cheio", "lane": "volta", "col": 2, "type": "frontend", "label": "Equipe avisa que encheu", "sublabel": "seat_limit_reached no convite. O superadmin sobe o teto na ficha" },
+    { "id": "modulo", "lane": "volta", "col": 3, "type": "service", "label": "modulo_indisponivel", "sublabel": "Assistentes desligados: a escrita responde 403. A lista continua legível" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "novo", "to": "org", "label": "insert seat_limit e assistentes_habilitados" },
+    { "id": "e2", "from": "ficha", "to": "limite", "label": "número e o interruptor de assistentes" },
+    { "id": "e3", "from": "limite", "to": "org", "label": "update. 422 se o teto ficar abaixo do uso" },
+    { "id": "e4", "from": "limite", "to": "audit", "label": "tenant.seat_limit_changed" },
+    { "id": "e5", "from": "limite", "to": "cota", "label": "não desce abaixo de membros − 1 + pendentes" },
+    { "id": "e6", "from": "equipe", "to": "cota", "label": "GET /api/v1/team/assentos" },
+    { "id": "e7", "from": "equipe", "to": "convite", "label": "o admin convida" },
+    { "id": "e8", "from": "convite", "to": "cota", "label": "aindaCabe antes de cada e-mail novo" },
+    { "id": "e9", "from": "convite", "to": "assentos", "label": "insert, ou update se o e-mail já está pendente" },
+    { "id": "e10", "from": "convite", "to": "cheio", "label": "seat_limit_reached quando não cabe" },
+    { "id": "e11", "from": "aceite", "to": "assentos", "label": "accepted_at no pendente daquele e-mail" },
+    { "id": "e12", "from": "aceite", "to": "membros", "label": "cria ou reativa a membership" },
+    { "id": "e13", "from": "aceite", "to": "cota", "label": "token sem linha pendente só entra se ainda cabe" },
+    { "id": "e14", "from": "dialogo", "to": "grants", "label": "PATCH /team/:id/concessoes — apaga e grava de novo" },
+    { "id": "e15", "from": "dialogo", "to": "audit", "label": "member.grants_changed" },
+    { "id": "e16", "from": "grants", "to": "menu", "label": "GET /api/v1/team/concessoes da própria pessoa" },
+    { "id": "e17", "from": "menu", "to": "telas", "label": "o href de assistente ou bot só aparece com a concessão ou o papel" },
+    { "id": "e18", "from": "telas", "to": "porta", "label": "a escrita passa por requireRole com o resource" },
+    { "id": "e19", "from": "porta", "to": "grants", "label": "fn_tem_concessao, só se o papel não chega" },
+    { "id": "e20", "from": "porta", "to": "org", "label": "fn_assistentes_ligados. Erro de leitura trata como ligado" },
+    { "id": "e21", "from": "porta", "to": "agentes", "label": "RLS da escrita repete a mesma porta" },
+    { "id": "e22", "from": "porta", "to": "modulo", "label": "403 quando o superadmin desligou assistentes" },
+    { "id": "e23", "from": "membros", "to": "grants", "label": "revogar apaga as concessões daquela pessoa" },
+    { "id": "e24", "from": "cheio", "to": "ficha", "label": "quem sobe a vaga é o superadmin, na ficha" },
+    { "id": "e25", "from": "modulo", "to": "ficha", "label": "religar assistentes também é na ficha" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "O que esta fatia delega, e o que fica com o admin",
+      "items": [
+        "delega: criar e editar assistentes (ai.agents.manage) e criar e editar bots (ai.bots.manage), e só se assistentes_habilitados estiver ligado",
+        "não delega: credencial de IA, provedor e orçamento, conexões, token de API, MCP, LGPD, marca, módulos, cobrança e a própria equipe",
+        "o papel continua sendo o teto do resto. Sem linha em member_grants, gerente segue gravando bot e admin segue gravando assistente",
+        "funil por pessoa não entrou. user_pipeline_access segue fora do MVP"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Laço de retorno — quando a vaga ou a concessão erra",
+      "items": [
+        "convite acima da cota não cria linha nem manda o link: a equipe mostra seat_limit_reached e a ficha é o lugar de subir o teto",
+        "superadmin não consegue reduzir o teto abaixo de quem já está dentro. Ninguém é expulso por um número menor",
+        "assistentes desligados: a escrita responde modulo_indisponivel e a RLS recusa. A lista de assistentes continua abrindo para quem já lia",
+        "revogar a pessoa apaga a concessão. Voltar à empresa não traz o poder extra calado"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Não-ligações deliberadas",
+      "items": [
+        "settings.plan não decide assento. O plano ainda é rótulo. A cobrança futura escreve seat_limit",
+        "credencial de IA não tem linha em member_grants e a policy dela não mudou",
+        "a RLS de follow-up continua qualquer membro. Apertar isso tiraria leitura de quem já entra. A escrita do bot fica na rota",
+        "impersonate não passa pelo interruptor de assistentes: suporte continua operando a empresa"
+      ]
+    }
+  ]
+}

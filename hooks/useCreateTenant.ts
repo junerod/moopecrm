@@ -14,6 +14,8 @@ export interface CreateTenantPayload {
   plan?: "standard" | "pro" | "enterprise";
   owner_email: string;
   owner_password?: string;
+  seat_limit?: number;
+  assistentes_habilitados?: boolean;
 }
 
 export interface CreateTenantResponse {

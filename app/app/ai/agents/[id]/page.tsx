@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { podeGravarAssistente } from "@/lib/auth/concessoes";
+import { assistentesLigados, lerConcessoes } from "@/lib/auth/ler-concessoes";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { listSelectableChannels } from "@/lib/channels/selectable";
 import { createClient } from "@/lib/supabase/server";
@@ -64,9 +66,13 @@ export default async function AgentEditorPage({
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
-  if (ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) {
-    redirect("/403");
-  }
+  const concessoes = await lerConcessoes(activeOrg.orgId, user.id);
+  const ligados = await assistentesLigados(activeOrg.orgId);
+  const podeEntrar =
+    user.is_platform_admin ||
+    ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager ||
+    concessoes.includes("ai.agents.manage");
+  if (!podeEntrar) redirect("/403");
 
   const supabase = await createClient();
   const { data: agentRow } = await supabase
@@ -79,7 +85,9 @@ export default async function AgentEditorPage({
   if (!agentRow) notFound();
 
   let agent = agentRow as unknown as AgentRow;
-  const readOnly = ROLE_RANK[activeOrg.role] < ROLE_RANK.admin;
+  const readOnly = !(
+    user.is_platform_admin || podeGravarAssistente(activeOrg.role, concessoes, ligados)
+  );
 
   if (ehNomeDoExemploLocadora(agent.name) && !readOnly) {
     try {

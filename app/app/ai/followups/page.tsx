@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
+import { podeGravarBot } from "@/lib/auth/concessoes";
+import { assistentesLigados, lerConcessoes } from "@/lib/auth/ler-concessoes";
 import { createClient } from "@/lib/supabase/server";
 import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import { AppIcon } from "@/components/ds/AppIcon";
@@ -59,7 +60,10 @@ export default async function FollowupFlowsPage() {
     .order("updated_at", { ascending: false });
 
   const flows = (data ?? []) as unknown as FollowupFlowPointerRow[];
-  const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
+  const concessoes = await lerConcessoes(activeOrg.orgId, user.id);
+  const ligados = await assistentesLigados(activeOrg.orgId);
+  const canWrite =
+    user.is_platform_admin || podeGravarBot(activeOrg.role, concessoes, ligados);
   const silencio = flows.find((f) =>
     ehFollowupDeSilencio({
       name: f.name,

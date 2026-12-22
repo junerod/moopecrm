@@ -28,6 +28,8 @@ const createSchema = z.object({
   legal_name: z.string().min(2).max(255).optional(),
   cnpj: z.string().optional(),
   plan: z.enum(["standard", "pro", "enterprise"]).default("standard"),
+  seat_limit: z.coerce.number().int().min(0).max(10000).default(5),
+  assistentes_habilitados: z.boolean().default(true),
   owner_email: z.string().email(),
   owner_password: z
     .string()
@@ -195,8 +197,17 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const { display_name, slug, legal_name, cnpj, plan, owner_email, owner_password } =
-    parsed.data;
+  const {
+    display_name,
+    slug,
+    legal_name,
+    cnpj,
+    plan,
+    seat_limit,
+    assistentes_habilitados,
+    owner_email,
+    owner_password,
+  } = parsed.data;
   const admin = createAdminClient();
 
   const { data: org, error: insertError } = await admin
@@ -210,6 +221,8 @@ export async function POST(req: NextRequest) {
       // marcador de onboarding é onboarded_at null (mesmo modelo do signup).
       status: "active",
       settings: { plan, ai_mode: "off" },
+      seat_limit,
+      assistentes_habilitados,
       created_by: adminCtx.user.id,
     })
     .select("id, slug, display_name")
@@ -238,6 +251,8 @@ export async function POST(req: NextRequest) {
       slug: org.slug,
       display_name: org.display_name,
       plan,
+      seat_limit,
+      assistentes_habilitados,
       owner_email_hash: owner_email
         ? Buffer.from(owner_email.trim().toLowerCase())
             .toString("hex")

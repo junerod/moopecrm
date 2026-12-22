@@ -23,6 +23,7 @@ import type { NextResponse } from "next/server";
 
 import { fail, type ApiError } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { ehConcessao, type Concessao } from "@/lib/auth/concessoes";
 import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK, type ActiveOrg, type AuthUser, type Role } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
@@ -171,7 +172,34 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
     };
   }
 
+  const porta = resource ? ESCRITA_DELEGAVEL[resource] : undefined;
+  if (porta && min === porta.min && (await assistentesDesligados(supabase, org.orgId))) {
+    return {
+      ok: false,
+      response: fail(
+        "modulo_indisponivel",
+        "Esta empresa não tem assistentes liberados. Quem administra a instalação liga isso na ficha do tenant.",
+        403,
+        { requestId },
+      ),
+    };
+  }
+
   if (rank < ROLE_RANK[min]) {
+    if (porta && min === porta.min && (await temConcessao(supabase, org.orgId, user.id, porta.concessao))) {
+      if (await mfaEmDivida()) {
+        return {
+          ok: false,
+          response: fail(
+            "mfa_required",
+            "Esta sessão precisa da verificação em duas etapas. Entre novamente com o código do aplicativo.",
+            403,
+            { requestId },
+          ),
+        };
+      }
+      return { ok: true, user, org: { ...org, role: effectiveRole as Role } };
+    }
     // Fire-and-forget: falha de audit alerta, não bloqueia o 403.
     void audit({
       action: "authz.denied",
@@ -190,4 +218,45 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
   }
 
   return { ok: true, user, org: { ...org, role: effectiveRole as Role } };
+}
+
+/**
+ * Escrita de assistente e de bot. O papel continua abrindo a porta.
+ * A concessão abre a mesma porta para quem o admin da empresa marcou,
+ * e só se o superadmin deixou assistentes ligados nesta organização.
+ * Credencial não está neste mapa.
+ */
+const ESCRITA_DELEGAVEL: Record<string, { min: Role; concessao: Concessao }> = {
+  ai_agents: { min: "admin", concessao: "ai.agents.manage" },
+  followup_flows: { min: "manager", concessao: "ai.bots.manage" },
+};
+
+async function assistentesDesligados(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  orgId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("assistentes_habilitados")
+    .eq("id", orgId)
+    .maybeSingle();
+  if (error || !data) return false;
+  return data.assistentes_habilitados === false;
+}
+
+async function temConcessao(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  orgId: string,
+  userId: string,
+  concessao: Concessao,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("member_grants")
+    .select("capability")
+    .eq("organization_id", orgId)
+    .eq("user_id", userId)
+    .eq("capability", concessao)
+    .maybeSingle();
+  if (error || !data) return false;
+  return ehConcessao(data.capability) && data.capability === concessao;
 }

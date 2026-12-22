@@ -5660,13 +5660,75 @@ export type Database = {
           },
         ]
       }
+      member_grants: {
+        Row: {
+          capability: string
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          user_id: string
+        }
+        Insert: {
+          capability: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          user_id: string
+        }
+        Update: {
+          capability?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      team_invites: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          organization_id: string
+          revoked_at: string | null
+          role: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          organization_id: string
+          revoked_at?: string | null
+          role: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          organization_id?: string
+          revoked_at?: string | null
+          role?: string
+        }
+        Relationships: []
+      }
       organizations: {
         Row: {
           ai_budget_cents: number | null
+          assistentes_habilitados: boolean
           cnpj: string | null
           created_at: string
           created_by: string | null
           display_name: string
+          seat_limit: number
           dpo_email: string | null
           id: string
           legal_name: string
@@ -5688,10 +5750,12 @@ export type Database = {
         }
         Insert: {
           ai_budget_cents?: number | null
+          assistentes_habilitados?: boolean
           cnpj?: string | null
           created_at?: string
           created_by?: string | null
           display_name: string
+          seat_limit?: number
           dpo_email?: string | null
           id?: string
           legal_name: string
@@ -5713,10 +5777,12 @@ export type Database = {
         }
         Update: {
           ai_budget_cents?: number | null
+          assistentes_habilitados?: boolean
           cnpj?: string | null
           created_at?: string
           created_by?: string | null
           display_name?: string
+          seat_limit?: number
           dpo_email?: string | null
           id?: string
           legal_name?: string

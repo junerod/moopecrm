@@ -33,6 +33,8 @@ const formSchema = z.object({
   legal_name: z.string().min(2).max(255).optional().or(z.literal("")),
   cnpj: z.string().optional().or(z.literal("")),
   plan: z.enum(["standard", "pro", "enterprise"]),
+  seat_limit: z.number().int().min(0).max(10000),
+  assistentes_habilitados: z.boolean(),
   owner_email: z.string().email("E-mail inválido"),
   owner_password: z
     .string()
@@ -87,6 +89,8 @@ export function NewTenantForm() {
       legal_name: "",
       cnpj: "",
       plan: "standard",
+      seat_limit: 5,
+      assistentes_habilitados: true,
       owner_email: "",
       owner_password: "",
     },
@@ -126,6 +130,8 @@ export function NewTenantForm() {
         legal_name: values.legal_name || undefined,
         cnpj: values.cnpj || undefined,
         plan: values.plan,
+        seat_limit: values.seat_limit,
+        assistentes_habilitados: values.assistentes_habilitados,
         owner_email: values.owner_email,
         owner_password: values.owner_password || undefined,
       });
@@ -271,6 +277,30 @@ export function NewTenantForm() {
                 <p className="text-xs text-error-fg">{errors.plan.message}</p>
               )}
             </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="seat_limit">Subusuários liberados</Label>
+              <Input
+                id="seat_limit"
+                type="number"
+                min={0}
+                max={10000}
+                inputMode="numeric"
+                {...register("seat_limit", { valueAsNumber: true })}
+                aria-invalid={!!errors.seat_limit}
+              />
+              <p className="text-xs text-muted-foreground">
+                Além do responsável. Empresa nova nasce com 5. Dá para mudar depois na ficha.
+              </p>
+              {errors.seat_limit && (
+                <p className="text-xs text-error-fg">{errors.seat_limit.message}</p>
+              )}
+            </div>
+
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" {...register("assistentes_habilitados")} />
+              Pode criar assistentes e bots
+            </label>
 
             {/* owner_email */}
             <div className="space-y-1.5">

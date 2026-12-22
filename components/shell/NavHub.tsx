@@ -10,6 +10,7 @@ interface NavHubProps {
   group: NavGroupId;
   isPlatformAdmin: boolean;
   role: Role | null;
+  concessoes?: readonly string[];
   title: string;
   subtitle: string;
   children?: ReactNode;
@@ -47,12 +48,13 @@ export function NavHub({
   group,
   isPlatformAdmin,
   role,
+  concessoes,
   title,
   subtitle,
   children,
   apresentacao = "grade",
 }: NavHubProps) {
-  const secoes = hubSections(group, isPlatformAdmin, role);
+  const secoes = hubSections(group, isPlatformAdmin, role, concessoes);
   const lista = apresentacao === "lista";
 
   return (

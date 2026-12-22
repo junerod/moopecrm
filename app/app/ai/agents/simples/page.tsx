@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
+import { podeGravarAssistente } from "@/lib/auth/concessoes";
+import { assistentesLigados, lerConcessoes } from "@/lib/auth/ler-concessoes";
 import { lerAiMode } from "@/lib/ai/execucao/modos";
 import { lerColecoesDoSettings } from "@/lib/ai/knowledge/colecoes";
 import { listSelectableChannels } from "@/lib/channels/selectable";
@@ -15,7 +16,11 @@ export default async function AssistenteSimplesPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
-  if (ROLE_RANK[activeOrg.role] < ROLE_RANK.admin) redirect("/403");
+  const concessoes = await lerConcessoes(activeOrg.orgId, user.id);
+  const ligados = await assistentesLigados(activeOrg.orgId);
+  if (!user.is_platform_admin && !podeGravarAssistente(activeOrg.role, concessoes, ligados)) {
+    redirect("/403");
+  }
 
   const supabase = await createClient();
   const [canais, org] = await Promise.all([

@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
+import { podeGravarBot } from "@/lib/auth/concessoes";
+import { assistentesLigados, lerConcessoes } from "@/lib/auth/ler-concessoes";
 import { createClient } from "@/lib/supabase/server";
 import type { FollowupFlowDetailRow } from "@/hooks/followup/useFollowupFlow";
 import { FlowBuilder } from "./_components/FlowBuilder";
@@ -24,7 +25,9 @@ export default async function FollowupFlowBuilderPage({
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
-  if (ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) {
+  const concessoes = await lerConcessoes(activeOrg.orgId, user.id);
+  const ligados = await assistentesLigados(activeOrg.orgId);
+  if (!user.is_platform_admin && !podeGravarBot(activeOrg.role, concessoes, ligados)) {
     redirect("/403");
   }
 

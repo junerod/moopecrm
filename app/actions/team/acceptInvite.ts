@@ -14,12 +14,13 @@ import { redirect } from "next/navigation";
 
 import { audit } from "@/lib/audit";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
+import { aindaCabe, retratoDeAssentos } from "@/lib/auth/ler-concessoes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type AcceptInviteResult =
   | { ok: true }
-  | { ok: false; error: "invalid_or_expired" | "email_mismatch" | "not_authenticated" | "internal_error"; message?: string; expectedEmail?: string };
+  | { ok: false; error: "invalid_or_expired" | "email_mismatch" | "not_authenticated" | "seat_limit_reached" | "internal_error"; message?: string; expectedEmail?: string };
 
 export async function acceptInviteAction(token: string): Promise<AcceptInviteResult> {
   const payload = verifyInviteToken(token);
@@ -51,6 +52,34 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
     .maybeSingle();
   if (fetchErr) {
     return { ok: false, error: "internal_error", message: fetchErr.message };
+  }
+
+  const jaAtivo = Boolean(existing?.id && !existing.revoked_at);
+  const agora = new Date().toISOString();
+  const { data: pendente, error: pendenteErr } = await db
+    .from("team_invites")
+    .select("id")
+    .eq("organization_id", payload.organization_id)
+    .eq("email", inviteEmail)
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .gt("expires_at", agora)
+    .limit(1);
+  if (pendenteErr) {
+    return { ok: false, error: "internal_error", message: pendenteErr.message };
+  }
+  if (!jaAtivo && (pendente ?? []).length === 0) {
+    const retrato = await retratoDeAssentos(db, payload.organization_id);
+    if (!retrato) {
+      return { ok: false, error: "internal_error", message: "Não consegui contar os assentos." };
+    }
+    if (!aindaCabe(retrato, 1)) {
+      return {
+        ok: false,
+        error: "seat_limit_reached",
+        message: "Esta empresa já usou todos os subusuários liberados.",
+      };
+    }
   }
 
   const nowIso = new Date().toISOString();
@@ -97,6 +126,15 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
       resourceId: inserted.id,
       metadata: { invite_id: payload.invite_id, role: payload.role },
     });
+  }
+
+  if ((pendente ?? []).length > 0) {
+    await db
+      .from("team_invites")
+      .update({ accepted_at: nowIso })
+      .eq("organization_id", payload.organization_id)
+      .eq("email", inviteEmail)
+      .is("accepted_at", null);
   }
 
   redirect("/app/inbox");

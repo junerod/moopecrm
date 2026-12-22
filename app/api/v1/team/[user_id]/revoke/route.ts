@@ -62,6 +62,15 @@ export async function POST(
     }
   }
 
+  const { error: grantErr } = await supabase
+    .from("member_grants")
+    .delete()
+    .eq("organization_id", activeOrg.orgId)
+    .eq("user_id", targetUserId);
+  if (grantErr && grantErr.code !== "PGRST205" && grantErr.code !== "42P01") {
+    return fail("internal_error", grantErr.message, 500, { requestId });
+  }
+
   const nowIso = new Date().toISOString();
   const { error: updErr } = await supabase
     .from("user_organizations")

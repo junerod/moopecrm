@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
+import { podeGravarAssistente } from "@/lib/auth/concessoes";
+import { assistentesLigados, lerConcessoes } from "@/lib/auth/ler-concessoes";
 import { listSelectableChannels } from "@/lib/channels/selectable";
 import { createClient } from "@/lib/supabase/server";
 import type { CredentialRow } from "@/hooks/ai/useCredentials";
@@ -34,7 +35,9 @@ export default async function NewAgentPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
-  if (ROLE_RANK[activeOrg.role] < ROLE_RANK.admin) {
+  const concessoes = await lerConcessoes(activeOrg.orgId, user.id);
+  const ligados = await assistentesLigados(activeOrg.orgId);
+  if (!user.is_platform_admin && !podeGravarAssistente(activeOrg.role, concessoes, ligados)) {
     redirect("/403");
   }
 

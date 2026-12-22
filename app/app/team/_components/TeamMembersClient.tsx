@@ -37,6 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DefinirSenhaDeMembroDialog } from "@/components/auth/DefinirSenhaDeMembroDialog";
+import { ConcessoesDoMembroDialog } from "./ConcessoesDoMembroDialog";
 import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { ROLES, type Role } from "@/lib/schemas/team";
@@ -54,6 +55,7 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
 
   const [revokeDialog, setRevokeDialog] = useState<TeamMember | null>(null);
   const [senhaDialog, setSenhaDialog] = useState<TeamMember | null>(null);
+  const [concessoesDialog, setConcessoesDialog] = useState<TeamMember | null>(null);
   const [senhaPending, setSenhaPending] = useState(false);
 
   if (isLoading) {
@@ -140,6 +142,9 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
                           <DropdownMenuItem onClick={() => setSenhaDialog(m)}>
                             Definir senha
                           </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setConcessoesDialog(m)}>
+                            Permissões
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
                             onClick={() => setRevokeDialog(m)}
@@ -158,6 +163,12 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
           </TableBody>
         </Table>
       </div>
+
+      <ConcessoesDoMembroDialog
+        userId={concessoesDialog?.user_id ?? null}
+        nome={concessoesDialog?.full_name ?? concessoesDialog?.email ?? "esta pessoa"}
+        onClose={() => setConcessoesDialog(null)}
+      />
 
       <DefinirSenhaDeMembroDialog
         open={!!senhaDialog}

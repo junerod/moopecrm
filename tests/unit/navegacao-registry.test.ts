@@ -228,3 +228,11 @@ describe("searchable", () => {
     expect(hrefs).not.toContain("/app/audit");
   });
 });
+
+describe("concessão no menu", () => {
+  it("agente com permissão de assistente vê a tela, e sem ela não vê", () => {
+    expect(canSee(dest("/app/ai/agents"), false, "agent")).toBe(false);
+    expect(canSee(dest("/app/ai/agents"), false, "agent", ["ai.agents.manage"])).toBe(true);
+    expect(canSee(dest("/app/ai/credentials"), false, "agent", ["ai.agents.manage"])).toBe(false);
+  });
+});

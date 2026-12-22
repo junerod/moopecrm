@@ -9,6 +9,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { UsersThree } from "@/lib/ui/icons";
 
+import { AssentosDaEquipe } from "./_components/AssentosDaEquipe";
 import { AttendantsClient } from "./_components/AttendantsClient";
 import { TeamMembersClient } from "./_components/TeamMembersClient";
 
@@ -36,6 +37,8 @@ export default async function TeamPage() {
           ) : null
         }
       />
+
+      <AssentosDaEquipe />
 
       <Tabs defaultValue="members" className="flex flex-1 flex-col">
         <TabsList>

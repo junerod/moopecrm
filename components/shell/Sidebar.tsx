@@ -9,6 +9,7 @@ import { tomDaNav } from "@/lib/design-system/tones";
 import { Car, CaretDoubleLeft, CaretDoubleRight, Gear, Question, Robot, ShieldCheck, Storefront } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { toggleSidebar } from "@/app/actions/shell/toggleSidebar";
+import { useMinhasConcessoes } from "@/hooks/team/useMinhasConcessoes";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { ConnectionHealthDot } from "@/components/connections/ConnectionHealthDot";
 import { VersionFooter } from "@/components/shell/VersionFooter";
@@ -65,11 +66,18 @@ export function SidebarContent({
   const ajudaAberta = search.get(PARAM_AJUDA) !== null || pathname.startsWith("/app/manual");
   const [isPending, startTransition] = useTransition();
   const { user, activeOrg } = useAuth();
+  const concessoes = useMinhasConcessoes();
+  const capacidades = concessoes.data?.data.capabilities;
   const modulos = useModulos();
-  const todos = sidebarGroups(user.is_platform_admin, activeOrg?.role ?? null, {
-    catalogo: modulos.data?.data.catalogo === true,
-    diagnostico: modulos.data ? modulos.data.data.diagnostico === true : true,
-  });
+  const todos = sidebarGroups(
+    user.is_platform_admin,
+    activeOrg?.role ?? null,
+    {
+      catalogo: modulos.data?.data.catalogo === true,
+      diagnostico: modulos.data ? modulos.data.data.diagnostico === true : true,
+    },
+    capacidades,
+  );
   // Configurações sai da área que rola e vai para o rodapé fixo: medido em
   // 1280x768, ele caía fora da dobra mesmo em telas de 1080px.
   const grupos = todos.filter((g) => g.group.id !== GRUPO_NO_RODAPE);
