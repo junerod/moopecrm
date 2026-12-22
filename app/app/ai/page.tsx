@@ -1,5 +1,7 @@
 import { NavHub } from "@/components/shell/NavHub";
+import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { lerConcessoes } from "@/lib/auth/ler-concessoes";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +18,7 @@ export default async function AiHubPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   const concessoes = activeOrg ? await lerConcessoes(activeOrg.orgId, user.id) : [];
+  const acesso = activeOrg ? await lerAcesso(createAdminClient(), activeOrg.orgId, user.id) : null;
 
   return (
     <NavHub
@@ -23,6 +26,7 @@ export default async function AiHubPage() {
       isPlatformAdmin={user.is_platform_admin}
       role={activeOrg?.role ?? null}
       concessoes={concessoes}
+      acesso={acesso}
       title="Agente de IA"
       subtitle="Cada linha abre uma tela. O que está ligado, pausado ou parado fica na lista de assistentes e de bots."
       apresentacao="lista"

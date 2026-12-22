@@ -23,7 +23,10 @@ import type { NextResponse } from "next/server";
 
 import { fail, type ApiError } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { podeOperarModulo, podeVerModulo, type ModuloDeAcesso } from "@/lib/auth/acesso";
 import { ehConcessao, type Concessao } from "@/lib/auth/concessoes";
+import { lerAcesso } from "@/lib/auth/ler-acesso";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK, type ActiveOrg, type AuthUser, type Role } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +49,10 @@ interface RequireRoleOpts {
    * NUNCA do body. O role vem de `fn_user_role_in_org(p_org)` nessa org.
    */
   organizationId?: string;
+  /** Módulo desta rota. Sem isto, só o papel decide — o comportamento de hoje. */
+  modulo?: ModuloDeAcesso;
+  /** consulta = pode ler. opera = pode gravar. Default: consulta. */
+  nivel?: "consulta" | "opera";
 }
 
 /**
@@ -53,7 +60,7 @@ interface RequireRoleOpts {
  * `if (!authz.ok) return authz.response;`
  */
 export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promise<RoleCheck> {
-  const { requestId, resource, allowPlatformAdmin = false, organizationId } = opts;
+  const { requestId, resource, allowPlatformAdmin = false, organizationId, modulo, nivel } = opts;
 
   const user = await loadAuthUser();
   if (!user) {
@@ -96,6 +103,9 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
   if (allowPlatformAdmin && user.is_platform_admin) {
     return { ok: true, user, org };
   }
+
+  const barrado = await barrarModulo(user, org, modulo, nivel, requestId, resource);
+  if (barrado) return barrado;
 
   // Impersonate já escolheu esta empresa e concedeu admin (escolherOrgAtiva).
   // Sem este ramo, fn_user_role_in_org devolve vazio — o superadmin não é
@@ -186,6 +196,20 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
   }
 
   if (rank < ROLE_RANK[min]) {
+    if (modulo && (await moduloAbreSemOPapel(user, org, modulo, nivel))) {
+      if (await mfaEmDivida()) {
+        return {
+          ok: false,
+          response: fail(
+            "mfa_required",
+            "Esta sessão precisa da verificação em duas etapas. Entre novamente com o código do aplicativo.",
+            403,
+            { requestId },
+          ),
+        };
+      }
+      return { ok: true, user, org: { ...org, role: effectiveRole as Role } };
+    }
     if (porta && min === porta.min && (await temConcessao(supabase, org.orgId, user.id, porta.concessao))) {
       if (await mfaEmDivida()) {
         return {
@@ -259,4 +283,54 @@ async function temConcessao(
     .maybeSingle();
   if (error || !data) return false;
   return ehConcessao(data.capability) && data.capability === concessao;
+}
+
+async function barrarModulo(
+  user: AuthUser,
+  org: ActiveOrg,
+  modulo: ModuloDeAcesso | undefined,
+  nivel: "consulta" | "opera" | undefined,
+  requestId: string | undefined,
+  resource: string | undefined,
+): Promise<RoleCheck | null> {
+  if (!modulo) return null;
+  if (user.is_platform_admin && org.impersonating) return null;
+  const retrato = await lerAcesso(createAdminClient(), org.orgId, user.id);
+  const papel = org.role;
+  const ve = podeVerModulo(retrato, modulo, { role: papel, minRole: "viewer" });
+  const opera = podeOperarModulo(retrato, modulo);
+  const falta = !ve || (nivel === "opera" && !opera);
+  if (!falta) return null;
+  void audit({
+    action: "authz.denied",
+    actorUserId: user.id,
+    organizationId: org.orgId,
+    resourceType: resource ?? null,
+    requestId,
+    metadata: { reason: "modulo", modulo, nivel: nivel ?? "consulta" },
+  });
+  return {
+    ok: false,
+    response: fail(
+      "modulo_indisponivel",
+      nivel === "opera"
+        ? "Você pode consultar isto, mas não alterar."
+        : "Este módulo não está liberado para você.",
+      403,
+      { requestId },
+    ),
+  };
+}
+
+async function moduloAbreSemOPapel(
+  user: AuthUser,
+  org: ActiveOrg,
+  modulo: ModuloDeAcesso,
+  nivel: "consulta" | "opera" | undefined,
+): Promise<boolean> {
+  const retrato = await lerAcesso(createAdminClient(), org.orgId, user.id);
+  if (!retrato.personalizado || retrato.responsavel) return false;
+  if (!podeVerModulo(retrato, modulo, { role: org.role, minRole: "viewer" })) return false;
+  if (nivel === "opera" && !podeOperarModulo(retrato, modulo)) return false;
+  return true;
 }

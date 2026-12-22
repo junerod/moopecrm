@@ -26,7 +26,7 @@ export default async function TeamPage() {
         ajuda={<AjudaPadrao id="equipe" />}
         icon={<AppIcon icon={UsersThree} tone="teal" size="lg" />}
         titulo="Equipe"
-        descricao="O responsável da empresa e os subusuários. A função é o trabalho de cada um. A permissão extra soma o que ele pode gravar."
+        descricao="O responsável e os subusuários. A função é o trabalho. O acesso diz o que cada um vê, consulta ou opera — inclusive quais funis."
         acoes={isAdmin ? <BotaoDeSubusuario /> : null}
       />
 

@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PRESETS, type PresetDeAcesso } from "@/lib/auth/acesso";
 import { ROTULO_DO_PAPEL } from "@/lib/auth/types";
 import { ROLES, type Role } from "@/lib/schemas/team";
 
@@ -25,6 +26,7 @@ interface ResultState {
 export function InviteForm() {
   const [emailsRaw, setEmailsRaw] = useState("");
   const [role, setRole] = useState<Role>("agent");
+  const [preset, setPreset] = useState<PresetDeAcesso>("papel");
   const [result, setResult] = useState<ResultState | null>(null);
   const invite = useInviteMembers();
   const assentos = useAssentosDaEmpresa();
@@ -57,7 +59,7 @@ export function InviteForm() {
     }
     try {
       const res = await invite.mutateAsync({
-        invitations: unique.map((email) => ({ email, role })),
+        invitations: unique.map((email) => ({ email, role, preset })),
       });
       setResult(res.data);
       const ok = res.data.sent.length;
@@ -96,6 +98,23 @@ export function InviteForm() {
               ))}
             </SelectContent>
           </Select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="preset">O que esta pessoa vai ver</Label>
+          <Select value={preset} onValueChange={(v) => setPreset(v as PresetDeAcesso)}>
+            <SelectTrigger id="preset">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="papel">Como a função</SelectItem>
+              <SelectItem value="atendimento">{PRESETS.atendimento.titulo}</SelectItem>
+              <SelectItem value="campanhas">{PRESETS.campanhas.titulo}</SelectItem>
+              <SelectItem value="atendimento_e_campanhas">{PRESETS.atendimento_e_campanhas.titulo}</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            Depois do aceite, em Equipe, dá para escolher módulo por módulo e quais funis a pessoa vê e atende.
+          </p>
         </div>
         <p className="text-sm text-muted-foreground">
           {assentos.isLoading

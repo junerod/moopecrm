@@ -15,6 +15,8 @@ export interface CreateTenantPayload {
   owner_email: string;
   owner_password?: string;
   seat_limit?: number;
+  assistant_limit?: number;
+  bot_limit?: number;
   assistentes_habilitados?: boolean;
 }
 

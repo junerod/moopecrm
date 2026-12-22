@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useModulos } from "@/hooks/modulos/useModulos";
+import { useMeuAcesso } from "@/hooks/team/useMeuAcesso";
 import { useMinhasConcessoes } from "@/hooks/team/useMinhasConcessoes";
 import { PORTA_DA_PLATAFORMA } from "@/lib/navigation/porta-da-plataforma";
 import {
@@ -65,6 +66,8 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
   const modulos = useModulos();
   const concessoes = useMinhasConcessoes();
   const capacidades = concessoes.data?.data.capabilities;
+  const acesso = useMeuAcesso();
+  const retrato = acesso.data?.data ?? null;
   const visiveis = useMemo(() => {
     const doTenant = searchable(
       user.is_platform_admin,
@@ -74,6 +77,7 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
         diagnostico: modulos.data ? modulos.data.data.diagnostico === true : true,
       },
       capacidades,
+      retrato,
     );
     if (!user.is_platform_admin) return doTenant;
     const porta: NavDestination = {
@@ -91,6 +95,7 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
     modulos.data?.data.catalogo,
     modulos.data?.data.diagnostico,
     capacidades,
+    retrato,
   ]);
 
   const resultados = useMemo(() => {

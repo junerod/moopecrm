@@ -5660,6 +5660,51 @@ export type Database = {
           },
         ]
       }
+      member_access: {
+        Row: {
+          funil_escopo: string
+          organization_id: string
+          personalizado: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          funil_escopo?: string
+          organization_id: string
+          personalizado?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          funil_escopo?: string
+          organization_id?: string
+          personalizado?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      member_module_access: {
+        Row: {
+          module_key: string
+          nivel: string
+          organization_id: string
+          user_id: string
+        }
+        Insert: {
+          module_key: string
+          nivel: string
+          organization_id: string
+          user_id: string
+        }
+        Update: {
+          module_key?: string
+          nivel?: string
+          organization_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       member_grants: {
         Row: {
           capability: string
@@ -5696,6 +5741,7 @@ export type Database = {
           id: string
           organization_id: string
           revoked_at: string | null
+          preset: string
           role: string
         }
         Insert: {
@@ -5705,6 +5751,7 @@ export type Database = {
           expires_at: string
           id?: string
           organization_id: string
+          preset?: string
           revoked_at?: string | null
           role: string
         }
@@ -5715,8 +5762,30 @@ export type Database = {
           expires_at?: string
           id?: string
           organization_id?: string
+          preset?: string
           revoked_at?: string | null
           role?: string
+        }
+        Relationships: []
+      }
+      organization_modules: {
+        Row: {
+          enabled: boolean
+          module_key: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          enabled?: boolean
+          module_key: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          module_key?: string
+          organization_id?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -5724,6 +5793,8 @@ export type Database = {
         Row: {
           ai_budget_cents: number | null
           assistentes_habilitados: boolean
+          assistant_limit: number
+          bot_limit: number
           cnpj: string | null
           created_at: string
           created_by: string | null
@@ -5751,6 +5822,8 @@ export type Database = {
         Insert: {
           ai_budget_cents?: number | null
           assistentes_habilitados?: boolean
+          assistant_limit?: number
+          bot_limit?: number
           cnpj?: string | null
           created_at?: string
           created_by?: string | null
@@ -5778,6 +5851,8 @@ export type Database = {
         Update: {
           ai_budget_cents?: number | null
           assistentes_habilitados?: boolean
+          assistant_limit?: number
+          bot_limit?: number
           cnpj?: string | null
           created_at?: string
           created_by?: string | null
@@ -6612,6 +6687,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_pipeline_access: {
+        Row: {
+          organization_id: string
+          pipeline_id: string
+          pode_atender: boolean
+          pode_ver: boolean
+          user_id: string
+        }
+        Insert: {
+          organization_id: string
+          pipeline_id: string
+          pode_atender?: boolean
+          pode_ver?: boolean
+          user_id: string
+        }
+        Update: {
+          organization_id?: string
+          pipeline_id?: string
+          pode_atender?: boolean
+          pode_ver?: boolean
+          user_id?: string
+        }
+        Relationships: []
       }
       user_organizations: {
         Row: {

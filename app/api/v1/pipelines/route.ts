@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("manager", { requestId, resource: "pipelines" });
+  const authz = await requireRole("manager", { requestId, resource: "pipelines", modulo: "funis", nivel: "consulta" });
   if (!authz.ok) return authz.response;
 
   const supabase = await createClient();
@@ -67,7 +67,7 @@ function etapasIniciais(orgId: string, pipelineId: string) {
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("manager", { requestId, resource: "crm_pipelines" });
+  const authz = await requireRole("manager", { requestId, resource: "crm_pipelines", modulo: "funis", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const orgId = authz.org.orgId;
 

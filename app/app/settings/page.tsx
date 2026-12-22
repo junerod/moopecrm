@@ -2,7 +2,9 @@ import Link from "next/link";
 
 import { NavHub } from "@/components/shell/NavHub";
 import { Card } from "@/components/ui/card";
+import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { PORTA_DA_PLATAFORMA } from "@/lib/navigation/porta-da-plataforma";
 import { ShieldCheck } from "@/lib/ui/icons";
 
@@ -28,12 +30,14 @@ export const dynamic = "force-dynamic";
 export default async function SettingsHubPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
+  const acesso = activeOrg ? await lerAcesso(createAdminClient(), activeOrg.orgId, user.id) : null;
 
   return (
     <NavHub
       group="organizacao"
       isPlatformAdmin={user.is_platform_admin}
       role={activeOrg?.role ?? null}
+      acesso={acesso}
       title="Configurações"
       subtitle="Sua conta, os dados da empresa e quem tem acesso ao quê."
     >

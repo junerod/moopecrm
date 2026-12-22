@@ -18,7 +18,7 @@ const createSchema = createCampanhaSchema;
 
 export async function GET(): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "campaigns" });
+  const authz = await requireRole("agent", { requestId, resource: "campaigns", modulo: "campanhas", nivel: "consulta" });
   if (!authz.ok) return authz.response;
 
   const supabase = await createClient();
@@ -110,7 +110,7 @@ export async function GET(): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("manager", { requestId, resource: "campaigns" });
+  const authz = await requireRole("manager", { requestId, resource: "campaigns", modulo: "campanhas", nivel: "opera" });
   if (!authz.ok) return authz.response;
 
   let corpo: unknown;

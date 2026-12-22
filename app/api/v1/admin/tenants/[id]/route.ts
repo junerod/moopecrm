@@ -43,6 +43,8 @@ export async function GET(
       created_at,
       settings,
       seat_limit,
+      assistant_limit,
+      bot_limit,
       assistentes_habilitados
     `,
     )
@@ -124,6 +126,8 @@ export async function GET(
   };
 
   const retrato = await retratoDeAssentos(admin, id);
+  const { cotasDaEmpresa } = await import("@/lib/auth/ler-acesso");
+  const cotas = await cotasDaEmpresa(admin, id);
 
   // Audit lightweight — fire-and-forget
   void audit({
@@ -144,6 +148,8 @@ export async function GET(
       counts: {
         ...counts,
         subusuarios_usados: retrato?.usados ?? null,
+        assistentes_usados: cotas?.assistentes ?? null,
+        bots_usados: cotas?.bots ?? null,
       },
     },
     { requestId },

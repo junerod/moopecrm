@@ -26,7 +26,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   // Sem org ativa a lista NÃO pode parecer vazia: isso esconde contato
   // recém-gravado (Maria Silva no piloto) e o comercial conclui que "não salvou".
-  const authz = await requireRole("viewer", { requestId, resource: "contacts" });
+  const authz = await requireRole("viewer", { requestId, resource: "contacts", modulo: "contatos", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const supabase = await createClient();
 
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
   const supabase = await createClient();
   // spec 13 §4: escrita é agent+ (viewer é read-only).
-  const authz = await requireRole("agent", { requestId, resource: "contacts" });
+  const authz = await requireRole("agent", { requestId, resource: "contacts", modulo: "contatos", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const user = authz.user;
   const activeOrg = authz.org;

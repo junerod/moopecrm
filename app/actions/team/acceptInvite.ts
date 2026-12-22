@@ -58,7 +58,7 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
   const agora = new Date().toISOString();
   const { data: pendente, error: pendenteErr } = await db
     .from("team_invites")
-    .select("id")
+    .select("id, preset")
     .eq("organization_id", payload.organization_id)
     .eq("email", inviteEmail)
     .is("accepted_at", null)
@@ -135,6 +135,11 @@ export async function acceptInviteAction(token: string): Promise<AcceptInviteRes
       .eq("organization_id", payload.organization_id)
       .eq("email", inviteEmail)
       .is("accepted_at", null);
+    const preset = pendente?.[0]?.preset ?? "papel";
+    if (preset !== "papel") {
+      const { aplicarPresetNoMembro } = await import("@/lib/auth/aplicar-preset");
+      await aplicarPresetNoMembro(db, payload.organization_id, user.id, preset);
+    }
   }
 
   redirect("/app/inbox");

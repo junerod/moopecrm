@@ -9,6 +9,7 @@ import { tomDaNav } from "@/lib/design-system/tones";
 import { Car, CaretDoubleLeft, CaretDoubleRight, Gear, Question, Robot, ShieldCheck, Storefront } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { toggleSidebar } from "@/app/actions/shell/toggleSidebar";
+import { useMeuAcesso } from "@/hooks/team/useMeuAcesso";
 import { useMinhasConcessoes } from "@/hooks/team/useMinhasConcessoes";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { ConnectionHealthDot } from "@/components/connections/ConnectionHealthDot";
@@ -68,6 +69,7 @@ export function SidebarContent({
   const { user, activeOrg } = useAuth();
   const concessoes = useMinhasConcessoes();
   const capacidades = concessoes.data?.data.capabilities;
+  const acesso = useMeuAcesso();
   const modulos = useModulos();
   const todos = sidebarGroups(
     user.is_platform_admin,
@@ -77,6 +79,7 @@ export function SidebarContent({
       diagnostico: modulos.data ? modulos.data.data.diagnostico === true : true,
     },
     capacidades,
+    acesso.data?.data ?? null,
   );
   // Configurações sai da área que rola e vai para o rodapé fixo: medido em
   // 1280x768, ele caía fora da dobra mesmo em telas de 1080px.

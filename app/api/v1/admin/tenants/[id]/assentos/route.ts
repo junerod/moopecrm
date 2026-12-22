@@ -18,6 +18,8 @@ export const dynamic = "force-dynamic";
 const bodySchema = z
   .object({
     seat_limit: z.number().int().min(0).max(10000),
+    assistant_limit: z.number().int().min(0).max(10000).optional(),
+    bot_limit: z.number().int().min(0).max(10000).optional(),
     assistentes_habilitados: z.boolean(),
   })
   .strict();
@@ -71,11 +73,15 @@ export async function PATCH(
     );
   }
 
+  const assistant_limit = parsed.data.assistant_limit ?? (parsed.data.assistentes_habilitados ? 5 : 0);
+  const bot_limit = parsed.data.bot_limit ?? (parsed.data.assistentes_habilitados ? 5 : 0);
   const { error } = await admin
     .from("organizations")
     .update({
       seat_limit: parsed.data.seat_limit,
-      assistentes_habilitados: parsed.data.assistentes_habilitados,
+      assistant_limit,
+      bot_limit,
+      assistentes_habilitados: assistant_limit > 0 || bot_limit > 0,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
@@ -92,7 +98,9 @@ export async function PATCH(
     requestId,
     metadata: {
       seat_limit: parsed.data.seat_limit,
-      assistentes_habilitados: parsed.data.assistentes_habilitados,
+      assistentes_habilitados: assistant_limit > 0 || bot_limit > 0,
+      assistant_limit,
+      bot_limit,
       usados: retrato.usados,
     },
   });
@@ -100,7 +108,9 @@ export async function PATCH(
   return ok(
     {
       seat_limit: parsed.data.seat_limit,
-      assistentes_habilitados: parsed.data.assistentes_habilitados,
+      assistant_limit,
+      bot_limit,
+      assistentes_habilitados: assistant_limit > 0 || bot_limit > 0,
       usados: retrato.usados,
     },
     { requestId },

@@ -16,6 +16,7 @@ export const inviteMemberSchema = z.object({
       z.object({
         email: z.string().email(),
         role: z.enum(ROLES),
+        preset: z.enum(["papel", "atendimento", "campanhas", "atendimento_e_campanhas"]).optional(),
       }),
     )
     .min(1)

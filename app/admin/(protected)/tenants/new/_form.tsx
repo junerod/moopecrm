@@ -34,6 +34,8 @@ const formSchema = z.object({
   cnpj: z.string().optional().or(z.literal("")),
   plan: z.enum(["standard", "pro", "enterprise"]),
   seat_limit: z.number().int().min(0).max(10000),
+  assistant_limit: z.number().int().min(0).max(10000),
+  bot_limit: z.number().int().min(0).max(10000),
   assistentes_habilitados: z.boolean(),
   owner_email: z.string().email("E-mail inválido"),
   owner_password: z
@@ -90,6 +92,8 @@ export function NewTenantForm() {
       cnpj: "",
       plan: "standard",
       seat_limit: 5,
+      assistant_limit: 5,
+      bot_limit: 5,
       assistentes_habilitados: true,
       owner_email: "",
       owner_password: "",
@@ -131,7 +135,9 @@ export function NewTenantForm() {
         cnpj: values.cnpj || undefined,
         plan: values.plan,
         seat_limit: values.seat_limit,
-        assistentes_habilitados: values.assistentes_habilitados,
+        assistant_limit: values.assistant_limit,
+        bot_limit: values.bot_limit,
+        assistentes_habilitados: values.assistant_limit > 0 || values.bot_limit > 0,
         owner_email: values.owner_email,
         owner_password: values.owner_password || undefined,
       });
@@ -279,7 +285,7 @@ export function NewTenantForm() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="seat_limit">Subusuários liberados</Label>
+              <Label htmlFor="seat_limit">Atendentes liberados</Label>
               <Input
                 id="seat_limit"
                 type="number"
@@ -297,10 +303,31 @@ export function NewTenantForm() {
               )}
             </div>
 
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" {...register("assistentes_habilitados")} />
-              Pode criar assistentes e bots
-            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="assistant_limit">Assistentes</Label>
+                <Input
+                  id="assistant_limit"
+                  type="number"
+                  min={0}
+                  max={10000}
+                  {...register("assistant_limit", { valueAsNumber: true })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="bot_limit">Bots</Label>
+                <Input
+                  id="bot_limit"
+                  type="number"
+                  min={0}
+                  max={10000}
+                  {...register("bot_limit", { valueAsNumber: true })}
+                />
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Cliente novo nasce com 5 atendentes, 5 assistentes e 5 bots. Zero desliga a criação.
+            </p>
 
             {/* owner_email */}
             <div className="space-y-1.5">

@@ -29,6 +29,8 @@ const createSchema = z.object({
   cnpj: z.string().optional(),
   plan: z.enum(["standard", "pro", "enterprise"]).default("standard"),
   seat_limit: z.coerce.number().int().min(0).max(10000).default(5),
+  assistant_limit: z.coerce.number().int().min(0).max(10000).default(5),
+  bot_limit: z.coerce.number().int().min(0).max(10000).default(5),
   assistentes_habilitados: z.boolean().default(true),
   owner_email: z.string().email(),
   owner_password: z
@@ -204,6 +206,8 @@ export async function POST(req: NextRequest) {
     cnpj,
     plan,
     seat_limit,
+    assistant_limit,
+    bot_limit,
     assistentes_habilitados,
     owner_email,
     owner_password,
@@ -222,7 +226,9 @@ export async function POST(req: NextRequest) {
       status: "active",
       settings: { plan, ai_mode: "off" },
       seat_limit,
-      assistentes_habilitados,
+      assistant_limit,
+      bot_limit,
+      assistentes_habilitados: assistant_limit > 0 || bot_limit > 0 || assistentes_habilitados,
       created_by: adminCtx.user.id,
     })
     .select("id, slug, display_name")

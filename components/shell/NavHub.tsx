@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AjudaDaTela } from "@/components/ajuda/AjudaDaTela";
 import { Card } from "@/components/ui/card";
+import type { RetratoDeAcesso } from "@/lib/auth/acesso";
 import type { Role } from "@/lib/auth/types";
 import { hubSections, type NavGroupId } from "@/lib/navigation/registry";
 
@@ -11,6 +12,7 @@ interface NavHubProps {
   isPlatformAdmin: boolean;
   role: Role | null;
   concessoes?: readonly string[];
+  acesso?: RetratoDeAcesso | null;
   title: string;
   subtitle: string;
   children?: ReactNode;
@@ -49,12 +51,13 @@ export function NavHub({
   isPlatformAdmin,
   role,
   concessoes,
+  acesso,
   title,
   subtitle,
   children,
   apresentacao = "grade",
 }: NavHubProps) {
-  const secoes = hubSections(group, isPlatformAdmin, role, concessoes);
+  const secoes = hubSections(group, isPlatformAdmin, role, concessoes, acesso);
   const lista = apresentacao === "lista";
 
   return (

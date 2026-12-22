@@ -20,6 +20,8 @@ export interface TenantOrganization {
   created_at: string;
   settings: Record<string, unknown> | null;
   seat_limit?: number;
+  assistant_limit?: number;
+  bot_limit?: number;
   assistentes_habilitados?: boolean;
 }
 
@@ -33,6 +35,8 @@ export interface TenantCounts {
   whatsapp_sessions_count: number;
   whatsapp_sessions_working: number;
   subusuarios_usados?: number | null;
+  assistentes_usados?: number | null;
+  bots_usados?: number | null;
 }
 
 export interface TenantDetailResponse {

@@ -80,6 +80,19 @@ describe("canSee", () => {
     expect(canSee(dest("/app/inbox"), VIEWER.platform, VIEWER.role)).toBe(true);
   });
 
+  it("acesso personalizado esconde o funil e abre a campanha em consulta", () => {
+    const acesso = {
+      personalizado: true,
+      responsavel: false,
+      funilEscopo: "todos" as const,
+      niveis: { funis: "nenhum" as const, campanhas: "consulta" as const },
+      modulosDaEmpresa: {},
+      funis: [],
+    };
+    expect(canSee(dest("/app/kanban"), false, "agent", [], acesso)).toBe(false);
+    expect(canSee(dest("/app/campanhas"), false, "viewer", [], acesso)).toBe(true);
+  });
+
   it("platform admin vê tudo, inclusive sem org ativa", () => {
     for (const d of NAV_DESTINATIONS) expect(canSee(d, true, null)).toBe(true);
   });

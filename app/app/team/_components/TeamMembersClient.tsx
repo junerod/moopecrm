@@ -37,7 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DefinirSenhaDeMembroDialog } from "@/components/auth/DefinirSenhaDeMembroDialog";
-import { ConcessoesDoMembroDialog } from "./ConcessoesDoMembroDialog";
+import { AcessoDoMembroDialog } from "./AcessoDoMembroDialog";
 import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { ROTULO_DA_CONCESSAO, ehConcessao } from "@/lib/auth/concessoes";
@@ -180,7 +180,7 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
         </Table>
       </div>
 
-      <ConcessoesDoMembroDialog
+      <AcessoDoMembroDialog
         userId={concessoesDialog?.user_id ?? null}
         nome={concessoesDialog?.full_name ?? concessoesDialog?.email ?? "esta pessoa"}
         onClose={() => setConcessoesDialog(null)}

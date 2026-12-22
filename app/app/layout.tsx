@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { moduloDoHref, podeVerModulo } from "@/lib/auth/acesso";
+import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { empresaExigeMfa, exigeCadastroDeMfa } from "@/lib/auth/politica-mfa";
 import { isMfaEnrolled, loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
 import { logger } from "@/lib/logger";
@@ -71,6 +73,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (activeOrg) {
     if (orgRow && !orgRow.onboarded_at) redirect("/onboarding");
     if (orgRow?.status === "suspended") redirect("/account-suspended");
+    const caminho = (await headers()).get("x-pathname") ?? "";
+    const moduloDaTela = moduloDoHref(caminho);
+    if (moduloDaTela && !user.is_platform_admin) {
+      const acesso = await lerAcesso(admin, activeOrg.orgId, user.id);
+      if (!podeVerModulo(acesso, moduloDaTela, { role: activeOrg.role, minRole: "viewer" })) {
+        redirect("/app/inicio");
+      }
+    }
     // G4-02: expõe visibility_mode ao client (inbox decide visões visíveis).
     // Fonte confiável (admin client, org do cookie validado) — nunca do body.
     const mode = (orgRow?.settings as { visibility_mode?: VisibilityMode } | null)

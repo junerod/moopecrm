@@ -170,13 +170,14 @@ export async function POST(req: NextRequest): Promise<Response> {
         organization_id: activeOrg.orgId,
         email,
         role: inv.role,
+        preset: inv.preset ?? "papel",
         expires_at: expiresAt.toISOString(),
       });
       reservadosNestaChamada += 1;
     } else if (admin && reenvio) {
       await admin
         .from("team_invites")
-        .update({ role: inv.role, expires_at: expiresAt.toISOString() })
+        .update({ role: inv.role, preset: inv.preset ?? "papel", expires_at: expiresAt.toISOString() })
         .eq("organization_id", activeOrg.orgId)
         .eq("email", email)
         .is("accepted_at", null)

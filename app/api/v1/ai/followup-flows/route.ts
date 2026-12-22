@@ -8,7 +8,9 @@ import type { NextRequest } from "next/server";
 
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { cotasDaEmpresa } from "@/lib/auth/ler-acesso";
 import { requireRole } from "@/lib/auth/require-role";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { createFollowupFlowSchema } from "@/lib/followup/api-schemas";
 
@@ -18,7 +20,7 @@ const LIST_COLUMNS = "id, name, status, active_version_id, handoff_policy, purpo
 
 export async function GET(): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("viewer", { requestId, resource: "followup_flows" });
+  const authz = await requireRole("viewer", { requestId, resource: "followup_flows", modulo: "bots", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { org: activeOrg } = authz;
 
@@ -34,9 +36,19 @@ export async function GET(): Promise<Response> {
 
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("manager", { requestId, resource: "followup_flows" });
+  const authz = await requireRole("manager", { requestId, resource: "followup_flows", modulo: "bots", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user, org: activeOrg } = authz;
+
+  const cotas = await cotasDaEmpresa(createAdminClient(), activeOrg.orgId);
+  if (cotas && cotas.bots >= cotas.bot_limit) {
+    return fail(
+      "unprocessable_entity",
+      `Esta empresa já tem ${cotas.bots} de ${cotas.bot_limit} bots. Quem administra a instalação libera mais na ficha.`,
+      422,
+      { requestId },
+    );
+  }
 
   let raw: unknown;
   try {

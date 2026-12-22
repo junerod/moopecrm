@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Acesso por módulo e funil",
+    "subtitle": "A instalação libera cota e módulo do cliente. O admin da empresa reparte o que cada subusuário vê, consulta ou opera.",
+    "output": "acesso-por-modulo-e-funil.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "super", "label": "Instalação" },
+    { "id": "admin", "label": "Admin da empresa" },
+    { "id": "pessoa", "label": "Subusuário" },
+    { "id": "regra", "label": "Decisão" },
+    { "id": "dados", "label": "Banco" },
+    { "id": "volta", "label": "Quando erra" }
+  ],
+  "mainPath": ["ficha", "cotas", "equipe", "acesso", "menu", "funil"],
+  "nodes": [
+    { "id": "ficha", "lane": "super", "col": 1, "type": "frontend", "label": "Ficha do cliente", "sublabel": "Cotas e módulos da empresa" },
+    { "id": "cotas", "lane": "regra", "col": 1, "type": "api", "label": "PATCH assentos e módulos", "sublabel": "5 atendentes, 5 assistentes, 5 bots" },
+    { "id": "equipe", "lane": "admin", "col": 1, "type": "frontend", "label": "Equipe", "sublabel": "Acesso de cada subusuário" },
+    { "id": "acesso", "lane": "regra", "col": 2, "type": "api", "label": "PATCH /team/:id/acesso", "sublabel": "Nível e funis. Responsável não é recortado" },
+    { "id": "menu", "lane": "pessoa", "col": 1, "type": "frontend", "label": "Menu e tela", "sublabel": "Some o que é nenhum. Consulta abre sem gravar" },
+    { "id": "funil", "lane": "dados", "col": 1, "type": "database", "label": "crm_pipelines e crm_leads", "sublabel": "fn_ve_funil e fn_atende_funil" },
+    { "id": "org", "lane": "dados", "col": 2, "type": "database", "label": "organization_modules e cotas", "sublabel": "Sem linha de módulo, fica ligado" },
+    { "id": "membro", "lane": "dados", "col": 3, "type": "database", "label": "member_access", "sublabel": "Sem personalização, o papel de hoje vale" },
+    { "id": "audit", "lane": "volta", "col": 1, "type": "database", "label": "api_audit_log", "sublabel": "member.access_changed e tenant.modules_changed" },
+    { "id": "aviso", "lane": "volta", "col": 2, "type": "frontend", "label": "403 na tela ou na rota", "sublabel": "Módulo desligado ou só consulta" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "ficha", "to": "cotas", "label": "grava teto e módulo" },
+    { "id": "e2", "from": "cotas", "to": "org", "label": "update da empresa" },
+    { "id": "e3", "from": "equipe", "to": "acesso", "label": "admin salva o recorte" },
+    { "id": "e4", "from": "acesso", "to": "membro", "label": "personalizado, níveis e funis" },
+    { "id": "e5", "from": "acesso", "to": "audit", "label": "member.access_changed" },
+    { "id": "e6", "from": "membro", "to": "menu", "label": "GET /team/acesso" },
+    { "id": "e7", "from": "org", "to": "menu", "label": "módulo desligado some para a empresa" },
+    { "id": "e8", "from": "menu", "to": "funil", "label": "a lista do quadro passa pela RLS" },
+    { "id": "e9", "from": "funil", "to": "aviso", "label": "funil fora da lista não aparece" },
+    { "id": "e10", "from": "aviso", "to": "equipe", "label": "o admin corrige o acesso" },
+    { "id": "e11", "from": "cotas", "to": "audit", "label": "tenant.modules_changed" },
+    { "id": "e12", "from": "org", "to": "ficha", "label": "a ficha relê o que está ligado" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "O que não regride",
+      "items": [
+        "sem member_access personalizado, o papel continua abrindo o que abria",
+        "módulo sem linha em organization_modules permanece ligado",
+        "cota sobe até o uso atual de quem já passou de 5"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Laço de retorno",
+      "items": [
+        "acesso errado vira 403 ou tela redirecionada para o início",
+        "o admin vê o recorte na Equipe e grava de novo",
+        "a mudança fica no audit log"
+      ]
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { cotasDaEmpresa } from "@/lib/auth/ler-acesso";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -53,7 +54,7 @@ const VERSION_COLUMNS =
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
 
-  const authz = await requireRole("manager", { requestId, resource: "ai_agents" });
+  const authz = await requireRole("manager", { requestId, resource: "ai_agents", modulo: "assistentes", nivel: "consulta" });
   if (!authz.ok) return authz.response;
   const { org: activeOrg } = authz;
 
@@ -82,9 +83,19 @@ export async function GET(req: NextRequest): Promise<Response> {
 export async function POST(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
 
-  const authz = await requireRole("admin", { requestId, resource: "ai_agents" });
+  const authz = await requireRole("admin", { requestId, resource: "ai_agents", modulo: "assistentes", nivel: "opera" });
   if (!authz.ok) return authz.response;
   const { user: authUser, org: activeOrg } = authz;
+
+  const cotas = await cotasDaEmpresa(createAdminClient(), activeOrg.orgId);
+  if (cotas && cotas.assistentes >= cotas.assistant_limit) {
+    return fail(
+      "unprocessable_entity",
+      `Esta empresa já tem ${cotas.assistentes} de ${cotas.assistant_limit} assistentes. Quem administra a instalação libera mais na ficha.`,
+      422,
+      { requestId },
+    );
+  }
 
   let rawBody: unknown;
   try {

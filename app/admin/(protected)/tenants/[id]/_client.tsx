@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useTenantDetail } from "@/hooks/useTenantDetail";
 import { TenantOverview } from "@/components/admin/tenants/TenantOverview";
 import { AssentosDoTenant } from "@/components/admin/tenants/AssentosDoTenant";
+import { ModulosDoTenant } from "@/components/admin/tenants/ModulosDoTenant";
 import { TenantActions } from "@/components/admin/tenants/TenantActions";
 import { SuspendedBanner } from "@/components/admin/tenants/SuspendedBanner";
 
@@ -59,7 +60,12 @@ export function TenantOverviewClient({ id }: TenantOverviewClientProps) {
         limite={organization.seat_limit ?? 5}
         usados={counts.subusuarios_usados ?? 0}
         assistentes={organization.assistentes_habilitados !== false}
+        assistantLimit={organization.assistant_limit ?? 5}
+        botLimit={organization.bot_limit ?? 5}
+        assistentesUsados={counts.assistentes_usados ?? 0}
+        botsUsados={counts.bots_usados ?? 0}
       />
+      <ModulosDoTenant organizationId={organization.id} />
     </div>
   );
 }
