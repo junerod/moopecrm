@@ -60,9 +60,10 @@ export async function proxy(request: NextRequest) {
   );
 
   // Validate JWT server-side (NEVER use getSession on backend per CLAUDE.md).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refresh inválido não pode estourar o proxy: sessão caída é "sem usuário",
+  // e a tela de erro no lugar do login é o que a pessoa vê ao clicar em Sair.
+  const lido = await supabase.auth.getUser().catch(() => null);
+  const user = lido?.data.user ?? null;
 
   if (user && precisaTrocarSenhaInicial(user) && !pathname.startsWith("/login/reset")) {
     if (pathname.startsWith("/api/")) {

@@ -1,0 +1,146 @@
+{
+  "id": "01-conectar-chatgpt",
+  "title": "Conectar o ChatGPT nesta empresa",
+  "startUrl": "/app/settings/mcp",
+  "readySelector": "[data-tutorial='mcp-hero']",
+  "readyTimeoutMs": 60000,
+  "ttsInstructions": "Fale em português do Brasil como uma pessoa de verdade, sentada ao lado de quem está usando o computador pela primeira vez. Voz feminina natural, quente e calma, sem tom de robô, sem locução de propaganda e sem pressa. Frases curtas. Uma ideia de cada vez. Desça a entonação no fim de cada frase. A marca escrita MOOPE se fala sempre MUPE: os dois O soam como U. Asaas se fala Asas.",
+  "mask": ["[data-tutorial='shell-usuario']"],
+  "steps": [
+    {
+      "label": "Esconder marcador",
+      "action": "eval",
+      "script": "document.querySelectorAll('code, pre').forEach((el) => { const t = el.textContent || ''; if (t.includes('COLE_A_CHAVE_AQUI')) el.textContent = t.split('COLE_A_CHAVE_AQUI').join('••••••••'); });"
+    },
+    {
+      "label": "O que o ChatGPT lê",
+      "action": "show",
+      "selector": "[data-tutorial='mcp-hero']",
+      "noScroll": true,
+      "prePauseMs": 400,
+      "postPauseMs": 220,
+      "narration": "Dá para perguntar esta empresa dentro do ChatGPT. A resposta usa os dados daqui. O chat só lê. Não manda mensagem e não move o funil."
+    },
+    {
+      "label": "Não é o WhatsApp",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-fatos']",
+      "pin": "start",
+      "pulse": true,
+      "prePauseMs": 280,
+      "postPauseMs": 200,
+      "narration": "Isto não é o WhatsApp. O número e o QR ficam em Conexões. Aqui só nasce a ligação com o chat."
+    },
+    {
+      "label": "Endereço",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-endereco']",
+      "pin": "center",
+      "pulse": true,
+      "prePauseMs": 250,
+      "postPauseMs": 200,
+      "narration": "Este é o endereço para colar. Copie inteiro. Ele termina em barra api barra mcp."
+    },
+    {
+      "label": "Passo computador",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-passo-gpt-1']",
+      "pin": "center",
+      "pulse": true,
+      "prePauseMs": 220,
+      "postPauseMs": 180,
+      "narration": "Faça no computador. No celular o botão de criar o plugin muitas vezes não aparece. Abra Plugins no ChatGPT."
+    },
+    {
+      "label": "Passo endereço",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-passo-gpt-2']",
+      "pin": "center",
+      "pulse": true,
+      "prePauseMs": 220,
+      "postPauseMs": 160,
+      "narration": "No nome, use o nome desta empresa. Em Conexão, cole o endereço desta tela."
+    },
+    {
+      "label": "Passo OAuth",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-passo-gpt-3']",
+      "pin": "center",
+      "pulse": true,
+      "prePauseMs": 220,
+      "postPauseMs": 160,
+      "narration": "Em Autenticação, escolha OAuth. Deixe o ID do cliente vazio. O ChatGPT busca sozinho."
+    },
+    {
+      "label": "Passo entrar",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-passo-gpt-4']",
+      "pin": "center",
+      "pulse": true,
+      "prePauseMs": 220,
+      "postPauseMs": 180,
+      "narration": "Marque que entendeu e crie o plugin. O ChatGPT abre o login daqui. A senha é a mesma desta conta. A conta precisa ser de gerente ou administrador."
+    },
+    {
+      "label": "Abrir confirmar",
+      "action": "goto",
+      "url": "/conectar-chatgpt?response_type=code&client_id=crm&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fconnector_platform_oauth_redirect&code_challenge=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&code_challenge_method=S256&state=tutorial",
+      "waitFor": "[data-tutorial='mcp-permitir']",
+      "selector": "[data-tutorial='mcp-permitir']",
+      "durationMs": 4800
+    },
+    {
+      "label": "Permitir leitura",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-permitir']",
+      "pin": "center",
+      "pulse": true,
+      "prePauseMs": 400,
+      "postPauseMs": 220,
+      "narration": "Esta é a confirmação. O ChatGPT vai ler a operação desta empresa. O botão é Permitir leitura. Não vamos clicar agora, para não sair daqui."
+    },
+    {
+      "label": "Volta MCP",
+      "action": "goto",
+      "url": "/app/settings/mcp",
+      "waitFor": "[data-tutorial='mcp-perguntas']",
+      "selector": "[data-tutorial='mcp-perguntas']",
+      "durationMs": 4800
+    },
+    {
+      "label": "Esconder marcador de novo",
+      "action": "eval",
+      "script": "document.querySelectorAll('code, pre').forEach((el) => { const t = el.textContent || ''; if (t.includes('COLE_A_CHAVE_AQUI')) el.textContent = t.split('COLE_A_CHAVE_AQUI').join('••••••••'); });"
+    },
+    {
+      "label": "Chave",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-chave']",
+      "pin": "center",
+      "pulse": true,
+      "prePauseMs": 240,
+      "postPauseMs": 180,
+      "narration": "A chave de leitura é para o Claude e o Cursor. O ChatGPT não cola chave. Ela aparece uma vez. Não vamos criar outra agora."
+    },
+    {
+      "label": "Perguntas",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-perguntas']",
+      "pin": "start",
+      "pulse": true,
+      "prePauseMs": 240,
+      "postPauseMs": 200,
+      "narration": "Depois de ligado, pergunte a fila, os negócios sem próximo passo, a agenda da semana e quem está na equipe."
+    },
+    {
+      "label": "Fecho",
+      "action": "highlight",
+      "selector": "[data-tutorial='mcp-hero']",
+      "pin": "start",
+      "closing": true,
+      "prePauseMs": 280,
+      "postPauseMs": 450,
+      "narration": "Resumo: copie o endereço, crie o plugin no computador, entre com esta conta e permita a leitura. Se ainda tiver alguma dúvida, entre em contato com o suporte MOOPE."
+    }
+  ]
+}

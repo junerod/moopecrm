@@ -24,7 +24,7 @@ export default async function MetricsPage() {
         titulo="Desempenho"
         descricao={
           canCompare
-            ? "Fila, espera em dias e horas, Facejus e custo da inteligência. Escolha Hoje, 7 ou 30 dias."
+            ? "Fila, tempo de funil, saúde da operação e campanhas. Escolha Hoje, 7 ou 30 dias."
             : "Atrito, seu funil e sua performance no período."
         }
       />

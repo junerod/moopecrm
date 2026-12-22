@@ -1,0 +1,58 @@
+{
+  "id": "02-panorama-chatgpt",
+  "title": "Perguntar o panorama no ChatGPT",
+  "startUrl": "https://crm.moope.com.br/app/settings/mcp",
+  "ttsInstructions": "Fale em português do Brasil como uma pessoa de verdade, sentada ao lado de quem está usando o computador pela primeira vez. Voz feminina natural, quente e calma, sem tom de robô, sem locução de propaganda e sem pressa. Frases curtas. Uma ideia de cada vez. Desça a entonação no fim de cada frase. A marca escrita MOOPE se fala sempre MUPE: os dois O soam como U. Asaas se fala Asas.",
+  "notes": "Gravado na instalação publicada, com o plugin já ligado. A fala não diz que a conta é da marca. Telefone de cliente não entra no quadro.",
+  "steps": [
+    {
+      "narration": "Dá para perguntar a operação dentro do ChatGPT. A resposta usa os dados desta tela. O chat só lê. Não manda mensagem e não move o funil."
+    },
+    {
+      "narration": "Isto não é o WhatsApp. O número fica em Conexões. Aqui só nasce a ligação com o chat."
+    },
+    {
+      "narration": "Este é o endereço para colar. Ele começa com https e termina em barra api barra mcp. Copie ele inteiro."
+    },
+    {
+      "narration": "Faça no computador. No ChatGPT, abra Plugins e escolha Adicionar servidor MCP personalizado. No celular esse botão muitas vezes não aparece."
+    },
+    {
+      "narration": "No nome, use o nome desta empresa. Em Conexão, cole o endereço desta tela."
+    },
+    {
+      "narration": "Em Autenticação, escolha OAuth. Deixe o ID do cliente vazio. Depois, entre com a sua conta e confirme Permitir leitura."
+    },
+    {
+      "narration": "Agora estamos no ChatGPT, no computador. O caminho começa em Plugins."
+    },
+    {
+      "narration": "Abra Adicionar. A opção certa é Adicionar servidor MCP personalizado."
+    },
+    {
+      "narration": "Quando a ligação já existe, ela aparece nesta lista. Sem ela, o chat responde sozinho e os números não vêm daqui."
+    },
+    {
+      "narration": "Num chat novo, ligue o plugin e pergunte: me dá o panorama do nosso CRM. Peça o funil, a fila e o que entrou. E peça para não escrever telefone."
+    },
+    {
+      "narration": "Ele consulta o CRM de verdade. A fonte aparece ao lado, com o nome do plugin. Espere a resposta."
+    },
+    {
+      "narration": "O panorama chega preenchido. Neste mês entraram 89 leads. Hoje entraram 3. A fila tem 189 conversas. Há 258 negócios em aberto e 49 ganhos."
+    },
+    {
+      "narration": "O funil também vem, etapa por etapa. Novo contato tem 147. Cliente ativo tem 49. O total desta consulta é 373 registros."
+    },
+    {
+      "narration": "A situação fecha assim: 49 ganhos, 258 em aberto e 66 perdidos. A operação está no funil de vendas."
+    },
+    {
+      "narration": "No fim, ele diz o que fazer primeiro. Atender os leads de hoje e retomar a negociação. A consulta só lê. Nenhum registro foi alterado."
+    },
+    {
+      "narration": "Se ainda tiver alguma dúvida, entre em contato com o suporte MOOPE.",
+      "closing": true
+    }
+  ]
+}

@@ -1,4 +1,3 @@
-import { signOut } from "@/app/actions/auth/signOut";
 import { voltarAoAppPessoal } from "@/app/actions/admin/voltarAoAppPessoal";
 
 type Variante = "banner" | "sidebar" | "pagina";
@@ -28,7 +27,7 @@ export function SaidaDaPlataforma({ variante = "pagina" }: { variante?: Variante
           Usar o CRM
         </button>
       </form>
-      <form action={signOut}>
+      <form action="/sair" method="post">
         <button type="submit" data-testid="admin-sair" className={classe}>
           Sair da conta
         </button>

@@ -1,0 +1,47 @@
+flowchart TB
+  U["Usuario: atendente / manager / admin"]
+  UI["UI Next.js — app/app + hubs"]
+  U --> UI
+
+  subgraph TELAS["Telas"]
+    T1["Inbox"]
+    T2["CRM / Funis / 360"]
+    T3["Agenda / Hoje"]
+    T4["Campanhas"]
+    T5["Automacao"]
+    T6["IA Copilot Agent"]
+    T7["Knowledge RAG"]
+    T8["Desempenho / Radar"]
+    T9["MOOPE retrato"]
+  end
+
+  UI --> TELAS
+  TELAS --> API["Route handlers /api/v1"]
+  API --> MCP["MCP tools crm_* e moope_*"]
+
+  subgraph DADOS["Dados"]
+    SB["Supabase Auth + RLS"]
+    PG["Postgres"]
+    VEC["pgvector ai_chunks"]
+    SB --> PG --> VEC
+  end
+
+  subgraph JOBS["Jobs"]
+    WRK["workers + event_log"]
+    SCH["scheduler / cron"]
+    WRK --> SCH
+  end
+
+  subgraph CANAIS["Canais"]
+    AD["adapters"]
+    PR["WAHA · Meta · Zernio · Twilio"]
+    AD --> PR
+  end
+
+  API --> SB
+  API --> WRK
+  API --> AD
+  T6 --> GW["AI Gateway / OpenAI / Anthropic"]
+  T7 --> GW
+  T9 --> GEST["MOOPE Gestao HTTP fail-closed"]
+  SCH --> API

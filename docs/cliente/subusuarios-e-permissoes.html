@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>MOOPE CRM — Subusuários e permissões</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Helvetica, Arial, sans-serif; color: #1c1917; font-size: 11.5pt; line-height: 1.45; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
+  h2 { font-size: 16pt; margin: 22px 0 8px; page-break-after: avoid; }
+  h3 { font-size: 13pt; margin: 16px 0 6px; page-break-after: avoid; }
+  p { margin: 0 0 8px; }
+  .muted { color: #57534e; }
+  .kicker { font-size: 10pt; letter-spacing: 0.14em; text-transform: uppercase; color: #78716c; font-weight: 650; }
+  .cover { page-break-after: always; padding-top: 28mm; }
+  .rule { height: 3px; width: 72px; background: #1c1917; margin: 14px 0 18px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; page-break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #e7e5e4; padding: 7px 8px 7px 0; }
+  th { font-size: 9.5pt; letter-spacing: 0.06em; text-transform: uppercase; color: #78716c; font-weight: 650; }
+  .screen { border: 1px solid #e7e5e4; border-radius: 16px; background: #fafaf9; padding: 16px; margin: 10px 0 14px; page-break-inside: avoid; }
+  .screen .bar { display: flex; justify-content: space-between; font-size: 9pt; color: #78716c; margin-bottom: 10px; }
+  .card { background: #fff; border: 1px solid #e7e5e4; border-radius: 16px; padding: 16px; }
+  .label { display: block; font-size: 10pt; margin-bottom: 4px; }
+  .field { border: 1px solid #d6d3d1; border-radius: 8px; padding: 8px 10px; background: #fff; font-size: 11pt; }
+  .help { font-size: 9.5pt; color: #78716c; margin-top: 4px; }
+  .row { display: flex; gap: 16px; align-items: flex-end; }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 11pt; }
+  .box { width: 14px; height: 14px; border: 1.5px solid #1c1917; border-radius: 3px; display: inline-block; flex: none; margin-top: 2px; }
+  .box.on { background: #1c1917; }
+  button.fake { background: #1c1917; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 11pt; }
+  .title { font-size: 13pt; font-weight: 650; }
+  .lock { font-size: 10pt; color: #78716c; margin: 4px 0; }
+  .note { background: #f5f5f4; border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; }
+  ul { margin: 6px 0 10px; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .foot { margin-top: 18px; font-size: 9pt; color: #78716c; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="kicker">MOOPE CRM · Guia para quem opera a empresa</div>
+  <h1>Subusuários e permissões</h1>
+  <div class="rule"></div>
+  <p>Cada empresa nasce podendo criar até <strong>5 pessoas além do responsável</strong>. Quem administra a instalação define esse número ao criar a empresa e pode mudar depois, na ficha dela. O administrador da empresa escolhe o papel de cada pessoa e, se quiser, entrega duas portas a mais: gravar assistente e gravar bot.</p>
+  <p class="muted">A chave de inteligência artificial não se entrega. Ela vale para a empresa inteira e continua só com o administrador.</p>
+  <p class="muted">As figuras abaixo são as telas do produto, com o texto que a pessoa vê.</p>
+</section>
+
+<h2>1. Como a vaga funciona</h2>
+<p>O responsável da empresa não ocupa vaga. As outras pessoas, sim. Um convite que ainda não foi aceito também ocupa, para ninguém mandar vinte links e estourar o limite na hora em que as pessoas entram.</p>
+<table>
+  <tr><th>Situação</th><th>O que acontece</th></tr>
+  <tr><td>Empresa nova</td><td>Nasce com 5 subusuários. Assistentes e bots nascem ligados.</td></tr>
+  <tr><td>Reenviar o mesmo e-mail</td><td>Não ocupa outra vaga. Atualiza o papel e a validade do convite.</td></tr>
+  <tr><td>A pessoa aceita</td><td>O convite vira membro. Não consome uma segunda vaga.</td></tr>
+  <tr><td>Revogar a pessoa</td><td>A vaga volta. As permissões extras dela são apagadas.</td></tr>
+  <tr><td>Empresa que já tinha mais gente</td><td>Ninguém é expulso. O teto sobe até o que já está em uso.</td></tr>
+  <tr><td>Teto menor que o uso atual</td><td>A ficha recusa. Não dá para trancar quem já trabalha.</td></tr>
+</table>
+<div class="note">O plano (Standard, Pro, Enterprise) continua sendo só um nome. Ele não decide quantas pessoas a empresa pode ter. Quem decide é o número na ficha.</div>
+
+<h2>2. Quem administra a instalação cria a empresa</h2>
+<p>No cadastro do tenant aparecem dois campos novos, já preenchidos: 5 subusuários, e a empresa pode criar assistentes e bots.</p>
+<div class="screen">
+  <div class="bar"><span>Novo tenant</span><span>Quem administra a instalação</span></div>
+  <div class="card">
+    <div class="label">Plano</div>
+    <div class="field">Standard</div>
+    <div style="height:12px"></div>
+    <div class="label">Subusuários liberados</div>
+    <div class="field">5</div>
+    <div class="help">Além do responsável. Empresa nova nasce com 5. Dá para mudar depois na ficha.</div>
+    <div class="check"><span class="box on"></span><span>Pode criar assistentes e bots</span></div>
+    <div class="label">E-mail do responsável</div>
+    <div class="field">responsavel@empresa.com</div>
+  </div>
+</div>
+
+<h2>3. A ficha da empresa, depois de criada</h2>
+<p>A mesma decisão vive na ficha do tenant. Ali se vê quantos subusuários já estão em uso e se dá para gravar um número maior. Desmarcar “Pode criar assistentes e bots” impede a escrita de assistente e de bot, inclusive para o administrador daquela empresa. A lista continua podendo ser lida. O suporte da instalação, quando entra na empresa pelo modo de suporte, continua conseguindo operar.</p>
+<div class="screen">
+  <div class="bar"><span>Ficha do tenant</span><span>Quem administra a instalação</span></div>
+  <div class="card">
+    <div class="kicker">Subusuários</div>
+    <p>O responsável não conta. Esta empresa usa 2 de 5. Empresa nova nasce com 5.</p>
+    <div class="row">
+      <div>
+        <div class="label">Liberados</div>
+        <div class="field" style="width:120px">5</div>
+      </div>
+      <div class="check"><span class="box on"></span><span>Pode criar assistentes e bots</span></div>
+    </div>
+    <div style="height:12px"></div>
+    <button class="fake">Salvar assentos</button>
+  </div>
+</div>
+
+<h2>4. A equipe, vista por quem administra a empresa</h2>
+<p>Em Equipe, a linha de cima diz quantas vagas estão usadas. O responsável não entra na conta. Quando chega no limite, a frase pede para quem administra a instalação alterar a ficha. Só o administrador da empresa convida e revoga. Isso já era assim e continua.</p>
+<div class="screen">
+  <div class="bar"><span>Equipe</span><span>Administrador da empresa</span></div>
+  <div class="card">
+    <p class="muted">2 de 5 subusuários. O responsável não conta.</p>
+    <table>
+      <tr><th>Pessoa</th><th>Papel</th><th></th></tr>
+      <tr><td>Marina Costa<br><span class="muted">marina@empresa.com</span></td><td>Atendente</td><td>Permissões</td></tr>
+      <tr><td>Paulo Lima<br><span class="muted">paulo@empresa.com</span></td><td>Gerente</td><td>Permissões</td></tr>
+    </table>
+  </div>
+</div>
+
+<h2>5. O que cada pessoa pode gravar a mais</h2>
+<p>No menu da pessoa, “Permissões” abre esta janela. Marcar uma caixa <strong>soma</strong> poder. Não tira o que o papel já fazia. Se a empresa estiver com assistentes desligados, a janela não grava nenhuma marca.</p>
+<div class="screen">
+  <div class="bar"><span>Permissões do membro</span><span>Administrador da empresa</span></div>
+  <div class="card">
+    <div class="title">O que Marina Costa pode gravar</div>
+    <p class="muted">Isto soma poder. Não tira o que o papel já faz. Credencial de IA continua só com o admin da empresa.</p>
+    <div class="check"><span class="box on"></span><div><strong>Criar e editar assistentes</strong><div class="help">Só vale se esta empresa tiver assistentes no que o superadmin liberou.</div></div></div>
+    <div class="check"><span class="box"></span><div><strong>Criar e editar bots</strong><div class="help">O menu do WhatsApp e os recados. A mesma trava de assistentes.</div></div></div>
+    <div class="lock">Credenciais de IA fica com o admin. A chave do provedor vale para a empresa inteira.</div>
+    <div class="lock">Provedores e orçamento de IA fica com o admin. Qual modelo gasta, e até quanto.</div>
+    <div class="lock">Conexões e integrações fica com o admin. WhatsApp, Instagram, MOOPE e as outras portas.</div>
+    <div class="lock">Tokens de API, MCP e LGPD fica com o admin. Chave de sistema e pedido de dados.</div>
+    <div class="lock">Marca, módulos, cobrança e a própria equipe fica com o admin. Identidade da empresa e quem entra.</div>
+    <div style="height:8px"></div>
+    <button class="fake">Salvar</button>
+  </div>
+</div>
+
+<h2>6. Os papéis, que continuam iguais</h2>
+<p>No convite, o administrador escolhe um destes quatro. A pessoa entra no sistema com esse papel mesmo que nenhuma permissão extra esteja marcada. Falta de permissão extra não impede o login.</p>
+<table>
+  <tr><th>Papel no convite</th><th>Nome na tela</th><th>O que já fazia, e continua fazendo</th></tr>
+  <tr><td>viewer</td><td>Somente leitura</td><td>Entra e consulta. Não ganha escrita por esta janela, a menos que receba uma das duas permissões extras e a empresa tenha assistentes ligados.</td></tr>
+  <tr><td>agent</td><td>Atendente</td><td>Atende. Sem a permissão extra, não grava assistente nem bot.</td></tr>
+  <tr><td>manager</td><td>Gerente</td><td>Já grava bot. Já abre as áreas de gerente (funil, conhecimento, diagnóstico). A permissão de assistente é o que falta para ele gravar o assistente, se a empresa tiver isso ligado.</td></tr>
+  <tr><td>admin</td><td>Administrador</td><td>Convida, revoga, grava assistente, grava a chave de IA e mexe na empresa. Não precisa da janela de permissões para isso.</td></tr>
+</table>
+
+<h2>7. As duas permissões que o administrador pode entregar</h2>
+<table>
+  <tr><th>Permissão</th><th>O que a pessoa passa a fazer</th><th>Quando vale</th></tr>
+  <tr><td>Criar e editar assistentes</td><td>Abre Assistentes e grava o assistente, a versão, publicar, pausar e duplicar.</td><td>Só se, na ficha do tenant, “Pode criar assistentes e bots” estiver marcado.</td></tr>
+  <tr><td>Criar e editar bots</td><td>Abre Bots e grava o menu do WhatsApp e os recados.</td><td>A mesma condição. Gerente já faz isso sem a marca.</td></tr>
+</table>
+<p>Sem nenhuma das duas marcas, o sistema se comporta como antes. Gerente continua gravando bot. Administrador continua gravando assistente.</p>
+
+<h2>8. O que não se entrega a um subusuário</h2>
+<p>Estas portas não aparecem como caixa de seleção. Ficam com o administrador da empresa. A janela só lembra isso, para ninguém achar que esqueceu uma opção.</p>
+<ul>
+  <li><strong>Credenciais de IA.</strong> A chave do provedor vale para a empresa inteira. O gerente pode ver a área. Gravar, trocar e revalidar a chave é só o administrador.</li>
+  <li><strong>Provedores e orçamento de IA.</strong> Qual modelo gasta, e até quanto.</li>
+  <li><strong>Conexões e integrações.</strong> WhatsApp, Instagram, MOOPE, FaceJus e Meu Assessor.</li>
+  <li><strong>Tokens de API, MCP e LGPD.</strong> Chave de sistema e pedido de dados de cliente.</li>
+  <li><strong>Marca, módulos, cobrança e a própria equipe.</strong> Identidade da empresa, quem entra e quem sai.</li>
+</ul>
+
+<h2>9. O que cada papel encontra no menu</h2>
+<p>Isto é o que o menu já exigia, e esta entrega não afrouxou. Onde a tabela diz “gerente”, o atendente e a leitura não entram por essa porta, salvo a exceção escrita na última coluna.</p>
+<table>
+  <tr><th>Área</th><th>Quem o menu deixa entrar</th><th>Exceção desta entrega</th></tr>
+  <tr><td>Caixa, funil do dia a dia, campanhas</td><td>Atendente e acima</td><td>Nenhuma. Funil por pessoa ainda não existe: quem é da empresa vê os funis da empresa.</td></tr>
+  <tr><td>Assistentes</td><td>Gerente</td><td>Também abre para quem recebeu “Criar e editar assistentes”.</td></tr>
+  <tr><td>Bots</td><td>Gerente</td><td>Também abre para quem recebeu “Criar e editar bots”.</td></tr>
+  <tr><td>Credenciais de IA</td><td>Gerente vê. Administrador grava.</td><td>Não há permissão extra. A chave não sai do administrador.</td></tr>
+  <tr><td>Conhecimento, memória, skills, uso e orçamento, diagnóstico, audit log, webhooks, meu negócio, modelos</td><td>Gerente</td><td>Nenhuma.</td></tr>
+  <tr><td>Conexões, Instagram, integrações, marca, módulos, cobrança, LGPD, tokens, MCP, perfil do negócio</td><td>Administrador</td><td>Nenhuma.</td></tr>
+  <tr><td>Equipe — convidar e revogar</td><td>Administrador</td><td>Nenhuma. Subusuário não cria outro subusuário.</td></tr>
+</table>
+
+<h2>10. Quando alguma coisa não deixa</h2>
+<ul>
+  <li><strong>A vaga acabou.</strong> O convite não sai. A equipe avisa. Quem sobe o número é quem administra a instalação, na ficha do tenant.</li>
+  <li><strong>Assistentes desligados.</strong> Ninguém da empresa grava assistente nem bot, nem o administrador dela. A lista de assistentes continua abrindo para quem já lia.</li>
+  <li><strong>A pessoa foi revogada e volta depois.</strong> Entra com o papel do convite novo. A permissão extra antiga não volta sozinha. O administrador marca de novo, se for o caso.</li>
+  <li><strong>Dois convites para o mesmo e-mail.</strong> Conta como uma vaga só.</li>
+</ul>
+
+<h2>11. O que esta entrega não faz</h2>
+<ul>
+  <li>Não cobra e não define preço de assento.</li>
+  <li>Não escolhe, pelo nome do plano, quantas pessoas a empresa pode ter.</li>
+  <li>Não esconde funil de uma pessoa e mostra para outra da mesma empresa.</li>
+  <li>Não entrega a chave de IA, a conexão do WhatsApp, a marca da empresa nem o poder de convidar.</li>
+</ul>
+
+<p class="foot">MOOPE CRM. Documento para o cliente que opera a empresa. As frases das telas são as do produto. Funil individual e catálogo de planos ficam para uma próxima leva.</p>
+</body>
+</html>

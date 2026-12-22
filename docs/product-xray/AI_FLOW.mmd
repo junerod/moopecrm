@@ -1,0 +1,42 @@
+flowchart TD
+  MSG["Mensagem inbound"]
+  CMD{"Command da conversa<br/>auto / humano / pausado"}
+  MODE{"AI_MODE da org<br/>off / copilot / controlled / autonomous"}
+  POL["Action Policy<br/>authorizeAiAction"]
+  AGENT["Agent engine"]
+  RAG["RAG<br/>retrieve_top_k_chunks"]
+  MCP["MCP / tools<br/>CRM + MOOPE leitura"]
+  PROP["Proposta / ação"]
+  GUARD["Before-send guard<br/>opt-out + janela + intent"]
+  OUT{"Saída"}
+  SUG["Sugestão na Inbox"]
+  CONF["Confirmação humana"]
+  SEND["Envio / mutação"]
+  HO["Handoff humano"]
+
+  MSG --> CMD
+  CMD -->|humano / pausado| HO
+  CMD -->|automático| MODE
+  MODE -->|off| HO
+  MODE --> POL --> AGENT
+  AGENT --> RAG
+  AGENT --> MCP
+  RAG --> PROP
+  MCP --> PROP
+  PROP --> GUARD --> OUT
+
+  subgraph COPILOT["COPILOT — só sugere"]
+    SUG
+  end
+  subgraph CONTROLLED["CONTROLLED — prepara + confirma"]
+    CONF
+  end
+  subgraph AUTONOMOUS["AUTONOMOUS — efeito se policy permitir"]
+    SEND
+  end
+
+  OUT -->|copilot| SUG
+  OUT -->|controlled| CONF
+  OUT -->|autonomous| SEND
+  CONF -->|aprovado| SEND
+  SEND --> HO

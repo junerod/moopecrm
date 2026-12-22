@@ -51,7 +51,11 @@ App: `https://crm.facejus.com.br` na porta local `3666`
 
 Antes do pull, `git status -sb` na VPS. Se o tree estiver sujo com trabalho que **não** é deste deploy, pare e avise. Arquivo solto em `golden-candidates/` pode ficar — não entra no pull.
 
-Na VPS, **um** SSH, `block_until_ms` ≥ 600000:
+Na VPS, **um** SSH, `block_until_ms` ≥ 600000.
+
+O `pnpm build` apaga a pasta que o processo no ar está lendo. Construir com o
+serviço ligado faz qualquer tela — conhecimento, agentes, inbox — responder
+erro interno até o restart. Pare antes, suba depois.
 
 ```bash
 set -euo pipefail
@@ -59,6 +63,7 @@ cd /opt/moopecrm
 export PATH=/opt/node22/bin:$PATH
 git pull --ff-only origin main
 pnpm install --frozen-lockfile
+systemctl stop moopecrm
 pnpm build
 mkdir -p .next/standalone/.next
 rm -rf .next/standalone/.next/static
@@ -67,7 +72,7 @@ if [ -d public ]; then
   rm -rf .next/standalone/public
   cp -a public .next/standalone/public
 fi
-systemctl restart moopecrm
+systemctl start moopecrm
 sleep 4
 systemctl is-active moopecrm
 curl -sS -o /dev/null -w "local:%{http_code}\n" http://127.0.0.1:3666/

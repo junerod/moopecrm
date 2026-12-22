@@ -21,6 +21,7 @@ export default async function McpPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 bg-[var(--color-bg)] p-4 sm:p-6">
+      <div data-tutorial="mcp-hero">
       <PageHeader
         faixa
         ajuda={<AjudaPadrao id="conectar" />}
@@ -28,6 +29,7 @@ export default async function McpPage() {
         titulo="MCP"
         descricao="O endereço e a chave para o ChatGPT e o Claude lerem esta empresa. O WhatsApp continua em Conexões."
       />
+      </div>
       <p className="text-sm text-[var(--color-text-muted)]">
         Quem pergunta aqui dentro, sem chave, usa{" "}
         <Link href="/app/analise" className="underline">

@@ -12,10 +12,12 @@ import { audit } from "@/lib/audit";
 import {
   MODULOS_DE_ACESSO,
   ehPresetDeAcesso,
+  niveisDaFuncao,
   niveisDoPreset,
   type ModuloDeAcesso,
   type NivelDeAcesso,
 } from "@/lib/auth/acesso";
+import { PAPEIS_HUMANOS, type Role } from "@/lib/auth/types";
 import { lerAcesso } from "@/lib/auth/ler-acesso";
 import { retratoDeAssentos } from "@/lib/auth/ler-concessoes";
 import { requireRole } from "@/lib/auth/require-role";
@@ -55,17 +57,33 @@ export async function GET(
   const admin = createAdminClient();
   const assentos = await retratoDeAssentos(admin, authz.org.orgId);
   const retrato = await lerAcesso(admin, authz.org.orgId, userId);
-  const { data: pipelines } = await admin
-    .from("crm_pipelines")
-    .select("id, name")
-    .eq("organization_id", authz.org.orgId)
-    .eq("is_archived", false)
-    .order("name");
+  const [{ data: pipelines }, { data: membro }] = await Promise.all([
+    admin
+      .from("crm_pipelines")
+      .select("id, name")
+      .eq("organization_id", authz.org.orgId)
+      .eq("is_archived", false)
+      .order("name"),
+    admin
+      .from("user_organizations")
+      .select("role")
+      .eq("organization_id", authz.org.orgId)
+      .eq("user_id", userId)
+      .is("revoked_at", null)
+      .maybeSingle(),
+  ]);
+
+  const papel = PAPEIS_HUMANOS.includes(membro?.role as Role) ? (membro?.role as Role) : null;
+  const ehResponsavel = assentos?.responsavelUserId === userId;
+  const niveis =
+    retrato.personalizado || ehResponsavel || !papel ? retrato.niveis : niveisDaFuncao(papel);
 
   return ok(
     {
       ...retrato,
-      eh_responsavel: assentos?.responsavelUserId === userId,
+      niveis,
+      role: papel,
+      eh_responsavel: ehResponsavel,
       pipelines: pipelines ?? [],
     },
     { requestId },

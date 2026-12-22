@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>MOOPE CRM — Equipe, subusuários e permissões</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: #122033;
+    font-family: "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.48;
+    background: #fff;
+  }
+  h1 { font-size: 28pt; line-height: 1.12; margin: 0 0 10px; letter-spacing: -0.03em; }
+  h2 { font-size: 16.5pt; margin: 0 0 8px; letter-spacing: -0.02em; page-break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14px 0 6px; page-break-after: avoid; }
+  p { margin: 0 0 9px; }
+  .muted { color: #5b6b7c; }
+  .kicker {
+    font-size: 9.5pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #0e7490;
+    font-weight: 700;
+  }
+  .cover {
+    page-break-after: always;
+    min-height: 250mm;
+    padding: 18mm 4mm 0;
+    background:
+      radial-gradient(circle at 88% 8%, rgba(34, 211, 238, 0.18), transparent 32%),
+      linear-gradient(180deg, #07111f 0%, #0b1b31 58%, #ffffff 58%);
+    color: #fff;
+  }
+  .cover img.logo { width: 210px; height: auto; display: block; margin-bottom: 28px; }
+  .cover h1 { color: #fff; max-width: 150mm; }
+  .cover .lead { color: #d6e4f0; font-size: 13pt; max-width: 155mm; }
+  .cover .meta {
+    margin-top: 28mm;
+    color: #122033;
+    background: #fff;
+    border-radius: 18px;
+    padding: 16px 18px;
+    box-shadow: 0 10px 30px rgba(7, 17, 31, 0.08);
+  }
+  .rule { height: 4px; width: 78px; background: #22d3ee; margin: 14px 0 16px; border-radius: 99px; }
+  .shot {
+    margin: 10px 0 14px;
+    page-break-inside: avoid;
+    border: 1px solid #dbe4ee;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #f6f8fb;
+  }
+  .shot img { width: 100%; display: block; }
+  .shot figcaption {
+    padding: 8px 12px 10px;
+    font-size: 9.5pt;
+    color: #4b5d70;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; page-break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #e6edf4; padding: 7px 8px 7px 0; }
+  th { font-size: 9pt; letter-spacing: 0.07em; text-transform: uppercase; color: #5b6b7c; }
+  .note {
+    background: #f0f9fb;
+    border-left: 4px solid #0891b2;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 8px 0 12px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+  .card {
+    border: 1px solid #dbe4ee;
+    border-radius: 14px;
+    padding: 12px;
+    page-break-inside: avoid;
+  }
+  .card strong { display: block; margin-bottom: 4px; }
+  ul { margin: 6px 0 10px; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .foot { margin-top: 16px; font-size: 9pt; color: #6b7c8d; }
+  .page { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <img class="logo" src="img/logo.png" alt="MOOPE CRM" />
+  <div class="kicker">Material comercial · operação da empresa</div>
+  <h1>Equipe, subusuários e permissões</h1>
+  <div class="rule"></div>
+  <p class="lead">Como o administrador da empresa chama gente, reparte o que cada um vê e opera, e mantém o responsável no comando.</p>
+  <div class="meta">
+    <p><strong>Para quem é este material.</strong> Time comercial e o administrador da empresa cliente.</p>
+    <p><strong>O que a empresa ganha.</strong> Cada cliente nasce podendo ter até 5 pessoas além do responsável. Quem administra a instalação muda esse número. O administrador da empresa escolhe função, módulos, nível e funis.</p>
+    <p class="muted" style="margin:0">As figuras são telas reais do produto. Os nomes da empresa de demonstração aparecem como estão na tela.</p>
+  </div>
+</section>
+
+<h2>1. Duas camadas, sem misturar</h2>
+<p>A instalação libera o teto e os módulos da empresa. Dentro da empresa, o administrador reparte o trabalho. Uma camada não substitui a outra.</p>
+<div class="grid">
+  <div class="card">
+    <strong>Quem administra a instalação</strong>
+    Cria o cliente, define quantos subusuários cabem, quantos assistentes e bots a empresa pode ter, e quais módulos ficam ligados.
+  </div>
+  <div class="card">
+    <strong>Administrador da empresa</strong>
+    Convida a pessoa, escolhe a função e, em Permissões, diz o que ela vê, o que só consulta e o que opera — inclusive quais funis.
+  </div>
+</div>
+<div class="note">O responsável da empresa vê e opera tudo o que a instalação liberou. O acesso dele não é recortado. Os demais são subusuários e ocupam vaga.</div>
+
+<h2>2. A equipe, vista por quem administra</h2>
+<p>Em Equipe aparece o responsável, cada subusuário, a função e o resumo do acesso. O botão Permissões abre a janela daquela pessoa. O administrador altera qualquer subusuário. A própria linha dele aparece como “você” e não se edita por ali.</p>
+<figure class="shot">
+  <img src="img/01-equipe.png" alt="Tela Equipe" />
+  <figcaption>Equipe: responsável, subusuários, função e o botão Permissões em cada pessoa que o administrador pode ajustar.</figcaption>
+</figure>
+
+<div class="page"></div>
+<h2>3. Chamar alguém é cadastrar uma pessoa</h2>
+<p>O convite pede nome, e-mail, telefone e o que a pessoa faz na equipe. Endereço é opcional. A função diz o trabalho. O campo “O que esta pessoa vai ver” já pode partir de um recorte. Sem vaga, o convite não sai.</p>
+<figure class="shot">
+  <img src="img/03-convite.png" alt="Cadastro de subusuário" />
+  <figcaption>Adicionar subusuário: cadastro nominado, não uma lista solta de e-mails.</figcaption>
+</figure>
+<table>
+  <tr><th>Campo</th><th>Para que serve</th></tr>
+  <tr><td>Nome, telefone, o que faz</td><td>Ficam na ficha. O administrador acha a pessoa e sabe o papel dela no time.</td></tr>
+  <tr><td>E-mail</td><td>É a chave de entrada. Quem recebe o link cria a senha nele.</td></tr>
+  <tr><td>Função</td><td>Somente leitura, atendente, gerente ou administrador.</td></tr>
+  <tr><td>O que vai ver</td><td>Como a função, só atendimento, só campanhas, ou os dois.</td></tr>
+</table>
+
+<h2>4. A ficha da pessoa</h2>
+<p>No menu da linha, Ficha guarda nome, telefone, o que faz e o endereço. O histórico registra mudança de permissão e de função. Dali também se define senha, se reenvia convite pendente e se revoga quem saiu.</p>
+<figure class="shot">
+  <img src="img/06-ficha.png" alt="Ficha do subusuário" />
+  <figcaption>Ficha com histórico. O e-mail de acesso não muda nesta janela.</figcaption>
+</figure>
+
+<div class="page"></div>
+<h2>5. Permissões: o administrador muda o subusuário</h2>
+<p>A janela mostra o que a função já faz. O administrador clica em Não vê, Só consulta ou Opera. Também escolhe todos os funis ou só os escolhidos, e pode entregar três portas extras: assistente, bot e criar e administrar usuários.</p>
+<figure class="shot">
+  <img src="img/02-acesso-viewer.png" alt="Permissões de um subusuário" />
+  <figcaption>Acesso de um subusuário: níveis clicáveis e o botão Salvar acesso. Consulta lê. Opera grava.</figcaption>
+</figure>
+<table>
+  <tr><th>Nível</th><th>O que a pessoa encontra</th></tr>
+  <tr><td>Não vê</td><td>O módulo some do caminho dela.</td></tr>
+  <tr><td>Só consulta</td><td>Abre a tela e lê. Gravar mensagem, conversa, proposta, documento, catálogo, agenda, assistente ou bot é recusado.</td></tr>
+  <tr><td>Opera</td><td>Trabalha naquele módulo, dentro do que a empresa tem ligado e da cota.</td></tr>
+</table>
+<div class="note">Sem recorte, vale o papel de sempre. Mudar um nível passa a valer o recorte. “Como a função” devolve a pessoa ao papel.</div>
+
+<h2>6. O responsável não se recorta</h2>
+<p>A primeira pessoa da empresa, ou quem foi tornado responsável, aparece com a frase de que o acesso dela não é recortado. A janela mostra o retrato e só fecha. Isso é regra, não falha: o dono da operação da empresa não fica sem caixa, sem funil e sem equipe por um clique errado.</p>
+<figure class="shot">
+  <img src="img/05-responsavel.png" alt="Acesso do responsável" />
+  <figcaption>Acesso do responsável: somente leitura. Os outros administradores continuam podendo ajustar os subusuários.</figcaption>
+</figure>
+
+<div class="page"></div>
+<h2>7. Funis: ver e atender</h2>
+<p>Funil é permissão de operação, não detalhe. Com “Só os escolhidos”, o administrador marca Vê e Atende em cada quadro. A caixa de entrada mostra conversa de funil que a pessoa vê. Conversa ainda sem card continua visível, para o contato novo não sumir.</p>
+<ul>
+  <li>Todos os funis: a pessoa vê e atende os quadros da empresa, dentro do nível do módulo Funis.</li>
+  <li>Só os escolhidos: some o quadro que ela não vê. Sem Atende, ela consulta e não move o card.</li>
+  <li>O recorte de atendimento e campanhas já nasce com a escolha de funis no convite, quando o administrador marca esse caminho.</li>
+</ul>
+
+<h2>8. O que cada função já faz, antes do recorte</h2>
+<table>
+  <tr><th>Função</th><th>Ponto de partida</th></tr>
+  <tr><td>Somente leitura</td><td>Consulta o dia a dia. Campanhas e a montagem de assistente, bot, conhecimento e análise ficam fechadas.</td></tr>
+  <tr><td>Atendente</td><td>Opera atendimento, funil, contato, catálogo, agenda, campanha e radar. Não monta assistente nem bot.</td></tr>
+  <tr><td>Gerente</td><td>Opera também assistentes, bots, conhecimento e análise.</td></tr>
+  <tr><td>Administrador</td><td>Administra a empresa. Se não for o responsável, o acesso ainda pode ser recortado.</td></tr>
+</table>
+
+<h2>9. O que não se entrega</h2>
+<p>Estas portas ficam com o administrador da empresa. A chave vale para o cliente inteiro.</p>
+<ul>
+  <li>Credenciais, provedores e orçamento de IA.</li>
+  <li>Conexões e integrações, inclusive WhatsApp.</li>
+  <li>Tokens de API, MCP e pedidos de LGPD.</li>
+  <li>Marca, módulos e cobrança.</li>
+</ul>
+<p>Criar e administrar usuários pode ser entregue. Quem recebe essa porta cadastra subusuário, muda acesso e tira quem saiu. Não altera o próprio acesso, não recorta o responsável e não promove ninguém a administrador.</p>
+
+<h2>10. Vagas, cotas e o que a instalação controla</h2>
+<table>
+  <tr><th>Situação</th><th>O que acontece</th></tr>
+  <tr><td>Empresa nova</td><td>Nasce com 5 subusuários, 5 assistentes e 5 bots.</td></tr>
+  <tr><td>Responsável</td><td>Não ocupa vaga de subusuário.</td></tr>
+  <tr><td>Convite ainda não aceito</td><td>Ocupa vaga, para o lote não estourar no aceite.</td></tr>
+  <tr><td>Sem vaga</td><td>O convite não sai. Quem sobe o número é quem administra a instalação, na ficha do cliente.</td></tr>
+  <tr><td>Módulo desligado na instalação</td><td>Some para a empresa inteira, inclusive para o administrador dela.</td></tr>
+</table>
+<div class="note">O nome do plano continua sendo só um nome. Quem decide quantas pessoas a empresa pode ter é o número na ficha do cliente.</div>
+
+<h2>11. Como o comercial apresenta em três minutos</h2>
+<ol>
+  <li>A empresa chama até 5 pessoas além do responsável, e esse teto sobe na instalação.</li>
+  <li>Cada pessoa entra com nome, telefone e função — não como e-mail solto.</li>
+  <li>O administrador abre Permissões e diz, módulo a módulo, se a pessoa não vê, só consulta ou opera.</li>
+  <li>Funil entra nessa conta: dá para esconder um quadro e deixar outro.</li>
+  <li>Consulta não grava. O responsável não é recortado. A chave de IA não sai do administrador.</li>
+</ol>
+
+<p class="foot">MOOPE CRM · material para o time comercial. Telas capturadas no produto. Sem preço de plano neste documento.</p>
+</body>
+</html>

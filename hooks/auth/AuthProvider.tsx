@@ -57,8 +57,9 @@ export function AuthProvider({
       isAuthenticated: true,
       refreshing,
       signOut: async () => {
-        const { signOut } = await import("@/app/actions/auth/signOut");
-        await signOut();
+        // Navegação inteira, não server action. Sessão já caída faz o proxy
+        // redirecionar a action, e o cliente mostra "Algo deu errado".
+        window.location.assign("/sair");
       },
     }),
     [user, activeOrg, refreshing],

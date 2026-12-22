@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAttendantMetrics, type AttendantMetric } from "@/hooks/metrics/useAttendantMetrics";
 import { useSupervisao } from "@/hooks/supervisao/useSupervisao";
 import { AtritoPanel } from "./AtritoPanel";
+import { RetratoDoFunil } from "@/components/indicadores/RetratoDoFunil";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
 import type { PeriodoPronto } from "@/lib/supervisao/periodo";
 import { CartaoDeIndicador } from "@/components/indicadores/CartaoDeIndicador";
@@ -135,6 +136,19 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
               />
             </CardContent>
           </Card>
+          {supervisao.data ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs text-muted-foreground">
+                O desenho é da empresa inteira. O filtro de atendente vale para a tabela — saúde
+                quebrada por pessoa premia quem empurra caso ruim.
+              </p>
+              <RetratoDoFunil
+                funil={supervisao.data.funil}
+                ritmo={supervisao.data.ritmo}
+                saude={supervisao.data.saude}
+              />
+            </div>
+          ) : null}
           <Card data-testid="desempenho-inteligencia">
             <CardHeader>
               <CardTitle className="text-base">Inteligência e Facejus</CardTitle>
@@ -260,6 +274,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
 
       <AtritoPanel podeEditarRegua={canCompare} />
 
+      {canCompare && !selectedOwner && supervisao.data ? null : (
       <Card data-testid="funil-gerencial">
         <CardHeader>
           <CardTitle className="text-base">
@@ -291,6 +306,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
           )}
         </CardContent>
       </Card>
+      )}
 
       <Card data-testid="desempenho-atendentes">
         <CardHeader>

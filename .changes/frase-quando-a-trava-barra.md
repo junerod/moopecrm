@@ -1,10 +1,11 @@
 ---
 impacto: nada_mudou
 secao: corrigido
-titulo: Trava que barra o rascunho não deixa o cliente sem resposta
+titulo: A resposta automática não repete mais o aviso de espera
 ---
 
-Quando a resposta automática é barrada por parecer promessa ou texto
-repetido, o cliente recebe uma frase curta de que a mensagem foi recebida.
-O rascunho barrado não sai. Quem escreveu pelo celular da empresa continua
-pausando o automático naquela conversa.
+Quando a resposta escrita pela IA era barrada por parecer promessa ou texto
+repetido, o cliente recebia sempre a mesma frase ("Vi sua mensagem. Organizo
+a resposta…") e a pergunta dele ficava sem resposta. Agora essa frase não
+sai: o texto que a IA escreveu é o que chega. Opt-out, conversa com humano
+e janela fechada continuam sem envio automático.

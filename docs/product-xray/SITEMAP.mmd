@@ -1,0 +1,54 @@
+flowchart TB
+  ROOT["MOOPE CRM"]
+
+  ROOT --> PUB
+  ROOT --> ONB
+  ROOT --> OP
+  ROOT --> IA
+  ROOT --> INT
+  ROOT --> AN
+  ROOT --> ORG
+  ROOT --> ADM
+
+  subgraph PUB["Publico"]
+    P1["login / signup / convite / legal"]
+  end
+  subgraph ONB["Onboarding"]
+    O1["welcome · WhatsApp · funil · IA · equipe · done"]
+  end
+  subgraph OP["Operacao"]
+    A1["Inicio"]
+    A2["Caixa de entrada"]
+    A3["Funis e quadro"]
+    A4["Contatos 360"]
+    A5["Agenda"]
+    A6["Campanhas"]
+    A7["Radar"]
+  end
+  subgraph IA["Automacao e IA"]
+    B1["Hub IA"]
+    B2["Assistentes"]
+    B3["Automacoes"]
+    B4["Conhecimento"]
+    B5["Memoria Skills Roteadores"]
+    B6["Casos Alertas Propostas Runs Uso"]
+  end
+  subgraph INT["Integracoes"]
+    C1["Conexoes WhatsApp"]
+    C2["Integracao MOOPE"]
+    C3["Webhooks"]
+  end
+  subgraph AN["Analise"]
+    D1["Desempenho"]
+    D2["Evolucao da IA"]
+    D3["Audit Log"]
+  end
+  subgraph ORG["Organizacao"]
+    E1["Configuracoes hub"]
+    E2["Meu Negocio Equipe Distribuicao"]
+    E3["Etapas do funil Tipos de agenda"]
+    E4["LGPD Marca Tokens Manual"]
+  end
+  subgraph ADM["Admin plataforma"]
+    F1["tenants users inbox audit incidents"]
+  end

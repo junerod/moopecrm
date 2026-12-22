@@ -17,11 +17,11 @@ export function SearchTrigger() {
         type="button"
         onClick={() => setOpen(true)}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] shadow-[var(--shadow-xs)] transition-[border-color,box-shadow] hover:border-[var(--color-border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--moope-primary)] md:h-10 md:w-full md:max-w-xl md:justify-start md:gap-2 md:px-3.5"
-        aria-label="Buscar contatos, conversas, leads"
+        aria-label="Buscar telas"
       >
         <MagnifyingGlass size={15} aria-hidden className="shrink-0" />
         <span className="hidden min-w-0 flex-1 truncate text-left text-[13px] md:block">
-          Buscar contatos, conversas, leads...
+          Buscar telas...
         </span>
         <kbd className="hidden shrink-0 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--color-text-subtle)] md:inline">
           ⌘K

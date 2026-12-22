@@ -1,0 +1,33 @@
+flowchart TD
+  SRC["PDF / DOCX / XLSX / TXT / URL"]
+  UP["UPLOAD<br/>API já existe para PDF/MD"]
+  ST["STORAGE<br/>bucket ai-policy"]
+  EX["EXTRAÇÃO<br/>pdfjs + markdown hoje"]
+  NOR["NORMALIZAÇÃO"]
+  CH["CHUNKING<br/>já existe"]
+  EMB["EMBEDDINGS<br/>openai/text-embedding-3-small"]
+  PG["PGVECTOR<br/>ai_chunks"]
+  RET["RETRIEVAL<br/>retrieve_top_k_chunks"]
+  LLM["LLM"]
+  ANS["RESPOSTA + FONTES<br/>citations"]
+
+  SRC --> UP --> ST --> EX --> NOR --> CH --> EMB --> PG --> RET --> LLM --> ANS
+
+  MG["MOOPE Gestão / CRM"]
+  TOOL["MCP TOOLS<br/>moope_* + crm_*"]
+  LIVE["DADO VIVO"]
+  MG --> TOOL --> LLM
+  TOOL --> LIVE
+
+  MIX["RAG + MCP"]
+  ANS --> MIX
+  LIVE --> MIX
+  MIX --> FINAL["Resposta com conhecimento<br/>+ dado operacional real"]
+
+  classDef existe fill:#dcfce7,stroke:#15803d
+  classDef parcial fill:#fef3c7,stroke:#b45309
+  classDef futuro fill:#e5e7eb,stroke:#6b7280
+
+  class CH,EMB,PG,RET,LLM,ANS,TOOL,MG existe
+  class UP,ST,EX parcial
+  class SRC,NOR,MIX,FINAL futuro

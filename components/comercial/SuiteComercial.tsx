@@ -13,6 +13,8 @@ import {
   KeyRound,
   Megaphone,
   MessageCircle,
+  Palette,
+  Plug,
   Radar,
   Scale,
   FileText,
@@ -95,6 +97,23 @@ const DIA = [
   { icone: Webhook, titulo: "Webhook e API", texto: "O que acontece aqui pode avisar o sistema que a empresa já usa." },
   { icone: BookOpen, titulo: "Conhecimento", texto: "Textos e documentos da empresa, para o assistente citar a fonte." },
   { icone: KeyRound, titulo: "Teto da IA", texto: "Quanto foi gasto no mês e onde a inteligência para." },
+  { icone: Palette, titulo: "Marca da empresa", texto: "O nome e a cor que a empresa mostra dentro do sistema." },
+  {
+    icone: Plug,
+    titulo: "ChatGPT e Claude",
+    texto: "Uma chave deixa esses assistentes lerem esta empresa. Não é a conexão do WhatsApp.",
+  },
+] as const;
+
+const MAPA = [
+  { n: "01", titulo: "Caixa", texto: "WhatsApp, Direct e comentário" },
+  { n: "02", titulo: "Funil", texto: "Etapa, dono e próximo passo" },
+  { n: "03", titulo: "Ficha", texto: "Pessoa, endereço e proposta" },
+  { n: "04", titulo: "Catálogo", texto: "Foto, descrição e sob consulta" },
+  { n: "05", titulo: "IA", texto: "Menu, recado e assistente" },
+  { n: "06", titulo: "Assessor", texto: "O painel no seu WhatsApp" },
+  { n: "07", titulo: "Instagram", texto: "Post, comentário e rascunho" },
+  { n: "08", titulo: "Ligações", texto: "Moope, FaceJus e a sua chave" },
 ] as const;
 
 const RECADOS = [
@@ -281,10 +300,10 @@ const CONVERSAS = [
 ] as const;
 
 const COLUNAS = [
-  { etapa: "Novo", n: "4", tom: "bg-[var(--funnel-1)]" },
-  { etapa: "Conversa", n: "6", tom: "bg-[var(--funnel-2)]" },
-  { etapa: "Proposta", n: "3", tom: "bg-[var(--funnel-3)]" },
-  { etapa: "Fechou", n: "2", tom: "bg-[var(--funnel-5)]" },
+  { etapa: "Novo", n: "4", tom: "bg-[var(--funnel-1)]", cartoes: ["Marina", "Clínica Norte"] },
+  { etapa: "Conversa", n: "6", tom: "bg-[var(--funnel-2)]", cartoes: ["Carlos", "Oficina"] },
+  { etapa: "Proposta", n: "3", tom: "bg-[var(--funnel-3)]", cartoes: ["Equipe seis", "Retorno"] },
+  { etapa: "Fechou", n: "2", tom: "bg-[var(--funnel-5)]", cartoes: ["Contrato", "Pago"] },
 ] as const;
 
 function fala(texto: string) {
@@ -407,6 +426,18 @@ export function SuiteComercial({
         </div>
       </section>
 
+      <section className="border-b border-border bg-[var(--color-surface)]" aria-label="Mapa do sistema">
+        <ol className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-px bg-border sm:grid-cols-4">
+          {MAPA.map((item) => (
+            <li key={item.n} className="bg-[var(--color-surface)] px-5 py-6">
+              <p className="font-mono text-[11px] tracking-[0.18em] text-accent">{item.n}</p>
+              <p className="mt-2 text-base font-bold tracking-tight">{item.titulo}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.texto}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <section id="mesa" className="scroll-mt-24 border-b border-border">
         <div className="mx-auto w-full max-w-6xl px-6 py-20">
           <div className="max-w-2xl">
@@ -420,15 +451,29 @@ export function SuiteComercial({
             </p>
           </div>
           <ul className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {MESA.map((item) => {
+            {MESA.map((item, i) => {
               const Icone = item.icone;
+              const destaque = i === 0;
               return (
-                <li key={item.titulo} className="rounded-3xl border border-border bg-[var(--color-surface)] p-6 shadow-sm">
-                  <span className="flex size-11 items-center justify-center rounded-2xl bg-nav text-white">
+                <li
+                  key={item.titulo}
+                  className={`rounded-3xl p-6 shadow-sm ${
+                    destaque
+                      ? "bg-nav text-white md:col-span-2 lg:col-span-1"
+                      : "border border-border bg-[var(--color-surface)]"
+                  }`}
+                >
+                  <span
+                    className={`flex size-11 items-center justify-center rounded-2xl ${
+                      destaque ? "bg-white/10 text-[var(--nav-icon-cyan)]" : "bg-nav text-white"
+                    }`}
+                  >
                     <Icone className="size-5" aria-hidden="true" />
                   </span>
                   <h3 className="mt-5 text-lg font-bold tracking-tight">{item.titulo}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.texto}</p>
+                  <p className={`mt-2 text-sm leading-relaxed ${destaque ? "text-white/75" : "text-muted-foreground"}`}>
+                    {item.texto}
+                  </p>
                 </li>
               );
             })}
@@ -498,22 +543,6 @@ export function SuiteComercial({
                 data-testid="comercial-pdf-comparacao"
               >
                 Baixar o material de comparação (PDF)
-              </a>
-            </p>
-            <p className="mt-3 text-sm">
-              <a
-                className="underline underline-offset-4 text-white/80 hover:text-white"
-                href="/analise-agentes-absoluta.html"
-                data-testid="comercial-checklist-absoluta"
-              >
-                Abrir o checklist dos agentes da Absoluta
-              </a>
-              {" · "}
-              <a
-                className="underline underline-offset-4 text-white/80 hover:text-white"
-                href="/analise-agentes-absoluta.pdf"
-              >
-                PDF
               </a>
             </p>
           </div>
@@ -733,17 +762,17 @@ export function SuiteComercial({
             Direct e comentário entram pela API da Meta, na caixa que o time já usa. O botão de
             conectar o Direct não muda. Post, comentário e publicação pedem uma autorização a mais.
           </p>
-          <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {INSTAGRAM_DA_MESA.map((item) => (
-              <li key={item.titulo} className="rounded-3xl border border-border bg-[var(--color-surface)] p-6">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-nav text-white">
-                  <InstagramLogo size={20} weight="fill" aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 text-lg font-bold tracking-tight">{item.titulo}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.texto}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-10 grid items-start gap-8 lg:grid-cols-[0.85fr_1.15fr]">
+            <QuadroInstagram />
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {INSTAGRAM_DA_MESA.map((item) => (
+                <li key={item.titulo} className="rounded-2xl border border-border bg-[var(--color-surface)] p-5">
+                  <h3 className="text-base font-bold tracking-tight">{item.titulo}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.texto}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -759,7 +788,10 @@ export function SuiteComercial({
             A caixa continua o começo. Em volta dela ficam a ficha, a proposta, a campanha de quem
             já é lead e o histórico que o time precisa no dia seguinte.
           </p>
-          <ul className="mt-10 grid gap-4 md:grid-cols-2">
+          <div className="mt-10">
+            <QuadroFicha />
+          </div>
+          <ul className="mt-4 grid gap-4 md:grid-cols-2">
             {FUNCOES_DO_CRM.map((item) => {
               const Icone = item.icone;
               return (
@@ -842,6 +874,57 @@ export function SuiteComercial({
   );
 }
 
+function QuadroInstagram() {
+  return (
+    <figure className="overflow-hidden rounded-[1.6rem] border border-border bg-white text-slate-900 shadow-lg">
+      <figcaption className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
+        <InstagramLogo size={16} weight="fill" aria-hidden="true" />
+        <span className="text-sm font-semibold">Post · exemplo</span>
+      </figcaption>
+      <div className="grid grid-cols-[5.5rem_1fr] gap-3 p-4">
+        <div className="h-[5.5rem] rounded-2xl bg-gradient-to-br from-sky-200 via-violet-200 to-amber-100" />
+        <div>
+          <p className="text-sm font-semibold">Ainda tem horário esta semana?</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">Comentário de Marina · virou conversa</p>
+          <p className="mt-3 text-[11px] font-medium text-slate-400">3 comentários · 1 conversa aberta</p>
+        </div>
+      </div>
+    </figure>
+  );
+}
+
+function QuadroFicha() {
+  return (
+    <figure className="overflow-hidden rounded-[1.6rem] border border-border bg-white text-slate-900 shadow-sm">
+      <figcaption className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <span className="text-sm font-semibold">Ficha · exemplo</span>
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Proposta em rascunho</span>
+      </figcaption>
+      <div className="grid gap-4 p-4 sm:grid-cols-[1.1fr_0.9fr]">
+        <div>
+          <p className="text-base font-bold">Marina Alves</p>
+          <p className="mt-1 text-xs text-slate-500">WhatsApp · cliente novo</p>
+          <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-xl bg-slate-50 px-3 py-2">
+              <dt className="text-slate-400">Endereço</dt>
+              <dd className="mt-0.5 font-medium">A conferir</dd>
+            </div>
+            <div className="rounded-xl bg-slate-50 px-3 py-2">
+              <dt className="text-slate-400">Próximo passo</dt>
+              <dd className="mt-0.5 font-medium">Hoje, 16h</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="rounded-2xl bg-[var(--funnel-1)] p-3">
+          <p className="text-[11px] font-medium text-slate-500">Catálogo da casa</p>
+          <p className="mt-1 text-sm font-semibold">Consulta inicial</p>
+          <p className="mt-1 text-xs text-slate-600">sob consulta · a pessoa envia</p>
+        </div>
+      </div>
+    </figure>
+  );
+}
+
 function QuadroCaixa() {
   return (
     <figure className="overflow-hidden rounded-[1.6rem] bg-white text-slate-900 shadow-2xl ring-1 ring-white/15">
@@ -903,8 +986,11 @@ function QuadroFunil() {
             <p className="text-[11px] font-medium text-slate-600">{coluna.etapa}</p>
             <p className="mt-1 text-2xl font-bold tracking-tight">{coluna.n}</p>
             <div className="mt-3 space-y-2">
-              <div className="h-10 rounded-xl bg-white/80 ring-1 ring-black/5" />
-              <div className="h-10 rounded-xl bg-white/50 ring-1 ring-black/5" />
+              {coluna.cartoes.map((nome) => (
+                <div key={nome} className="rounded-xl bg-white/85 px-2 py-2 text-[11px] font-medium text-slate-800 ring-1 ring-black/5">
+                  {nome}
+                </div>
+              ))}
             </div>
           </div>
         ))}

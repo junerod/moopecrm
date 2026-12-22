@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Diagram renderer</title>
+  <style>
+    html, body { margin: 0; background: #f7f5f2; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .wrap { padding: 28px 32px; min-width: 1280px; }
+    h1 { font-size: 22px; margin: 0 0 8px; color: #1c1917; }
+    p { margin: 0 0 20px; color: #57534e; font-size: 14px; }
+    .mermaid { background: #fff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 id="title"></h1>
+    <p id="sub"></p>
+    <pre class="mermaid" id="src"></pre>
+  </div>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "base",
+      securityLevel: "loose",
+      themeVariables: {
+        fontFamily: "ui-sans-serif, system-ui, sans-serif",
+        fontSize: "15px",
+        primaryColor: "#e7eef8",
+        primaryTextColor: "#1c1917",
+        primaryBorderColor: "#64748b",
+        lineColor: "#57534e",
+        secondaryColor: "#f5f0e8",
+        tertiaryColor: "#f1f5f9",
+      },
+    });
+    const params = new URLSearchParams(location.search);
+    document.getElementById("title").textContent = params.get("title") || "";
+    document.getElementById("sub").textContent = params.get("sub") || "";
+    const src = decodeURIComponent(params.get("src") || "");
+    document.getElementById("src").textContent = src;
+    await mermaid.run();
+    document.documentElement.dataset.ready = "1";
+  </script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Conhecimento 2.0 — proposta</title>
+  <style>
+    :root { --ink:#1c1917; --muted:#78716c; --line:#e7e5e4; --bg:#f7f5f2; --card:#fff; --ok:#15803d; --warn:#b45309; --err:#b91c1c; --accent:#1d4ed8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+    .app { width: 1440px; min-height: 1000px; padding: 28px 36px; }
+    header { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 22px; }
+    h1 { margin:0; font-size: 28px; }
+    .sub { color:var(--muted); margin-top:6px; font-size:14px; }
+    button.primary { background: var(--ink); color:#fff; border:0; border-radius:10px; padding:10px 16px; font-weight:600; }
+    .tabs { display:flex; gap:8px; margin: 8px 0 18px; }
+    .tab { padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:#fff; font-size:13px; }
+    .tab.on { background:#1c1917; color:#fff; border-color:#1c1917; }
+    .grid { display:grid; grid-template-columns: 1fr 320px; gap:18px; }
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+    th, td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--line); font-size:13px; }
+    th { color:var(--muted); font-weight:600; background:#fafaf9; }
+    .dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; }
+    .ok { background:var(--ok); } .proc { background:#ca8a04; } .err { background:var(--err); }
+    .side { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+    .side h2 { font-size:14px; margin:0 0 10px; }
+    .chip { display:inline-block; padding:3px 8px; border-radius:999px; background:#f5f5f4; font-size:11px; margin:0 4px 6px 0; }
+    .note { font-size:12px; color:var(--muted); line-height:1.45; }
+    .banner { background:#ecfccb; border:1px solid #bef264; border-radius:10px; padding:10px 12px; font-size:12px; margin-bottom:14px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Conhecimento</h1>
+        <div class="sub">Proposta 2.0 — não implementada. Expõe o pipeline RAG que já existe no backend.</div>
+      </div>
+      <button class="primary">+ Adicionar conhecimento</button>
+    </header>
+    <div class="tabs">
+      <span class="tab on">Documentos</span>
+      <span class="tab">Texto rápido</span>
+      <span class="tab">Fontes / links</span>
+      <span class="tab">Testar</span>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="banner">Reaproveita: upload API `/sources/upload`, chunker, embeddings, `retrieve_top_k_chunks`, consultar. Falta só a UI e o indexer ler o blob da policy.</div>
+        <table>
+          <thead>
+            <tr><th>Nome</th><th>Tipo</th><th>Status</th><th>Trechos</th><th>Atualizado</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Manual Produtos.pdf</td><td>PDF</td>
+              <td><span class="dot ok"></span>Pronto</td><td>143</td><td>Hoje 10:32</td><td>Testar · Reindexar · Excluir</td>
+            </tr>
+            <tr>
+              <td>Política de atraso</td><td>Texto</td>
+              <td><span class="dot ok"></span>Pronto</td><td>12</td><td>Ontem</td><td>Testar · Reindexar · Excluir</td>
+            </tr>
+            <tr>
+              <td>Tabela de diárias.xlsx</td><td>XLSX</td>
+              <td><span class="dot proc"></span>Indexando</td><td>—</td><td>agora</td><td>—</td>
+            </tr>
+            <tr>
+              <td>Contrato modelo.docx</td><td>DOCX</td>
+              <td><span class="dot err"></span>Erro — parser ainda não existe</td><td>—</td><td>—</td><td>Ver residual</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <aside class="side">
+        <h2>Estados</h2>
+        <div><span class="chip">Enviando</span><span class="chip">Processando</span><span class="chip">Indexando</span><span class="chip">Pronto</span><span class="chip">Erro</span></div>
+        <h2 style="margin-top:18px">Texto rápido + IA</h2>
+        <p class="note">Usuário cola texto grande → “Organizar com IA” sugere título, tópicos e FAQ. O original continua sendo a fonte indexada. Resumo não substitui RAG.</p>
+        <h2 style="margin-top:18px">O que já existe hoje</h2>
+        <p class="note">Tela atual: pasta de texto em `/app/ai/knowledge/sources`. Upload PDF está na API e escondido. Conversas e catálogo Nuvemshop indexam sem UI.</p>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

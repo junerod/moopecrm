@@ -111,3 +111,14 @@ evidence/.sonda-score-residuo.json
 
 # QA em VPS: guarda segredo TOTP da conta de teste (repo e publico)
 .qa-vps/
+
+# Gerador de tutoriais (vídeo local). Segue o mesmo corte do MOOPE Finance.
+tutorial-generator/.env
+tutorial-generator/.env.local
+tutorial-generator/auth/storageState.json
+tutorial-generator/output/**
+!tutorial-generator/output/.gitkeep
+tutorial-generator/temp/**
+!tutorial-generator/temp/.gitkeep
+tutorial-generator/node_modules/
+tutorial-generator/cache/

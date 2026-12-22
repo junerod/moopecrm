@@ -16,6 +16,7 @@ const userRef: { current: Pick<AuthUser, "email" | "full_name" | "avatar_url" | 
 
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useUser: () => userRef.current,
+  useActiveOrg: () => null,
   useAuth: () => ({ signOut: vi.fn() }),
 }));
 
@@ -39,5 +40,6 @@ describe("UserMenu — porta da plataforma", () => {
       "href",
       "/admin",
     );
+    expect(screen.getByRole("menuitem", { name: "Sair" })).toHaveAttribute("href", "/sair");
   });
 });

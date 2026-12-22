@@ -2,8 +2,8 @@ import { AjudaPadrao } from "@/components/ajuda/AjudaPadrao";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { redirect } from "next/navigation";
 
+import { exigeVerModulo } from "@/lib/auth/abrir-tela";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
 import { EvolutionClient } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -24,11 +24,10 @@ function ultimosTrintaDiasUtc(): { from: string; to: string } {
 export default async function EvolutionPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
+  void user;
   if (!activeOrg) redirect("/app");
 
-  if (!user.is_platform_admin && ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) {
-    redirect("/403");
-  }
+  await exigeVerModulo("analise", "manager");
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">

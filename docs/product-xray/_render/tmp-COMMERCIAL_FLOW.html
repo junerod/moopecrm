@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"/>
+<style>
+  html,body{margin:0;background:#f7f5f2;font-family:ui-sans-serif,system-ui,sans-serif}
+  .wrap{padding:28px 36px}
+  h1{font-size:22px;margin:0 0 16px;color:#1c1917}
+  .mermaid{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:28px}
+</style></head>
+<body><div class="wrap"><h1>Fluxo comercial</h1>
+<pre class="mermaid">flowchart TD
+  IN["Lead chega&lt;br/>inbound WA / campanha / captação"]
+  IB["Inbox&lt;br/>conversa aberta"]
+  ID["Identificação&lt;br/>contato + consent + opt-out"]
+  RR{"Fila / dono?"}
+  HUM["Humano assume&lt;br/>claim / round-robin"]
+  IA["IA no comando&lt;br/>modo da org + command"]
+  OPP["Oportunidade&lt;br/>crm_leads OPEN"]
+  ST["Pipeline / stage"]
+  MSG["Conversa&lt;br/>resposta / nota / HSM"]
+  NX["Próxima ação&lt;br/>demandas.proximo_passo"]
+  CAL["Agenda&lt;br/>compromisso se houver"]
+  ALT{"Atraso / esfriou?"}
+  ALR["Alerta + Radar"]
+  NEG["Proposta / negociação"]
+  DEC{"Ganho ou perda?"}
+  WON["Ganho"]
+  LOST["Perdido + motivo"]
+  MO["Retrato MOOPE&lt;br/>se locatário existir"]
+
+  IN --> IB --> ID --> RR
+  RR -->|sem dono| HUM
+  RR -->|IA autorizada| IA
+  HUM --> OPP
+  IA --> OPP
+  OPP --> ST --> MSG --> NX
+  NX --> CAL
+  NX --> ALT
+  ALT -->|sim| ALR
+  ALT -->|não| NEG
+  ALR --> NEG
+  NEG --> DEC
+  DEC -->|ganho| WON --> MO
+  DEC -->|perda| LOST
+
+  classDef humano fill:#dbeafe,stroke:#1d4ed8
+  classDef auto fill:#fef3c7,stroke:#b45309
+  classDef ia fill:#ede9fe,stroke:#6d28d9
+  classDef persist fill:#dcfce7,stroke:#15803d
+
+  class HUM,NEG,DEC humano
+  class IN,RR,ALT auto
+  class IA ia
+  class OPP,ST,NX,CAL,WON,LOST persist
+</pre></div>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "base",
+    securityLevel: "loose",
+    themeVariables: {
+      fontFamily: "ui-sans-serif, system-ui, sans-serif",
+      fontSize: "14px",
+      primaryColor: "#e7eef8",
+      primaryTextColor: "#1c1917",
+      primaryBorderColor: "#64748b",
+      lineColor: "#44403c",
+      secondaryColor: "#f5f0e8",
+      tertiaryColor: "#f1f5f9",
+    },
+  });
+  await mermaid.run();
+  document.documentElement.dataset.ready = "1";
+</script></body></html>

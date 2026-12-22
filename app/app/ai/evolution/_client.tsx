@@ -18,6 +18,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EvolutionGaps } from "@/components/ai/EvolutionGaps";
 import { EvolutionTimeline } from "@/components/ai/EvolutionTimeline";
 import { useEvolution } from "@/hooks/ai/useEvolution";
+import { useAuth } from "@/hooks/auth/AuthProvider";
+import { useMeuAcesso } from "@/hooks/team/useMeuAcesso";
+import { moduloDoHref, podeVerModulo } from "@/lib/auth/acesso";
 import type { EvolutionPayload } from "@/lib/ai/evolution/aggregate";
 
 /**
@@ -183,12 +186,23 @@ function Vazio({
   texto: string;
   acoes?: Array<{ href: string; label: string }>;
 }) {
+  const { user, activeOrg } = useAuth();
+  const acesso = useMeuAcesso().data?.data ?? null;
+  const visiveis = (acoes ?? []).filter((acao) => {
+    const modulo = moduloDoHref(acao.href);
+    if (!modulo) return true;
+    return podeVerModulo(acesso, modulo, {
+      platformAdmin: user.is_platform_admin,
+      role: activeOrg?.role ?? null,
+      minRole: "viewer",
+    });
+  });
   return (
     <div className="flex flex-col items-start gap-2 p-1">
       <p className="text-sm leading-relaxed text-text-muted">{texto}</p>
-      {acoes && acoes.length > 0 && (
+      {visiveis.length > 0 && (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {acoes.map((a) => (
+          {visiveis.map((a) => (
             <Link
               key={a.href}
               href={a.href}

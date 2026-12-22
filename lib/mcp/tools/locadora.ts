@@ -194,7 +194,8 @@ export const moopeListarOferta: McpToolDefinition<typeof ofertaShape> = {
   name: "moope_listar_oferta",
   description:
     "Preço e frota da página de ofertas. Se a pessoa citou um carro, mande esse nome em q (GET /api/crm/oferta?q=). " +
-    "Fale só valor_diario, valor_semanal ou valor_mensal. Campo vazio não vira número. Não fale FIPE nem valor de compra. " +
+    "Fale valor_diario, valor_semanal e valor_mensal só quando o número vier. " +
+    "Se vier km_limitado, fale o valor, os km inclusos e o km a mais. Se vier pacote_horas, fale o valor, as horas, os km inclusos e o km a mais. Sem o campo, não invente. Não fale FIPE nem valor de compra. " +
     "Pediu para N pessoas: mande lugares=N e fale só o item cuja ficha trouxe lugares suficientes. Sem o número, não invente. " +
     "Carro alugado: se voltar volta_em, diga esse dia. Sem a data, não invente. " +
     "Sem carro citado, chame sem q e liste os itens. Item ALUGADO: diga que está alugado. Lista vazia = passe para a equipe.",
@@ -215,7 +216,7 @@ export const moopeListarOferta: McpToolDefinition<typeof ofertaShape> = {
       itens: r.itens,
       aviso:
         r.itens.length > 0
-          ? "Fale só valor_diario, valor_semanal e valor_mensal que vierem. Campo vazio: não invente. Lugares e volta_em só se vierem na ficha. ALUGADO: não ofereça para hoje. Não fecha contrato."
+          ? "Fale valor_diario, valor_semanal e valor_mensal que vierem. Se vier km_limitado ou pacote_horas, fale esses números também. Campo vazio: não invente. Lugares e volta_em só se vierem na ficha. ALUGADO: não ofereça para hoje. Não fecha contrato."
           : "Nenhum veículo nesta lista. Não invente. Passe para a equipe.",
     };
   },
@@ -438,7 +439,7 @@ export const moopeConsultarDisponibilidade: McpToolDefinition<typeof dispShape> 
         : listaDoPeriodo
           ? "Lista do período. Cite só os carros DISPONIVEL de alternativas. Preço só se vier no item. Sem o número, não invente."
           : r.situacao === "disponivel"
-            ? "Disponível no período informado pela gestão. Fale só isso."
+            ? "Disponível no período. Fale valor_diario, valor_semanal e valor_mensal que vierem. Se vier km_limitado ou pacote_horas, fale esses números também. Campo ausente não vira número."
             : r.alternativas.length > 0
               ? "Indisponível nesse período. Ofereça só os carros de alternativas. Preço só se vier no item. Se voltar volta_em, diga esse dia. Sem a data, não invente."
               : "Indisponível nesse período. A gestão não devolveu outro carro. Não invente alternativa. Se voltar volta_em, diga esse dia.";
@@ -451,6 +452,11 @@ export const moopeConsultarDisponibilidade: McpToolDefinition<typeof dispShape> 
       inicio: r.inicio,
       fim: r.fim,
       preco: r.preco,
+      valor_diario: r.valor_diario ?? null,
+      valor_semanal: r.valor_semanal ?? null,
+      valor_mensal: r.valor_mensal ?? null,
+      ...(r.km_limitado ? { km_limitado: r.km_limitado } : {}),
+      ...(r.pacote_horas ? { pacote_horas: r.pacote_horas } : {}),
       volta_em: r.volta_em,
       alternativas: r.alternativas,
       aviso,

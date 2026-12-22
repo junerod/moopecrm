@@ -1,0 +1,32 @@
+flowchart TD
+  IN["Inbound WhatsApp<br/>adapter + ingest"]
+  BIND["Bind conversa<br/>contact + tenant"]
+  Q["Fila<br/>getQueueStatus"]
+  MODE{"Atribuição"}
+  MAN["Manual<br/>atendente puxa"]
+  RR["Round-robin<br/>disponível + carga"]
+  ATT["Atendente dono"]
+  CLAIM["Claim"]
+  XFER["Transferência"]
+  COLL{"Collision?"}
+  WARN["Aviso de colisão<br/>outro atendente ativo"]
+  NOTE["Nota interna"]
+  SEND["Resposta ao cliente"]
+  BACK{"Devolver à IA?"}
+  IA["IA retoma comando"]
+  CLOSE["Encerramento"]
+
+  IN --> BIND --> Q --> MODE
+  MODE -->|manual| MAN --> ATT
+  MODE -->|rodízio| RR --> ATT
+  ATT --> CLAIM
+  CLAIM --> XFER
+  CLAIM --> COLL
+  COLL -->|sim| WARN
+  COLL -->|não| NOTE
+  WARN --> NOTE
+  NOTE --> SEND
+  SEND --> BACK
+  BACK -->|sim| IA
+  BACK -->|não| CLOSE
+  XFER --> ATT

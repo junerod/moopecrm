@@ -1,0 +1,23 @@
+{
+  "name": "moope-tutorial-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gerador local de vídeos/tutoriais da plataforma MOOPE (isolado da app)",
+  "type": "module",
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "auth": "node scripts/auth.js",
+    "tutorial:debug": "node scripts/debug.js",
+    "tutorial:validate": "node scripts/validate.js",
+    "tutorial:tts": "node scripts/tts.js",
+    "tutorial:record": "node scripts/record.js",
+    "tutorial:compose": "node scripts/compose.js",
+    "tutorial:generate": "node scripts/generate.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "playwright": "^1.60.0"
+  }
+}

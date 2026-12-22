@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"/>
+<style>
+  html,body{margin:0;background:#f7f5f2;font-family:ui-sans-serif,system-ui,sans-serif}
+  .wrap{padding:28px 36px}
+  h1{font-size:22px;margin:0 0 16px;color:#1c1917}
+  .mermaid{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:28px}
+</style></head>
+<body><div class="wrap"><h1>Mapa funcional</h1>
+<pre class="mermaid">flowchart TD
+  CT["CONTATO&lt;br/>contacts + consent"]
+  CV["CONVERSA&lt;br/>conversations + messages"]
+  LD["LEAD / OPORTUNIDADE&lt;br/>crm_leads"]
+  FN["FUNIL / ETAPA&lt;br/>crm_pipelines + crm_stages"]
+  PA["PRÓXIMA AÇÃO&lt;br/>demandas.proximo_passo"]
+  AG["AGENDA&lt;br/>calendar_appointments"]
+  AL["ALERTA&lt;br/>alerta interno + Radar"]
+  GL["GANHO / PERDIDO&lt;br/>crm_leads.closed"]
+
+  CT --> CV
+  CV --> LD
+  LD --> FN
+  FN --> PA
+  PA --> AG
+  PA --> AL
+  FN --> GL
+
+  CAMP["CAMPANHA&lt;br/>campaigns + recipients"]
+  IA["IA&lt;br/>COPILOT / CONTROLLED / AUTONOMOUS"]
+  AUTO["AUTOMAÇÃO&lt;br/>followups + automation_rule_runs"]
+  RAG["RAG&lt;br/>ai_chunks + retrieve_top_k"]
+  MCP["MCP TOOLS&lt;br/>CRM + MOOPE leitura"]
+  MG["MOOPE GESTÃO&lt;br/>retrato read-only"]
+
+  CAMP -.->|toca contato, não cria lead em massa| CT
+  CAMP -.->|resposta entra na Inbox| CV
+  CAMP -.->|atribuição se lead nascer| LD
+
+  IA --> CV
+  IA --> LD
+  IA --> PA
+  RAG --> IA
+  MCP --> IA
+  MG --> MCP
+  MG -.->|Retrato no cockpit| CT
+
+  AUTO --> CV
+  AUTO --> PA
+  AUTO --> AL
+</pre></div>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "base",
+    securityLevel: "loose",
+    themeVariables: {
+      fontFamily: "ui-sans-serif, system-ui, sans-serif",
+      fontSize: "14px",
+      primaryColor: "#e7eef8",
+      primaryTextColor: "#1c1917",
+      primaryBorderColor: "#64748b",
+      lineColor: "#44403c",
+      secondaryColor: "#f5f0e8",
+      tertiaryColor: "#f1f5f9",
+    },
+  });
+  await mermaid.run();
+  document.documentElement.dataset.ready = "1";
+</script></body></html>

@@ -65,6 +65,22 @@ export interface ScriptAtendimento {
   oferta_fazer: string | null;
 }
 
+export interface KmLimitado {
+  valor_diario: number | null;
+  valor_semanal: number | null;
+  valor_mensal: number | null;
+  km_inclusos: number | null;
+  periodo: "DIA" | "SEMANA" | "MES" | null;
+  km_a_mais: number | null;
+}
+
+export interface PacoteHoras {
+  valor: number | null;
+  horas: number | null;
+  km_inclusos: number | null;
+  km_a_mais: number | null;
+}
+
 export interface OfertaItem {
   modelo: string;
   marca: string | null;
@@ -73,6 +89,8 @@ export interface OfertaItem {
   valor_diario: number | null;
   valor_semanal: number | null;
   valor_mensal: number | null;
+  km_limitado?: KmLimitado;
+  pacote_horas?: PacoteHoras;
   /** Lugares da ficha. Ausente não vira “cabe N pessoas”. */
   lugares: number | null;
   /** Dia em que o carro alugado volta, YYYY-MM-DD. Ausente não vira data. */
@@ -259,6 +277,7 @@ function alternativasDaResposta(data: Record<string, unknown>): AlternativaDeFro
       valor_diario: dinheiro(row.valor_diario),
       valor_semanal: dinheiro(row.valor_semanal),
       valor_mensal: dinheiro(row.valor_mensal),
+      ...planosDaFicha(row),
     });
   }
   return itens;
@@ -438,6 +457,7 @@ export async function listarOferta(
         valor_diario: dinheiro(r.valor_diario),
         valor_semanal: dinheiro(r.valor_semanal),
         valor_mensal: dinheiro(r.valor_mensal),
+        ...planosDaFicha(r),
         lugares: lugaresDaFicha(r.lugares),
         volta_em: dataIso(r.volta_em),
         status: status === "ALUGADO" || status === "RESERVADO" ? status : "DISPONIVEL",
@@ -534,6 +554,8 @@ export interface AlternativaDeFrota {
   valor_mensal: number | null;
   /** DISPONIVEL / ALUGADO quando a gestão mandou a lista do período. */
   status?: string | null;
+  km_limitado?: KmLimitado;
+  pacote_horas?: PacoteHoras;
 }
 
 export interface DisponibilidadePeriodo {
@@ -548,6 +570,8 @@ export interface DisponibilidadePeriodo {
   valor_diario: number | null;
   valor_semanal: number | null;
   valor_mensal: number | null;
+  km_limitado?: KmLimitado;
+  pacote_horas?: PacoteHoras;
   /** Dia em que o carro indisponível volta. Ausente não vira data. */
   volta_em: string | null;
   alternativas: AlternativaDeFrota[];
@@ -711,6 +735,7 @@ export async function consultarDisponibilidade(
     valor_diario: tarifas.valor_diario,
     valor_semanal: tarifas.valor_semanal,
     valor_mensal: tarifas.valor_mensal,
+    ...tarifas.planos,
     volta_em: dataIso(r.data.volta_em ?? corpo.volta_em) ?? voltaDoCorpo(r.data),
     alternativas,
   };
@@ -741,16 +766,74 @@ function tarifasDoCorpo(data: Record<string, unknown>): {
   valor_diario: number | null;
   valor_semanal: number | null;
   valor_mensal: number | null;
+  planos: { km_limitado?: KmLimitado; pacote_horas?: PacoteHoras };
 } {
   const lista = Array.isArray(data.veiculos) ? data.veiculos : [];
   const unico = lista.length === 1 && lista[0] && typeof lista[0] === "object"
     ? (lista[0] as Record<string, unknown>)
     : null;
   const pegar = (chave: string) => dinheiro(data[chave]) ?? (unico ? dinheiro(unico[chave]) : null);
+  const planos = planosDaFicha(data);
+  const doUnico = unico ? planosDaFicha(unico) : {};
   return {
     valor_diario: pegar("valor_diario"),
     valor_semanal: pegar("valor_semanal"),
     valor_mensal: pegar("valor_mensal"),
+    planos: {
+      ...(doUnico.km_limitado && !planos.km_limitado ? { km_limitado: doUnico.km_limitado } : {}),
+      ...(doUnico.pacote_horas && !planos.pacote_horas ? { pacote_horas: doUnico.pacote_horas } : {}),
+      ...planos,
+    },
+  };
+}
+
+function inteiroPositivo(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  if (!Number.isInteger(n) || n < 1) return null;
+  return n;
+}
+
+function periodoKm(v: unknown): "DIA" | "SEMANA" | "MES" | null {
+  const s = texto(v);
+  if (s === "DIA" || s === "SEMANA" || s === "MES") return s;
+  return null;
+}
+
+/** Plano só entra com preço. Campo vazio não vira zero. */
+function kmLimitadoDe(v: unknown): KmLimitado | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const plano: KmLimitado = {
+    valor_diario: dinheiro(o.valor_diario),
+    valor_semanal: dinheiro(o.valor_semanal),
+    valor_mensal: dinheiro(o.valor_mensal),
+    km_inclusos: inteiroPositivo(o.km_inclusos),
+    periodo: periodoKm(o.periodo),
+    km_a_mais: dinheiro(o.km_a_mais),
+  };
+  const temPreco = plano.valor_diario != null || plano.valor_semanal != null || plano.valor_mensal != null;
+  return temPreco ? plano : null;
+}
+
+function pacoteHorasDe(v: unknown): PacoteHoras | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const valor = dinheiro(o.valor);
+  if (valor == null) return null;
+  return {
+    valor,
+    horas: inteiroPositivo(o.horas),
+    km_inclusos: inteiroPositivo(o.km_inclusos),
+    km_a_mais: dinheiro(o.km_a_mais),
+  };
+}
+
+function planosDaFicha(row: Record<string, unknown>): { km_limitado?: KmLimitado; pacote_horas?: PacoteHoras } {
+  const km = kmLimitadoDe(row.km_limitado);
+  const pac = pacoteHorasDe(row.pacote_horas);
+  return {
+    ...(km ? { km_limitado: km } : {}),
+    ...(pac ? { pacote_horas: pac } : {}),
   };
 }
 

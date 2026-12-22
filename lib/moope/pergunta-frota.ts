@@ -23,7 +23,9 @@ import {
   listarOferta,
   lookupLocatario,
   type AlternativaDeFrota,
+  type KmLimitado,
   type OfertaItem,
+  type PacoteHoras,
   type ResultadoDisponibilidade,
   type ResultadoOferta,
 } from "@/lib/moope/cliente-locadora";
@@ -451,13 +453,42 @@ function textoDasTarifas(item: {
   valor_diario: number | null;
   valor_semanal: number | null;
   valor_mensal: number | null;
+  km_limitado?: KmLimitado;
+  pacote_horas?: PacoteHoras;
 }): string {
   const partes: string[] = [];
   if (item.valor_diario != null) partes.push(`Diária ${reais(item.valor_diario)}`);
   if (item.valor_semanal != null) partes.push(`Semanal ${reais(item.valor_semanal)}`);
   if (item.valor_mensal != null) partes.push(`Mensal ${reais(item.valor_mensal)}`);
+  const limitado = textoDoKmLimitado(item.km_limitado);
+  if (limitado) partes.push(limitado);
+  const pacote = textoDoPacote(item.pacote_horas);
+  if (pacote) partes.push(pacote);
   if (partes.length === 0) return "";
   return ` ${partes.join(". ")}.`;
+}
+
+function textoDoKmLimitado(plano: KmLimitado | undefined): string | null {
+  if (!plano) return null;
+  const bits: string[] = [];
+  if (plano.valor_diario != null) bits.push(`diária ${reais(plano.valor_diario)}`);
+  if (plano.valor_semanal != null) bits.push(`semanal ${reais(plano.valor_semanal)}`);
+  if (plano.valor_mensal != null) bits.push(`mensal ${reais(plano.valor_mensal)}`);
+  if (plano.km_inclusos != null) {
+    const por = plano.periodo === "SEMANA" ? "por semana" : plano.periodo === "MES" ? "por mês" : "por dia";
+    bits.push(`${plano.km_inclusos} km ${por}`);
+  }
+  if (plano.km_a_mais != null) bits.push(`km a mais ${reais(plano.km_a_mais)}`);
+  if (bits.length === 0) return null;
+  return `Com limite de km: ${bits.join(", ")}`;
+}
+
+function textoDoPacote(plano: PacoteHoras | undefined): string | null {
+  if (!plano || plano.valor == null) return null;
+  const bits = [`Pacote de ${plano.horas ?? "?"} h ${reais(plano.valor)}`];
+  if (plano.km_inclusos != null) bits.push(`${plano.km_inclusos} km inclusos`);
+  if (plano.km_a_mais != null) bits.push(`km a mais ${reais(plano.km_a_mais)}`);
+  return bits.join(", ");
 }
 
 function reais(n: number): string {

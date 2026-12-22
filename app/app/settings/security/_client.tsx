@@ -7,7 +7,6 @@ import { Card } from "@/components/ui/card";
 import { RecoveryCodesPanel } from "@/components/auth/RecoveryCodesPanel";
 import { MfaEnrollModal } from "@/components/auth/MfaEnrollModal";
 import { regenerateRecoveryCodes } from "@/app/actions/settings/regenerateRecoveryCodes";
-import { signOutEverywhere } from "@/app/actions/settings/signOutEverywhere";
 import {
   definirExigenciaDeMfa,
   desativarMfaDaConta,
@@ -28,7 +27,6 @@ export function SecurityClient({
 }) {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [isSigningOut, startSignOut] = useTransition();
   const [ativando, setAtivando] = useState(false);
   const [mexendo, startMexer] = useTransition();
 
@@ -53,9 +51,7 @@ export function SecurityClient({
 
   function handleSignOutAll() {
     if (!confirm("Sair de TODOS os dispositivos? Você precisará fazer login de novo.")) return;
-    startSignOut(async () => {
-      await signOutEverywhere();
-    });
+    window.location.assign("/sair?escopo=todos");
   }
 
   return (
@@ -189,12 +185,8 @@ export function SecurityClient({
         <p className="text-xs text-muted-foreground">
           Listagem de sessões — em breve. Por enquanto, deslogue todos os dispositivos:
         </p>
-        <Button
-          variant="outline"
-          disabled={isSigningOut}
-          onClick={handleSignOutAll}
-        >
-          {isSigningOut ? "Saindo…" : "Sair de todos os dispositivos"}
+        <Button variant="outline" onClick={handleSignOutAll}>
+          Sair de todos os dispositivos
         </Button>
       </Card>
     </div>

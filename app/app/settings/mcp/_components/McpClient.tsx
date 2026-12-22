@@ -90,7 +90,7 @@ export function McpClient() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4" data-testid="mcp-conexao">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3" data-tutorial="mcp-fatos">
         {FATOS.map((fato) => (
           <AppCard key={fato.titulo}>
             <h2 className="text-[14px] font-medium">{fato.titulo}</h2>
@@ -105,6 +105,7 @@ export function McpClient() {
         </p>
         <code
           data-testid="mcp-endereco"
+          data-tutorial="mcp-endereco"
           className="mt-2 block break-all rounded-xl bg-[var(--color-text)] px-4 py-3 font-mono text-[13px] leading-relaxed text-[var(--color-bg)]"
         >
           {url}
@@ -118,7 +119,7 @@ export function McpClient() {
       </AppCard>
 
       <AppCard>
-        <div className="mb-2 flex items-center gap-2">
+        <div className="mb-2 flex items-center gap-2" data-tutorial="mcp-chave">
           <AppIcon icon={Key} tone="teal" size="sm" />
           <h2 className="text-[15px] font-medium">Chave de leitura</h2>
         </div>
@@ -155,6 +156,7 @@ export function McpClient() {
           icone={ChatsCircle}
           tom="indigo"
           titulo="ChatGPT"
+          marca="gpt"
           intro="OAuth. Registro dinâmico, ou o ID crm com segredo vazio. O login é o desta instalação."
           passos={passosGpt}
         />
@@ -198,6 +200,7 @@ export function McpClient() {
       </AppCard>
 
       <AppCard>
+        <div data-tutorial="mcp-perguntas">
         <h2 className="text-[15px] font-medium">O que dá para perguntar</h2>
         <p className="mt-1 text-[13px] leading-relaxed text-[var(--color-text-muted)]">
           A chave desta tela lê a operação. Mandar WhatsApp e mover o funil pedem outra chave, em Tokens de API.
@@ -212,6 +215,7 @@ export function McpClient() {
             </li>
           ))}
         </ul>
+        </div>
       </AppCard>
 
       <AppCard testid="mcp-recado">
@@ -253,23 +257,25 @@ function ListaDePassos({
   titulo,
   intro,
   passos,
+  marca,
 }: {
   icone: typeof ChatsCircle;
   tom: "indigo" | "teal";
   titulo: string;
   intro: string;
   passos: { titulo: string; partes: string[] }[];
+  marca?: string;
 }) {
   return (
     <AppCard>
-      <div className="mb-1 flex items-center gap-2">
+      <div className="mb-1 flex items-center gap-2" data-tutorial={marca ? `mcp-card-${marca}` : undefined}>
         <AppIcon icon={icone} tone={tom} size="sm" />
         <h2 className="text-[15px] font-medium">{titulo}</h2>
       </div>
       <p className="mb-3 text-[13px] leading-relaxed text-[var(--color-text-muted)]">{intro}</p>
       <ol className="flex flex-col gap-3">
         {passos.map((passo, i) => (
-          <li key={passo.titulo} className="flex gap-3">
+          <li key={passo.titulo} className="flex gap-3" data-tutorial={marca ? `mcp-passo-${marca}-${i + 1}` : undefined}>
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--moope-primary-bg)] font-mono text-[12px] font-medium text-[var(--moope-primary)]">
               {i + 1}
             </span>

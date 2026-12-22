@@ -8,10 +8,12 @@ import { TOOLS_MOOPE_NO_WHATSAPP } from "@/lib/moope/agente-atendimento-locadora
 import {
   FERRAMENTAS_EXEMPLO_LOCADORA,
   FERRAMENTAS_OPERADOR_EXEMPLO_LOCADORA,
+  FALA_RETIRADA_NA_LOJA,
   PROMPT_EXEMPLO_LOCADORA,
   ehNomeDoExemploLocadora,
   ferramentasDoExemploEstaoPeladas,
   promptDoExemploEstaPelado,
+  regraDePlanosParaOPrompt,
 } from "./exemplo-assistente-locadora";
 
 describe("exemplo do assistente da locadora", () => {
@@ -22,6 +24,15 @@ describe("exemplo do assistente da locadora", () => {
     expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/moope_consultar_disponibilidade/);
     expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/Não pergunte se pode confirmar a disponibilidade/);
     expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/boleto/);
+    expect(PROMPT_EXEMPLO_LOCADORA).toContain(FALA_RETIRADA_NA_LOJA);
+    expect(PROMPT_EXEMPLO_LOCADORA).toContain("km_limitado");
+    expect(regraDePlanosParaOPrompt(PROMPT_EXEMPLO_LOCADORA, ["moope_listar_oferta"])).toBe("");
+    expect(
+      regraDePlanosParaOPrompt("Fale só valor_diario, valor_semanal ou valor_mensal.", [
+        "moope_consultar_disponibilidade",
+      ]),
+    ).toContain("km_limitado");
+    expect(regraDePlanosParaOPrompt("Fale só a diária.", ["crm_request_human_handoff"])).toBe("");
     expect(promptDoExemploEstaPelado(PROMPT_EXEMPLO_LOCADORA)).toBe(false);
     expect(promptDoExemploEstaPelado("Você é um atendente. Responda de forma educada e clara.")).toBe(true);
   });

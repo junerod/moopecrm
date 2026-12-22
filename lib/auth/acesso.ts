@@ -259,6 +259,38 @@ export function niveisDoPreset(preset: PresetDeAcesso): Record<ModuloDeAcesso, N
   return PRESETS[preset].niveis;
 }
 
+/**
+ * O que a função já abre, para a janela de permissões mostrar o ponto de partida.
+ * Sem recorte o papel continua valendo; isto só desenha o que a pessoa já faz.
+ */
+const PAPEL_MINIMO_PARA_VER: Record<ModuloDeAcesso, Role> = {
+  atendimento: "viewer",
+  funis: "viewer",
+  contatos: "viewer",
+  catalogo: "viewer",
+  agenda: "viewer",
+  campanhas: "agent",
+  radar: "viewer",
+  assistentes: "manager",
+  bots: "manager",
+  conhecimento: "manager",
+  analise: "manager",
+};
+
+export function niveisDaFuncao(role: Role): Record<ModuloDeAcesso, NivelDeAcesso> {
+  const niveis = {} as Record<ModuloDeAcesso, NivelDeAcesso>;
+  for (const modulo of MODULOS_DE_ACESSO) {
+    if (ROLE_RANK[role] < ROLE_RANK[PAPEL_MINIMO_PARA_VER[modulo]]) {
+      niveis[modulo] = "nenhum";
+    } else if (ROLE_RANK[role] < ROLE_RANK.agent) {
+      niveis[modulo] = "consulta";
+    } else {
+      niveis[modulo] = "opera";
+    }
+  }
+  return niveis;
+}
+
 /** Recurso da API → módulo. Sem isto, a rota só pergunta o papel. */
 const MODULO_DO_RESOURCE: Record<string, ModuloDeAcesso> = {
   messages: "atendimento",

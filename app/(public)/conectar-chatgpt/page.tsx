@@ -85,7 +85,7 @@ export default async function ConectarChatGptPage({
           {ERROS.papel}
         </p>
       ) : (
-        <form action={autorizarChatGpt} className="space-y-4">
+        <form action={autorizarChatGpt} className="space-y-4" data-tutorial="mcp-permitir-tela">
           <p className="text-sm text-[var(--color-text-muted)]">
             O ChatGPT vai ler a operação de {org?.name}. Não manda mensagem e não move o funil.
           </p>
@@ -94,7 +94,7 @@ export default async function ConectarChatGptPage({
           <input type="hidden" name="code_challenge" value={challenge} />
           <input type="hidden" name="code_challenge_method" value={method} />
           <input type="hidden" name="state" value={state} />
-          <Button type="submit" className="w-full">
+          <Button type="submit" className="w-full" data-tutorial="mcp-permitir">
             Permitir leitura
           </Button>
         </form>

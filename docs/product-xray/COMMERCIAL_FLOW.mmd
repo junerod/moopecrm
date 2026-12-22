@@ -1,0 +1,44 @@
+flowchart TD
+  IN["Lead chega<br/>inbound WA / campanha / captação"]
+  IB["Inbox<br/>conversa aberta"]
+  ID["Identificação<br/>contato + consent + opt-out"]
+  RR{"Fila / dono?"}
+  HUM["Humano assume<br/>claim / round-robin"]
+  IA["IA no comando<br/>modo da org + command"]
+  OPP["Oportunidade<br/>crm_leads OPEN"]
+  ST["Pipeline / stage"]
+  MSG["Conversa<br/>resposta / nota / HSM"]
+  NX["Próxima ação<br/>demandas.proximo_passo"]
+  CAL["Agenda<br/>compromisso se houver"]
+  ALT{"Atraso / esfriou?"}
+  ALR["Alerta + Radar"]
+  NEG["Proposta / negociação"]
+  DEC{"Ganho ou perda?"}
+  WON["Ganho"]
+  LOST["Perdido + motivo"]
+  MO["Retrato MOOPE<br/>se locatário existir"]
+
+  IN --> IB --> ID --> RR
+  RR -->|sem dono| HUM
+  RR -->|IA autorizada| IA
+  HUM --> OPP
+  IA --> OPP
+  OPP --> ST --> MSG --> NX
+  NX --> CAL
+  NX --> ALT
+  ALT -->|sim| ALR
+  ALT -->|não| NEG
+  ALR --> NEG
+  NEG --> DEC
+  DEC -->|ganho| WON --> MO
+  DEC -->|perda| LOST
+
+  classDef humano fill:#dbeafe,stroke:#1d4ed8
+  classDef auto fill:#fef3c7,stroke:#b45309
+  classDef ia fill:#ede9fe,stroke:#6d28d9
+  classDef persist fill:#dcfce7,stroke:#15803d
+
+  class HUM,NEG,DEC humano
+  class IN,RR,ALT auto
+  class IA ia
+  class OPP,ST,NX,CAL,WON,LOST persist

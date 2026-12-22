@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Dashboard futuro — proposta</title>
+  <style>
+    :root { --ink:#1c1917; --muted:#78716c; --line:#e7e5e4; --bg:#f4f1ec; --card:#fff; --hot:#b91c1c; --ok:#15803d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+    .app { width: 1440px; min-height: 1000px; padding: 24px 32px; }
+    .app.mobile { width: 390px; min-height: 844px; padding: 16px; }
+    h1 { margin:0; font-size: 26px; }
+    .sub { color:var(--muted); font-size:13px; margin: 4px 0 18px; }
+    .attn { background:#1c1917; color:#fff; border-radius:16px; padding:18px 20px; display:grid; grid-template-columns: repeat(4,1fr); gap:12px; }
+    .attn .n { font-size:28px; font-weight:700; }
+    .attn .l { font-size:12px; opacity:.75; }
+    .kpis { display:grid; grid-template-columns: repeat(6,1fr); gap:10px; margin:16px 0; }
+    .kpi { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .kpi b { display:block; font-size:20px; }
+    .kpi span { color:var(--muted); font-size:11px; }
+    .row { display:grid; grid-template-columns: 1.4fr .9fr .9fr; gap:12px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; min-height:220px; }
+    .card h2 { margin:0 0 10px; font-size:14px; }
+    .bar { height:10px; background:#e7e5e4; border-radius:99px; margin:8px 0; overflow:hidden; }
+    .bar i { display:block; height:100%; background:#1d4ed8; }
+    .item { font-size:13px; padding:7px 0; border-bottom:1px solid #f5f5f4; }
+    .hot { color: var(--hot); font-weight:600; }
+    .ok { color: var(--ok); }
+    .mobile .attn { grid-template-columns: 1fr 1fr; }
+    .mobile .kpis, .mobile .row { grid-template-columns: 1fr; }
+  </style>
+</head>
+<body>
+  <div class="app" id="root">
+    <h1>Início</h1>
+    <div class="sub">Proposta — primeira dobra responde: o que precisa da minha atenção agora? Dados já existem em Hoje, Desempenho, Radar e Agenda.</div>
+    <section class="attn">
+      <div><div class="n">4</div><div class="l">Atrasadas</div></div>
+      <div><div class="n">2</div><div class="l">Quentes sem ação</div></div>
+      <div><div class="n">7</div><div class="l">Conversas aguardando</div></div>
+      <div><div class="n">3</div><div class="l">Na fila da equipe</div></div>
+    </section>
+    <section class="kpis">
+      <div class="kpi"><b>18</b><span>Leads novos · 7d</span></div>
+      <div class="kpi"><b>41</b><span>Oportunidades abertas</span></div>
+      <div class="kpi"><b>6</b><span>Ganhos</span></div>
+      <div class="kpi"><b>22%</b><span>Conversão</span></div>
+      <div class="kpi"><b>2m14s</b><span>1ª resposta</span></div>
+      <div class="kpi"><b>312</b><span>Campanha · enviados</span></div>
+    </section>
+    <section class="row">
+      <div class="card">
+        <h2>Funil agora</h2>
+        <div class="item">Novo <div class="bar"><i style="width:80%"></i></div></div>
+        <div class="item">Qualificação <div class="bar"><i style="width:55%"></i></div></div>
+        <div class="item">Proposta <div class="bar"><i style="width:28%"></i></div></div>
+        <div class="item">Fechamento <div class="bar"><i style="width:12%"></i></div></div>
+        <p class="sub">Quantidade + valor por etapa já vêm de `carregarKpisDeSupervisao`. Gargalo agregado ainda não existe.</p>
+      </div>
+      <div class="card">
+        <h2>Agenda e obrigações</h2>
+        <div class="item">14:00 · Ligar Maria</div>
+        <div class="item">16:30 · Visita pátio</div>
+        <div class="item hot">Atrasado · Retorno Pedro</div>
+        <div class="item">Amanhã · Proposta Carla</div>
+      </div>
+      <div class="card">
+        <h2>Equipe · campanhas · MOOPE</h2>
+        <div class="item">3 disponíveis · carga 62%</div>
+        <div class="item">Campanha “Reativação” · 18 respostas · 1 opt-out</div>
+        <div class="item ok">MOOPE: retrato só no contato — sem KPI de frota na Home</div>
+        <div class="item">Radar: 5 oportunidades paradas</div>
+      </div>
+    </section>
+  </div>
+  <script>
+    if (new URLSearchParams(location.search).get("mobile") === "1") {
+      document.getElementById("root").classList.add("mobile");
+    }
+  </script>
+</body>
+</html>

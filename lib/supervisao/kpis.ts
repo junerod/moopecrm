@@ -9,6 +9,7 @@ import { rotuloDaOrigem, tituloDoConteudo } from "@/lib/crm/origem-comercial";
 import { MOOPE_OUTBOUND_TYPES } from "@/lib/moope/tipos";
 import { getQueueStatus } from "@/lib/routing/queue";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
+import { diasEntre, eixosDeSaude, mediana, type EixoDeSaude } from "@/lib/supervisao/saude-do-funil";
 
 export interface KpisDeSupervisao {
   atendimento: {
@@ -33,14 +34,25 @@ export interface KpisDeSupervisao {
     ganhos: number;
     perdidos: number;
     conversao: number | null;
+    demandas_abertas: number;
   };
   funil: Array<{
     stage_id: string;
     stage_name: string;
     pipeline_id: string;
+    pipeline_name: string;
     count: number;
     value_cents: number;
+    /** Mediana de dias na etapa atual, entre os abertos. Null = ninguém parado ali. */
+    mediana_dias: number | null;
   }>;
+  ritmo: {
+    mediana_dias_ate_ganho: number | null;
+    mediana_dias_ate_perda: number | null;
+    ganhos_com_data: number;
+    perdas_com_data: number;
+  };
+  saude: EixoDeSaude[];
   campanhas: {
     executadas: number;
     enviados: number;
@@ -197,15 +209,34 @@ export async function carregarKpisDeSupervisao(
 
   const { data: leadsAbertos } = await db
     .from("crm_leads")
-    .select("stage_id, value_cents")
+    .select("stage_id, value_cents, created_at, stage_changed_at")
     .eq("organization_id", org)
     .eq("status", "open");
 
-  const valorPor: Record<string, { count: number; value_cents: number }> = {};
-  for (const l of (leadsAbertos ?? []) as Array<{ stage_id: string; value_cents: number | null }>) {
-    const cur = valorPor[l.stage_id] ?? { count: 0, value_cents: 0 };
+  const { data: pipelines } = await db
+    .from("crm_pipelines")
+    .select("id, name")
+    .eq("organization_id", org);
+
+  const nomeDoFunil = new Map(
+    ((pipelines ?? []) as Array<{ id: string; name: string | null }>).map((p) => [
+      p.id,
+      p.name?.trim() || "Funil",
+    ]),
+  );
+
+  const valorPor: Record<string, { count: number; value_cents: number; idades: number[] }> = {};
+  for (const l of (leadsAbertos ?? []) as Array<{
+    stage_id: string;
+    value_cents: number | null;
+    created_at: string;
+    stage_changed_at: string | null;
+  }>) {
+    const cur = valorPor[l.stage_id] ?? { count: 0, value_cents: 0, idades: [] };
     cur.count += 1;
     cur.value_cents += l.value_cents ?? 0;
+    const dias = diasEntre(l.stage_changed_at ?? l.created_at, to);
+    if (dias != null) cur.idades.push(dias);
     valorPor[l.stage_id] = cur;
   }
 
@@ -221,9 +252,40 @@ export async function carregarKpisDeSupervisao(
       stage_id: s.id,
       stage_name: s.name,
       pipeline_id: s.pipeline_id,
+      pipeline_name: nomeDoFunil.get(s.pipeline_id) ?? "Funil",
       count: valorPor[s.id]?.count ?? 0,
       value_cents: valorPor[s.id]?.value_cents ?? 0,
+      mediana_dias: mediana(valorPor[s.id]?.idades ?? []),
     }));
+
+  const { data: fechadosNoPeriodo } = await db
+    .from("crm_leads")
+    .select("status, created_at, closed_at")
+    .eq("organization_id", org)
+    .in("status", ["won", "lost"])
+    .gte("closed_at", fromIso)
+    .lte("closed_at", toIso)
+    .limit(5000);
+
+  const diasAteGanho: number[] = [];
+  const diasAtePerda: number[] = [];
+  for (const l of (fechadosNoPeriodo ?? []) as Array<{
+    status: string;
+    created_at: string;
+    closed_at: string | null;
+  }>) {
+    if (!l.closed_at) continue;
+    const dias = diasEntre(l.created_at, new Date(l.closed_at));
+    if (dias == null) continue;
+    if (l.status === "won") diasAteGanho.push(dias);
+    else if (l.status === "lost") diasAtePerda.push(dias);
+  }
+  const ritmo: KpisDeSupervisao["ritmo"] = {
+    mediana_dias_ate_ganho: mediana(diasAteGanho),
+    mediana_dias_ate_perda: mediana(diasAtePerda),
+    ganhos_com_data: diasAteGanho.length,
+    perdas_com_data: diasAtePerda.length,
+  };
 
   const { data: camps } = await db
     .from("campaigns")
@@ -324,8 +386,24 @@ export async function carregarKpisDeSupervisao(
       ganhos: g,
       perdidos: p,
       conversao,
+      demandas_abertas: (demandas ?? []).length,
     },
     funil,
+    ritmo,
+    saude: eixosDeSaude({
+      primeira_resposta_media_s: Number.isFinite(primeira) ? Math.round(primeira!) : null,
+      fila: fila.queue_size,
+      fila_parada: fila.stale_count,
+      demandas_abertas: (demandas ?? []).length,
+      sem_proxima_acao: semPasso,
+      ganhos: g,
+      perdidos: p,
+      conversao,
+      enviados: campAgg.enviadas,
+      opt_outs: campAgg.opt_outs,
+      respostas: campAgg.respondidas,
+      atrasadas,
+    }),
     campanhas: {
       executadas: campanhasPeriodo.length,
       enviados: campAgg.enviadas,

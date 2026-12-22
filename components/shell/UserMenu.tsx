@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useTransition } from "react";
-import { useUser, useAuth, useActiveOrg } from "@/hooks/auth/AuthProvider";
+import { useUser, useActiveOrg } from "@/hooks/auth/AuthProvider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,8 +24,6 @@ function initials(name: string | null, email: string): string {
 export function UserMenu() {
   const user = useUser();
   const activeOrg = useActiveOrg();
-  const { signOut } = useAuth();
-  const [isPending, startTransition] = useTransition();
   const nome = user.full_name ?? user.email;
   const empresa = activeOrg?.name;
 
@@ -38,6 +35,7 @@ export function UserMenu() {
             variant="ghost"
             className="h-auto gap-2 rounded-full px-1.5 py-1 md:px-2"
             aria-label="Menu do usuário"
+            data-tutorial="shell-usuario"
           >
             <Avatar className="h-8 w-8">
               {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
@@ -79,9 +77,11 @@ export function UserMenu() {
             </>
           ) : null}
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={isPending} onClick={() => startTransition(async () => { await signOut(); })}>
-            <SignOut size={16} className="mr-2" aria-hidden />
-            Sair
+          <DropdownMenuItem asChild>
+            <a href="/sair">
+              <SignOut size={16} className="mr-2" aria-hidden />
+              Sair
+            </a>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -214,6 +214,77 @@ describe("contrato mock da Gestão", () => {
     }
   });
 
+  it("guarda limite de km e pacote de horas e descarta plano sem preço", async () => {
+    const fetchFn: typeof fetch = async (input) => {
+      const u = new URL(String(input));
+      if (u.pathname === "/api/crm/oferta") {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                modelo: "Onix",
+                valor_diario: 210,
+                km_limitado: { valor_diario: 120, km_inclusos: 100, periodo: "DIA", km_a_mais: 1 },
+                pacote_horas: { valor: 80, horas: 6, km_inclusos: 50, km_a_mais: 1 },
+              },
+              {
+                modelo: "Mobi",
+                valor_diario: 90,
+                km_limitado: { km_inclusos: 100 },
+                pacote_horas: { horas: 6 },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          data: {
+            situacao: "disponivel",
+            inicio: "2026-12-20",
+            fim: "2026-12-22",
+            valor_diario: 210,
+            km_limitado: { valor_diario: 120, km_inclusos: 100, periodo: "DIA", km_a_mais: 1 },
+            pacote_horas: { valor: 80, horas: 6, km_inclusos: 50, km_a_mais: 1 },
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    };
+    const oferta = await listarOferta(adminCom(CONN) as never, "org-1", { fetchFn });
+    expect(oferta.ok).toBe(true);
+    if (oferta.ok) {
+      expect(oferta.itens[0]?.km_limitado).toEqual({
+        valor_diario: 120,
+        valor_semanal: null,
+        valor_mensal: null,
+        km_inclusos: 100,
+        periodo: "DIA",
+        km_a_mais: 1,
+      });
+      expect(oferta.itens[0]?.pacote_horas).toEqual({
+        valor: 80,
+        horas: 6,
+        km_inclusos: 50,
+        km_a_mais: 1,
+      });
+      expect(oferta.itens[1]).not.toHaveProperty("km_limitado");
+      expect(oferta.itens[1]).not.toHaveProperty("pacote_horas");
+    }
+    const disp = await consultarDisponibilidade(
+      adminCom(CONN) as never,
+      "org-1",
+      { inicio: "2026-12-20", fim: "2026-12-22", q: "Onix" },
+      { fetchFn },
+    );
+    expect(disp.ok).toBe(true);
+    if (disp.ok) {
+      expect(disp.km_limitado?.km_inclusos).toBe(100);
+      expect(disp.pacote_horas?.horas).toBe(6);
+    }
+  });
+
   it("disponibilidade exige período e não inventa frota", async () => {
     const semPeriodo = await consultarDisponibilidade(adminCom(CONN) as never, "org-1", {}, { fetchFn: fetchMockGestao });
     expect(semPeriodo).toEqual({ ok: false, codigo: "entrada_invalida" });

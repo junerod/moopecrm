@@ -4,6 +4,7 @@ import {
   hubDeIaVisivel,
   moduloDoHref,
   nivelEfetivo,
+  niveisDaFuncao,
   niveisDoPreset,
   podeAbrirPeloAcesso,
   podeOperarModulo,
@@ -122,5 +123,16 @@ describe("acesso por módulo", () => {
     expect(contatoCabeNoFunil(retrato, [])).toBe(true);
     expect(contatoCabeNoFunil(retrato, ["funil-b"])).toBe(false);
     expect(contatoCabeNoFunil(retrato, ["funil-a", "funil-b"])).toBe(true);
+  });
+
+  it("a função desenha o ponto de partida da janela de permissões", () => {
+    expect(niveisDaFuncao("viewer").atendimento).toBe("consulta");
+    expect(niveisDaFuncao("viewer").campanhas).toBe("nenhum");
+    expect(niveisDaFuncao("viewer").assistentes).toBe("nenhum");
+    expect(niveisDaFuncao("agent").atendimento).toBe("opera");
+    expect(niveisDaFuncao("agent").campanhas).toBe("opera");
+    expect(niveisDaFuncao("agent").assistentes).toBe("nenhum");
+    expect(niveisDaFuncao("manager").assistentes).toBe("opera");
+    expect(niveisDaFuncao("admin").analise).toBe("opera");
   });
 });

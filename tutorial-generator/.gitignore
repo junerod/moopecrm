@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.local
+auth/storageState.json
+auth/*.json
+!auth/.gitkeep
+output/**
+!output/.gitkeep
+temp/**
+!temp/.gitkeep
+*.webm
+*.mp4
+*.mp3
+*.wav
+.DS_Store

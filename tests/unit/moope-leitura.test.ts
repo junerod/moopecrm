@@ -33,16 +33,26 @@ function kpisComAtendente(): KpisDeSupervisao {
       ganhos: 1,
       perdidos: 1,
       conversao: 0.5,
+      demandas_abertas: 4,
     },
     funil: [
       {
         stage_id: "st-1",
         stage_name: "Em andamento",
         pipeline_id: "pipe-1",
+        pipeline_name: "Processos",
         count: 2,
         value_cents: 1000,
+        mediana_dias: 3,
       },
     ],
+    ritmo: {
+      mediana_dias_ate_ganho: null,
+      mediana_dias_ate_perda: null,
+      ganhos_com_data: 0,
+      perdas_com_data: 0,
+    },
+    saude: [],
     campanhas: {
       executadas: 1,
       enviados: 10,

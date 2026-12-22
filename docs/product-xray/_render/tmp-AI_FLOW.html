@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"/>
+<style>
+  html,body{margin:0;background:#f7f5f2;font-family:ui-sans-serif,system-ui,sans-serif}
+  .wrap{padding:28px 36px}
+  h1{font-size:22px;margin:0 0 16px;color:#1c1917}
+  .mermaid{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:28px}
+</style></head>
+<body><div class="wrap"><h1>Fluxo de IA</h1>
+<pre class="mermaid">flowchart TD
+  MSG["Mensagem inbound"]
+  CMD{"Command da conversa&lt;br/>auto / humano / pausado"}
+  MODE{"AI_MODE da org&lt;br/>off / copilot / controlled / autonomous"}
+  POL["Action Policy&lt;br/>authorizeAiAction"]
+  AGENT["Agent engine"]
+  RAG["RAG&lt;br/>retrieve_top_k_chunks"]
+  MCP["MCP / tools&lt;br/>CRM + MOOPE leitura"]
+  PROP["Proposta / ação"]
+  GUARD["Before-send guard&lt;br/>opt-out + janela + intent"]
+  OUT{"Saída"}
+  SUG["Sugestão na Inbox"]
+  CONF["Confirmação humana"]
+  SEND["Envio / mutação"]
+  HO["Handoff humano"]
+
+  MSG --> CMD
+  CMD -->|humano / pausado| HO
+  CMD -->|automático| MODE
+  MODE -->|off| HO
+  MODE --> POL --> AGENT
+  AGENT --> RAG
+  AGENT --> MCP
+  RAG --> PROP
+  MCP --> PROP
+  PROP --> GUARD --> OUT
+
+  subgraph COPILOT["COPILOT — só sugere"]
+    SUG
+  end
+  subgraph CONTROLLED["CONTROLLED — prepara + confirma"]
+    CONF
+  end
+  subgraph AUTONOMOUS["AUTONOMOUS — efeito se policy permitir"]
+    SEND
+  end
+
+  OUT -->|copilot| SUG
+  OUT -->|controlled| CONF
+  OUT -->|autonomous| SEND
+  CONF -->|aprovado| SEND
+  SEND --> HO
+</pre></div>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "base",
+    securityLevel: "loose",
+    themeVariables: {
+      fontFamily: "ui-sans-serif, system-ui, sans-serif",
+      fontSize: "14px",
+      primaryColor: "#e7eef8",
+      primaryTextColor: "#1c1917",
+      primaryBorderColor: "#64748b",
+      lineColor: "#44403c",
+      secondaryColor: "#f5f0e8",
+      tertiaryColor: "#f1f5f9",
+    },
+  });
+  await mermaid.run();
+  document.documentElement.dataset.ready = "1";
+</script></body></html>

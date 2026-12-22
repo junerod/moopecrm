@@ -1,0 +1,62 @@
+url,titulo,grupo_menu,role_minima,objetivo,componentes_principais,apis,dados_principais,feature,status
+/login,Entrar,publico,anon,Autenticar,form email/senha,/auth,sessao,auth,operacional
+/signup,Criar conta,publico,anon,Primeira conta,form signup,/auth,user+org,auth,operacional
+/app,Redirect Inbox,operacao,viewer,Ponto de entrada,redirect,—,—,nav,escondida
+/app/inicio,Inicio,Operacao,viewer,Atencao do dia,HojeOperacional+Checklist,/api/v1/demandas /conversations/counts /leads/at-risk,demandas+fila pessoal,hoje,operacional
+/app/inbox,Caixa de entrada,Operacao,viewer,Atender conversas,InboxLayout,/api/v1/conversations /messages /demandas,conversas+mensagens,atendimento,operacional
+/app/inbox/[id],Conversa,Operacao,viewer,Thread + cockpit,InboxLayout+BlocoNegocio+RetratoMoope,/api/v1/conversations/:id /contacts/:id/moope-retrato,thread+lead+moope,atendimento,operacional
+/app/kanban,Funis,Operacao,viewer,Lista de funis,FunisClient,/api/v1/pipelines,crm_pipelines,crm,operacional
+/app/pipelines/[id],Quadro,Operacao,viewer,Kanban do funil,KanbanBoard,/api/v1/leads /demandas,crm_leads+proximo_passo,crm,operacional
+/app/leads/[id],Dossie do lead,Operacao,viewer,Detalhe da oportunidade,lead page,/api/v1/leads/:id,crm_leads+activities,crm,escondida
+/app/contacts,Contatos,Operacao,viewer,Lista de pessoas,ContactsClient,/api/v1/contacts,contacts,contatos,operacional
+/app/contacts/[id],Contato 360,Operacao,viewer,Ficha + historico + MOOPE,Contato360Comercial+RetratoMoope,/api/v1/contacts/:id /moope-retrato,contact+leads+consent,contatos,operacional
+/app/agenda,Agenda,Operacao,viewer,Compromissos e obrigacoes,AgendaClient+ObrigacoesComerciais,/api/v1/agenda/agendamentos /demandas,appointments+demandas,agenda,operacional
+/app/campanhas,Campanhas,Operacao,agent,Lista de disparos,CampanhasClient,/api/v1/campanhas,campaigns,campanha,operacional
+/app/campanhas/[id],Campanha,Operacao,agent,Wizard+resultado,CampanhaDetalhe,/api/v1/campanhas/:id /preview /start /cancel,campaign+recipients,campanha,operacional
+/app/radar,Radar,Operacao,viewer,Risco de esfriamento,RiskRadarList,/api/v1/leads/at-risk /demandas,leads at-risk,crm,operacional
+/app/templates,Respostas rapidas,Organizacao,viewer,Scripts do atendente,TemplatesClient,/api/v1/templates,message templates,atendimento,operacional
+/app/ai,Hub IA,Automacao & IA,viewer,Inventario do grupo,NavHub,—,destinos IA,ia,operacional
+/app/ai/agents,Assistentes IA,Automacao & IA,manager,Lista de agentes,AgentsClient,/api/v1/ai/agents,ai_agents,ia,operacional
+/app/ai/agents/new,Criar agente avancado,Automacao & IA,manager,Form tecnico,AgentEditor,/api/v1/ai/agents,ai_agents,ia,escondida
+/app/ai/agents/simples,Criar assistente,Automacao & IA,manager,Wizard leigo,AssistenteSimples,/api/v1/ai/agents,ai_agents,ia,escondida
+/app/ai/agents/[id],Editar agente,Automacao & IA,manager,Instrucoes+tools+RAG,AgentEditor,/api/v1/ai/agents/:id,ai_agents+config,ia,IA avancada
+/app/ai/followups,Automacoes,Automacao & IA,manager,Follow-ups,FollowupsClient,/api/v1/ai/followups,automation rules,automacao,operacional
+/app/ai/followups/[id],Automacao,Automacao & IA,manager,Detalhe do fluxo,FollowupEditor,/api/v1/ai/followups/:id,rule+enrollments,automacao,operacional
+/app/ai/knowledge/sources,Conhecimento,Automacao & IA,manager,Texto + teste RAG,ConhecimentoDaEmpresa,/api/v1/ai/knowledge/sources /consultar,ai_faq_items+chunks,knowledge,operacional
+/app/ai/memory,Memoria,Automacao & IA,manager,Memoria da org,MemoryClient,/api/v1/ai/memory,org_memory,ia,IA avancada
+/app/ai/skills,Skills,Automacao & IA,manager,Acoes do agente,SkillsClient,/api/v1/ai/skills,skill catalog,ia,IA avancada
+/app/ai/routers,Roteadores,Automacao & IA,manager,Qual agente pega a conversa,RoutersClient,/api/v1/ai/routers,routers,ia,IA avancada
+/app/ai/providers,Provedores,Automacao & IA,manager,Qual LLM por funcao,ProvidersClient,/api/v1/ai/providers,provider config,ia,IA avancada
+/app/ai/credentials,Credenciais,Automacao & IA,manager,Chaves de provedor,CredentialsClient,/api/v1/ai/credentials,ai credentials,ia,admin
+/app/ai/cases,Casos,Automacao & IA,agent,Atendimentos da IA,CasesClient,/api/v1/ai/cases,human cases,ia,IA avancada
+/app/ai/inbox,Alertas IA,Automacao & IA,viewer,Decisoes pendentes,AiInbox,/api/v1/ai/inbox,agent_inbox_items,ia,operacional
+/app/ai/proposals,Propostas,Automacao & IA,viewer,Melhorias sugeridas,ProposalsClient,/api/v1/ai/proposals,improvement proposals,ia,escondida
+/app/ai/runs,Execucoes,Automacao & IA,manager,Falhas e traces,RunsClient,/api/v1/ai/runs,llm_calls,ia,IA avancada
+/app/ai/usage,Uso e orcamento,Automacao & IA,manager,Gasto de IA,UsageClient,/api/v1/ai/usage,usage+budget,ia,admin
+/app/ai/evolution,Evolucao da IA,Organizacao/Analise,manager,Onde a IA erra,EvolutionClient,/api/v1/ai/evolution,knowledge_searches,ia,IA avancada
+/app/connections,Conexoes,Integracoes,admin,WhatsApp QR + Meta,ConnectionsClient,/api/v1/channel-sessions,channel_sessions,whatsapp,operacional
+/app/integrations/moope,Integracao MOOPE,Integracoes,admin,Ligar CRM a Gestao,MoopeIntegracao,/api/v1/integrations/moope,integration settings,moope,operacional
+/app/integrations/nuvemshop,Nuvemshop,—,admin,Redirect para MOOPE,redirect,—,—,integracao,legado
+/app/webhooks,Webhooks,Organizacao,manager,Egress de eventos,WebhooksClient,/api/v1/webhooks,webhook_sources,integracao,admin
+/app/metrics,Desempenho,Organizacao/Analise,viewer,KPIs atendimento+comercial,MetricsClient,/api/v1/metrics/supervisao /attendants /atrito,fila+funil+campanhas,supervisao,operacional
+/app/audit,Audit Log,Organizacao/Analise,manager,Quem fez o que,AuditClient,/api/v1/audit,api_audit_log,admin,admin
+/app/settings,Configuracoes,Organizacao,viewer,Hub do grupo,NavHub,—,destinos org,admin,operacional
+/app/settings/profile,Perfil,Organizacao,viewer,Nome idioma fuso,ProfileForm,/api/v1/settings/profile,user profile,admin,operacional
+/app/settings/security,Seguranca,Organizacao,viewer,MFA e sessoes,SecurityClient,actions MFA,factors,admin,operacional
+/app/settings/notifications,Notificacoes,Organizacao,viewer,Alertas do usuario,NotificationsForm,settings,prefs+alerta interno,admin,operacional
+/app/team,Equipe,Organizacao,viewer,Membros e papeis,TeamClient,/api/v1/team,memberships,admin,operacional
+/app/team/invite,Convidar,Organizacao,manager,Convite,InviteForm,/api/v1/team/invite,invites,admin,escondida
+/app/settings/atendimento,Distribuicao,Organizacao,manager,Rodizio e modo IA,AtendimentoSettings,/api/v1/settings/atendimento,routing+AI_MODE,atendimento,operacional
+/app/settings/tenant,Organizacao,Organizacao,admin,Empresa e LGPD,TenantSettings,/api/v1/settings/tenant,organizations,admin,admin
+/app/settings/business,Meu Negocio,Organizacao,manager,Setup central,MeuNegocio,/api/v1 + estado setup,checklist,admin,operacional
+/app/settings/perfil,Perfil do negocio,Organizacao,admin,Nicho padrao,PerfilNegocio,/api/v1/settings/perfil,vocabulary+modelo,admin,admin
+/app/settings/marca,Marca,Organizacao,admin,Nome e cor,MarcaForm,/api/v1/settings/marca,branding,admin,admin
+/app/settings/billing,Billing,Organizacao,admin,Plano,BillingPage,—,plano,admin,stub
+/app/settings/tenant/pipelines,Etapas do funil,Organizacao,manager,Colunas e motivos,PipelinesSettings,/api/v1/pipelines,crm_stages,crm,operacional
+/app/settings/tenant/agenda,Tipos de agendamento,Organizacao,viewer,O que se pode marcar,AgendaTypes,/api/v1/agenda/tipos,calendar_event_types,agenda,operacional
+/app/settings/api-tokens,API Tokens,Organizacao,admin,Chaves server-to-server,TokensClient,/api/v1/api-tokens,api_tokens hash,admin,admin
+/app/lgpd/requests,LGPD,Organizacao,admin,Exportar/apagar,LgpdList,/api/v1/lgpd/requests,data_requests,lgpd,admin
+/app/manual,Como usar,Organizacao,viewer,Manual do operador,ManualClient,—,docs/manual,ux,operacional
+/app/settings/atualizacao,Atualizacao,—,platform_admin,Versao nova,UpdatePage,—,release,admin,escondida
+/admin,Admin plataforma,admin,platform_admin,Painel da instalacao,AdminDashboard,—,tenants,admin,admin
+/onboarding,Onboarding,onboarding,owner,Primeira configuracao,wizard,—,org setup,onboarding,operacional

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"/>
+<style>
+  html,body{margin:0;background:#f7f5f2;font-family:ui-sans-serif,system-ui,sans-serif}
+  .wrap{padding:28px 36px}
+  h1{font-size:22px;margin:0 0 16px;color:#1c1917}
+  .mermaid{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:28px}
+</style></head>
+<body><div class="wrap"><h1>Arquitetura RAG sobre o existente</h1>
+<pre class="mermaid">flowchart TD
+  SRC["PDF / DOCX / XLSX / TXT / URL"]
+  UP["UPLOAD&lt;br/>API já existe para PDF/MD"]
+  ST["STORAGE&lt;br/>bucket ai-policy"]
+  EX["EXTRAÇÃO&lt;br/>pdfjs + markdown hoje"]
+  NOR["NORMALIZAÇÃO"]
+  CH["CHUNKING&lt;br/>já existe"]
+  EMB["EMBEDDINGS&lt;br/>openai/text-embedding-3-small"]
+  PG["PGVECTOR&lt;br/>ai_chunks"]
+  RET["RETRIEVAL&lt;br/>retrieve_top_k_chunks"]
+  LLM["LLM"]
+  ANS["RESPOSTA + FONTES&lt;br/>citations"]
+
+  SRC --> UP --> ST --> EX --> NOR --> CH --> EMB --> PG --> RET --> LLM --> ANS
+
+  MG["MOOPE Gestão / CRM"]
+  TOOL["MCP TOOLS&lt;br/>moope_* + crm_*"]
+  LIVE["DADO VIVO"]
+  MG --> TOOL --> LLM
+  TOOL --> LIVE
+
+  MIX["RAG + MCP"]
+  ANS --> MIX
+  LIVE --> MIX
+  MIX --> FINAL["Resposta com conhecimento&lt;br/>+ dado operacional real"]
+
+  classDef existe fill:#dcfce7,stroke:#15803d
+  classDef parcial fill:#fef3c7,stroke:#b45309
+  classDef futuro fill:#e5e7eb,stroke:#6b7280
+
+  class CH,EMB,PG,RET,LLM,ANS,TOOL,MG existe
+  class UP,ST,EX parcial
+  class SRC,NOR,MIX,FINAL futuro
+</pre></div>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "base",
+    securityLevel: "loose",
+    themeVariables: {
+      fontFamily: "ui-sans-serif, system-ui, sans-serif",
+      fontSize: "14px",
+      primaryColor: "#e7eef8",
+      primaryTextColor: "#1c1917",
+      primaryBorderColor: "#64748b",
+      lineColor: "#44403c",
+      secondaryColor: "#f5f0e8",
+      tertiaryColor: "#f1f5f9",
+    },
+  });
+  await mermaid.run();
+  document.documentElement.dataset.ready = "1";
+</script></body></html>
