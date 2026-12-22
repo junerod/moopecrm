@@ -385,6 +385,33 @@ describe("enviarPeloCrm", () => {
     expect(enviarMensagem).not.toHaveBeenCalled();
   });
 
+  it("menu da locadora não sai quando o assistente já está publicado", async () => {
+    const enviarMensagem = vi.fn();
+    const contatos = contactsAdmin({
+      porMeta: { id: "ct-1", phone_number: "+5561999999999", is_blocked: false },
+    });
+    const r = await enviarPeloCrm(
+      adminSemIdempotencia(contatos) as never,
+      "org",
+      { ...pedido(), body: "Olá! Como posso ajudar hoje?", idempotency_key: "crm:menu:12:34" },
+      "req-1",
+      {
+        enviarMensagem,
+        acharConversa: async () => ({ id: "cv-1", contact_id: "ct-1" }),
+        sessao: { id: "s1", provider: "canal" },
+        temAssistentePublicado: async () => true,
+      },
+    );
+    expect(r).toEqual({
+      ok: true,
+      status: 200,
+      message_id: "menu-calado",
+      conversation_id: "cv-1",
+      deduplicado: true,
+    });
+    expect(enviarMensagem).not.toHaveBeenCalled();
+  });
+
   it("freio do número devolve 429 e não fala no WhatsApp", async () => {
     const enviarMensagem = vi.fn();
     const avaliarDisparo = vi.fn(async () => ({

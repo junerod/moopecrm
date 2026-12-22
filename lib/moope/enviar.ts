@@ -28,6 +28,8 @@ import {
 } from "@/lib/moope/pacing-do-disparo";
 import { escolherFichaDoTelefone, upsertPessoa } from "@/lib/moope/pessoa";
 import { telefoneE164 } from "@/lib/moope/telefone";
+import { empresaTemAssistentePublicadoNoCliente } from "@/lib/followup/menu-automatico";
+import { menuDaLocadoraDeveCalar } from "@/lib/moope/menu-com-assistente";
 import {
   ESPERA_RESTRICAO_DE_ALCANCE_S,
   MENSAGEM_RESTRICAO_DE_ALCANCE,
@@ -105,6 +107,8 @@ export type EnviarDeps = {
   ) => Promise<string | null>;
   /** Teste: capacidades já resolvidas. Produção pergunta `capabilitiesOf`. */
   capacidades?: ChannelCapabilities;
+  /** Teste: assistente já publicado. Produção lê o agente publicado da org. */
+  temAssistentePublicado?: (admin: SupabaseClient, orgId: string) => Promise<boolean>;
 };
 
 function capacidadesDoCanal(provider: string) {
@@ -243,6 +247,25 @@ export async function enviarPeloCrm(
       message:
         "Fora da janela de 24h este canal só aceita modelo aprovado. Envie o SID do modelo e as variáveis.",
     };
+  }
+
+  if (fio && pedido.idempotency_key.startsWith("crm:menu:")) {
+    const lerAssistente = deps.temAssistentePublicado ?? empresaTemAssistentePublicadoNoCliente;
+    let publicado = false;
+    try {
+      publicado = await lerAssistente(admin, orgId);
+    } catch {
+      publicado = false;
+    }
+    if (menuDaLocadoraDeveCalar(pedido.idempotency_key, publicado)) {
+      return {
+        ok: true,
+        status: 200,
+        message_id: "menu-calado",
+        conversation_id: fio.id,
+        deduplicado: true,
+      };
+    }
   }
 
   const avaliar = deps.avaliarDisparo ?? avaliarDisparoProativo;

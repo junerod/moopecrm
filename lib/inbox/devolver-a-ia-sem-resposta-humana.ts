@@ -12,6 +12,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
+import { conversaPareceAtendenteDeOutraEmpresa } from "@/lib/inbox/atendente-de-outra-empresa";
 
 export const HORAS_SEM_RESPOSTA_HUMANA = 2;
 export const HORAS_MAXIMAS_DE_ESPERA = 24;
@@ -49,6 +50,22 @@ export async function devolverConversasSemRespostaHumana(
     if (
       conversa.last_outbound_at &&
       new Date(conversa.last_outbound_at).getTime() >= new Date(conversa.last_inbound_at).getTime()
+    ) {
+      continue;
+    }
+
+    const { data: entradas } = await admin
+      .from("messages")
+      .select("body")
+      .eq("organization_id", conversa.organization_id)
+      .eq("conversation_id", conversa.id)
+      .eq("direction", "inbound")
+      .order("sent_at", { ascending: false })
+      .limit(10);
+    if (
+      conversaPareceAtendenteDeOutraEmpresa(
+        ((entradas ?? []) as Array<{ body: string | null }>).map((m) => m.body),
+      )
     ) {
       continue;
     }

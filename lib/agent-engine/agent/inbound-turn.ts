@@ -84,6 +84,8 @@ import {
   isLeadInHandoff,
   performHumanHandoff,
 } from './human-handoff';
+import { conversaPareceAtendenteDeOutraEmpresa } from '@/lib/inbox/atendente-de-outra-empresa';
+import { vetoDaFalaContraAEquipe } from './fala-que-nao-desfaz-a-equipe';
 import { maybeCompact, renderCompactedSummary, trimTranscriptToBudget, type CompactionKnobs } from './compaction';
 import { pruneToolResults, type PruneToolResultsKnobs } from './prune-tool-results';
 import {
@@ -1152,6 +1154,28 @@ async function executarTurnoDoAgente(
     return;
   }
 
+  if (job.kind === 'inbound_turn' && input.conversationId) {
+    const { rows: entradas } = await pool.query<{ body: string | null }>(
+      `select body from messages
+        where organization_id = $1 and conversation_id = $2 and direction = 'inbound'
+        order by sent_at desc, id desc
+        limit 10`,
+      [tenantId, input.conversationId],
+    );
+    if (conversaPareceAtendenteDeOutraEmpresa(entradas.map((m) => m.body))) {
+      await pool.query(
+        `update conversations
+            set bot_silenced_until = 'infinity',
+                last_handoff_reason = 'Atendente automático de outra empresa',
+                updated_at = now()
+          where organization_id = $1 and id = $2`,
+        [tenantId, input.conversationId],
+      );
+      runLog.info('turno pulado — atendente automático de outra empresa', { kind: job.kind });
+      return;
+    }
+  }
+
   if (jobFoiInvalidado(job.last_error) || jobFoiInvalidado(await lastErrorDoJob(pool, job.id))) {
     runLog.info('turno pulado — job invalidado no takeover', { kind: job.kind });
     registrarDecisaoDeExecucao({
@@ -1978,6 +2002,33 @@ async function executarTurnoDoAgente(
               message: 'este turno foi invalidado — um humano assumiu. não envie.',
             },
           };
+        }
+        if (input.conversationId) {
+          const { rows: falasDaEquipe } = await pool.query<{
+            body: string | null;
+            media_derived_text: string | null;
+          }>(
+            `select body, media_derived_text
+               from messages
+              where organization_id = $1
+                and conversation_id = $2
+                and direction = 'outbound'
+                and sent_via in ('user', 'external_device')
+              order by sent_at desc, id desc
+              limit 8`,
+            [tenantId, input.conversationId],
+          );
+          const textosDaEquipe = falasDaEquipe.map((m) =>
+            [m.body, m.media_derived_text].filter(Boolean).join("\n"),
+          );
+          const vetoDaEquipe = vetoDaFalaContraAEquipe({
+            rascunho: String(body ?? ""),
+            textosDaEquipe,
+            ultimoTextoDaEquipe: textosDaEquipe[0] ?? null,
+          });
+          if (vetoDaEquipe) {
+            return { ok: false, error: vetoDaEquipe };
+          }
         }
         if (seq >= maxSendsPerTurn) {
           return {
