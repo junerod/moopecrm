@@ -91,6 +91,15 @@ describe("listConversationsQuerySchema", () => {
     expect(r.success).toBe(true);
   });
 
+  it("aceita awaiting_reply e contact_id", () => {
+    const r = listConversationsQuerySchema.safeParse({
+      awaiting_reply: true,
+      contact_id: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(r.success && r.data.awaiting_reply).toBe(true);
+    expect(r.success && r.data.contact_id).toBe("11111111-1111-4111-8111-111111111111");
+  });
+
   it("aceita ligacao_perdida e, sem o parâmetro, não filtra", () => {
     const r = listConversationsQuerySchema.safeParse({ ligacao_perdida: true });
     expect(r.success && r.data.ligacao_perdida).toBe(true);

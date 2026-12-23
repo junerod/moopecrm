@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/types";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { audit } from "@/lib/audit";
 import { conversasVisiveisPeloFunil, exigeConversaNoFunil } from "@/lib/auth/funil-da-conversa";
+import { conversaAguardaResposta } from "@/lib/inbox/aguardando-resposta";
 import { corteDaFila } from "@/lib/inbox/corte-da-fila";
 import { CONVERSATION_TERMINAL_STATUSES } from "@/lib/schemas";
 import { CHAVE_LIGACAO_PERDIDA } from "@/lib/waha/ligacao";
@@ -106,23 +107,106 @@ export async function listConversationsHandler(
   ctx: HandlerCtx,
   q: ListConversationsQuery,
 ): Promise<ListConversationsResult> {
-  // Fila (assigned_to=unassigned): ordena por TEMPO DE ESPERA — quem espera há
-  // mais tempo primeiro. `last_inbound_at` = última mensagem do cliente = "há
-  // quanto tempo aguarda resposta" (não `created_at`, que pode ser uma conversa
-  // antiga reaberta). Demais visões: por atividade recente (last_message_at desc).
-  const isQueue = q.assigned_to === "unassigned" || q.ligacao_perdida === true;
+  // Fila (assigned_to=unassigned) e quem espera resposta: ordena por TEMPO DE
+  // ESPERA — quem espera há mais tempo primeiro. `last_inbound_at` = última
+  // mensagem do cliente = "há quanto tempo aguarda resposta" (não `created_at`,
+  // que pode ser uma conversa antiga reaberta). Demais visões: por atividade
+  // recente (last_message_at desc).
+  const isQueue =
+    q.assigned_to === "unassigned" || q.ligacao_perdida === true || q.awaiting_reply === true;
   const sortCol = isQueue ? "last_inbound_at" : "last_message_at";
   const asc = isQueue;
   const filtraPapel = Boolean(q.papel && q.papel !== "todos");
 
-  let query = supabase
-    .from("conversations")
-    .select(selectDaLista(filtraPapel))
-    .eq("organization_id", ctx.organization_id)
-    .order(sortCol, { ascending: asc, nullsFirst: false })
-    .order("id", { ascending: asc })
-    .limit(q.limit + 1);
+  const montar = (cursorRaw: string | undefined, limite: number) => {
+    let query = supabase
+      .from("conversations")
+      .select(selectDaLista(filtraPapel))
+      .eq("organization_id", ctx.organization_id)
+      .order(sortCol, { ascending: asc, nullsFirst: false })
+      .order("id", { ascending: asc })
+      .limit(limite);
+    query = aplicarFiltrosDaLista(query, ctx, q, filtraPapel);
+    if (cursorRaw) {
+      query = aplicarCursorDaLista(query, cursorRaw, sortCol, asc, ctx.requestId);
+    }
+    return query;
+  };
 
+  // Só a fila. Minhas, Todas e Fechadas continuam com quem entrou antes do dia.
+  let desdeDaFila: string | null = null;
+  if (q.assigned_to === "unassigned") {
+    const corte = await corteDaFila(supabase, ctx.organization_id);
+    desdeDaFila = corte.desde;
+  }
+
+  const buscar = async (cursorRaw: string | undefined, limite: number) => {
+    let query = montar(cursorRaw, limite);
+    if (desdeDaFila) query = query.gte("created_at", desdeDaFila);
+    const { data, error } = await query;
+    if (error) {
+      throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
+    }
+    return (data ?? []) as unknown as Conversation[];
+  };
+
+  // PostgREST não compara last_outbound_at com last_inbound_at. Sem varrer, a
+  // página corta em last_message_at e quem espera resposta some no meio da
+  // lista — o modo mais comum de perder o lead na análise.
+  let page: Conversation[];
+  let hasMore: boolean;
+  if (q.awaiting_reply) {
+    const LOTE = 100;
+    const TETO_LOTES = 20;
+    const esperando: Conversation[] = [];
+    let cursorInterno = q.cursor;
+    let esgotou = false;
+    for (let lote = 0; lote < TETO_LOTES && esperando.length <= q.limit; lote++) {
+      const rows = await buscar(cursorInterno, LOTE);
+      if (rows.length === 0) {
+        esgotou = true;
+        break;
+      }
+      for (const row of rows) {
+        if (conversaAguardaResposta(row)) esperando.push(row);
+        if (esperando.length > q.limit) break;
+      }
+      const ultima = rows[rows.length - 1]!;
+      cursorInterno = encodeCursor({
+        sort: (ultima[sortCol] as string | null) ?? null,
+        id: ultima.id,
+      });
+      if (rows.length < LOTE) {
+        esgotou = true;
+        break;
+      }
+    }
+    hasMore = esperando.length > q.limit || (!esgotou && esperando.length === q.limit);
+    page = esperando.slice(0, q.limit);
+  } else {
+    const rows = await buscar(q.cursor, q.limit + 1);
+    hasMore = rows.length > q.limit;
+    page = hasMore ? rows.slice(0, q.limit) : rows;
+  }
+
+  const last = page[page.length - 1];
+  const cursor =
+    hasMore && last
+      ? encodeCursor({ sort: (last[sortCol] as string | null) ?? null, id: last.id })
+      : null;
+  const visiveis = await conversasVisiveisPeloFunil(ctx.organization_id, ctx.actor, page);
+
+  return { conversations: visiveis, cursor, has_more: hasMore };
+}
+
+function aplicarFiltrosDaLista(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  query: any,
+  ctx: HandlerCtx,
+  q: ListConversationsQuery,
+  _filtraPapel: boolean,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): any {
   // Comercial NÃO usa `neq equipe`: em SQL, NULL ≠ equipe é falso, e o
   // contato ainda sem papel sumiria da fila de venda.
   if (q.papel === "comercial") {
@@ -151,9 +235,16 @@ export async function listConversationsHandler(
   if (q.exclude_finished) {
     query = query.not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`);
   }
+  if (q.awaiting_reply) {
+    query = query.not("last_inbound_at", "is", null);
+    if (!q.status || q.status.length === 0) {
+      query = query.not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`);
+    }
+  }
   if (q.ligacao_perdida) {
     query = query.not(`metadata->>${CHAVE_LIGACAO_PERDIDA}`, "is", null);
   }
+  if (q.contact_id) query = query.eq("contact_id", q.contact_id);
   if (q.channel_session_id) query = query.eq("channel_session_id", q.channel_session_id);
   if (q.tag) query = query.contains("tags", [q.tag]); // tags @> array[tag] (GIN)
 
@@ -174,50 +265,36 @@ export async function listConversationsHandler(
     query = query.eq("assigned_to_user_id", q.assigned_to);
   }
 
-  // Só a fila. Minhas, Todas e Fechadas continuam com quem entrou antes do dia.
-  if (q.assigned_to === "unassigned") {
-    const { desde } = await corteDaFila(supabase, ctx.organization_id);
-    if (desde) query = query.gte("created_at", desde);
-  }
-
   if (q.search) {
     const s = q.search.trim().replace(/[%_]/g, (m) => `\\${m}`);
     query = query.ilike("last_message_preview", `%${s}%`);
   }
 
-  if (q.cursor) {
-    const c = decodeCursor(q.cursor);
-    if (!c) {
-      throw new ApiError(400, "invalid_cursor", undefined, ctx.requestId, "Cursor inválido.");
-    }
-    const op = asc ? "gt" : "lt";
-    if (c.sort) {
-      query = query.or(
-        `${sortCol}.${op}.${c.sort},and(${sortCol}.eq.${c.sort},id.${op}.${c.id})`,
-      );
-    } else {
-      // Página já na região de sort NULL (nulls last): pagina só por id.
-      query = query.is(sortCol, null);
-      query = asc ? query.gt("id", c.id) : query.lt("id", c.id);
-    }
+  return query;
+}
+
+function aplicarCursorDaLista(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  query: any,
+  cursorRaw: string,
+  sortCol: string,
+  asc: boolean,
+  requestId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): any {
+  const c = decodeCursor(cursorRaw);
+  if (!c) {
+    throw new ApiError(400, "invalid_cursor", undefined, requestId, "Cursor inválido.");
   }
-
-  const { data, error } = await query;
-  if (error) {
-    throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
+  const op = asc ? "gt" : "lt";
+  if (c.sort) {
+    return query.or(
+      `${sortCol}.${op}.${c.sort},and(${sortCol}.eq.${c.sort},id.${op}.${c.id})`,
+    );
   }
-
-  const rows = (data ?? []) as unknown as Conversation[];
-  const hasMore = rows.length > q.limit;
-  const page = hasMore ? rows.slice(0, q.limit) : rows;
-  const last = page[page.length - 1];
-  const cursor =
-    hasMore && last
-      ? encodeCursor({ sort: (last[sortCol] as string | null) ?? null, id: last.id })
-      : null;
-  const visiveis = await conversasVisiveisPeloFunil(ctx.organization_id, ctx.actor, page);
-
-  return { conversations: visiveis, cursor, has_more: hasMore };
+  // Página já na região de sort NULL (nulls last): pagina só por id.
+  query = query.is(sortCol, null);
+  return asc ? query.gt("id", c.id) : query.lt("id", c.id);
 }
 
 // ---------------------------------------------------------------------------

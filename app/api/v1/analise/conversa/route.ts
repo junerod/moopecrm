@@ -153,6 +153,12 @@ export async function POST(req: NextRequest): Promise<Response> {
     ) {
       return veNoDiagnostico(acesso, "atendimento", authz.org.role);
     }
+    if (id === "crm_get_operation_snapshot") {
+      return (
+        veNoDiagnostico(acesso, "atendimento", authz.org.role) ||
+        veNoDiagnostico(acesso, "funis", authz.org.role)
+      );
+    }
     if (
       id === "crm_list_leads" ||
       id === "crm_get_lead" ||

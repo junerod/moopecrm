@@ -88,11 +88,16 @@ export interface RadarDeRisco {
    */
   sem_proximo_passo: DemandaSemProximoPasso[];
   total_sem_proximo_passo: number;
+  /** Ainda há itens de risco depois desta página. */
+  has_more: boolean;
+  /** Ainda há demandas sem próximo passo depois desta página. */
+  has_more_sem_proximo_passo: boolean;
 }
 
 export interface OpcoesDoRadar {
   organizationId: string;
   limit?: number;
+  offset?: number;
   minHours?: number;
   now?: Date;
 }
@@ -103,6 +108,7 @@ export async function carregaRadarDeRisco(
 ): Promise<RadarDeRisco> {
   const organizationId = opts.organizationId;
   const limit = opts.limit ?? 50;
+  const offset = opts.offset ?? 0;
   const minHours = opts.minHours ?? RADAR_MIN_HOURS_PADRAO;
   const now = opts.now ?? new Date();
   const nowIso = now.toISOString();
@@ -259,6 +265,13 @@ export async function carregaRadarDeRisco(
   // IA usa (lib/mcp/tools/retencao.ts), e a tela e o agente têm de dizer a
   // mesma coisa sobre o mesmo negócio. Reescrevê-la agora arriscaria essa
   // paridade sem necessidade; acrescentar não arrisca nada.
+  const { count: totalSemPasso } = await admin
+    .from("demandas")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", organizationId)
+    .is("fechada_em", null)
+    .is("proximo_passo", null);
+
   const { data: semPasso } = await admin
     .from("demandas")
     .select(`id, contact_id, aberta_em, origem, contacts(${COLUNAS_DO_ROTULO})`)
@@ -266,7 +279,7 @@ export async function carregaRadarDeRisco(
     .is("fechada_em", null)
     .is("proximo_passo", null)
     .order("aberta_em", { ascending: true })
-    .limit(limit);
+    .range(offset, offset + limit - 1);
 
   const brutosDemanda = (semPasso ?? []).map((d) =>
     contatoDoEmbed(d.contacts as ContatoNomeavel | ContatoNomeavel[] | null),
@@ -297,11 +310,17 @@ export async function carregaRadarDeRisco(
     };
   });
 
+  const totalSemProximo = totalSemPasso ?? semProximoPasso.length;
   return {
-    items: radar.slice(0, limit),
+    items: radar.slice(offset, offset + limit),
     counts: { critico: counts.critico, em_risco: counts.em_risco, em_voo: counts.em_voo },
     total: radar.length,
     sem_proximo_passo: semProximoPasso,
-    total_sem_proximo_passo: semProximoPasso.length,
+    // Contagem real, não o tamanho da página. Antes o total era o `limit` da
+    // consulta: 207 demandas sem próximo passo apareciam como 50, e a análise
+    // fechava o dia achando que tinha visto todo mundo.
+    total_sem_proximo_passo: totalSemProximo,
+    has_more: offset + limit < radar.length,
+    has_more_sem_proximo_passo: offset + semProximoPasso.length < totalSemProximo,
   };
 }

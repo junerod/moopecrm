@@ -84,6 +84,14 @@
       "sublabel": "leituras só — pickToolsFromMcp"
     },
     {
+      "id": "snapshot",
+      "lane": "motor",
+      "col": 3,
+      "type": "function",
+      "label": "crm_get_operation_snapshot",
+      "sublabel": "fila, quem espera resposta, funil, sem próximo passo"
+    },
+    {
       "id": "audit",
       "lane": "motor",
       "col": 3,
@@ -129,6 +137,8 @@
     { "id": "e10", "from": "externo", "to": "mcp", "label": "chave de leitura" },
     { "id": "e12", "from": "gestor", "to": "conectar", "label": "admin abre Conectar" },
     { "id": "e13", "from": "conectar", "to": "externo", "label": "recado e bloco" },
-    { "id": "e11", "from": "mcp", "to": "catalogo", "label": "o mesmo catálogo" }
+    { "id": "e11", "from": "mcp", "to": "catalogo", "label": "o mesmo catálogo" },
+    { "id": "e14", "from": "catalogo", "to": "snapshot", "label": "retrato para não perder lead" },
+    { "id": "e15", "from": "snapshot", "to": "retrato", "label": "mesmos KPIs da tela" }
   ]
 }

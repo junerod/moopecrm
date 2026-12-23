@@ -70,7 +70,15 @@ function definicoesDeTool(): Definicao[] {
     if (NAO_SAO_DOMINIO.has(arquivo)) continue;
     const txt = readFileSync(path.join(DIR, arquivo), "utf8");
     // Cada `export const x: McpToolDefinition` abre um bloco que vai até o próximo.
-    for (const bloco of txt.split(/(?=export const \w+: McpToolDefinition)/)) {
+    // As tools da locadora montadas por `listaTool(...)` não repetem o tipo no
+    // export — sem este segundo padrão a varredura via 5 tools a menos que o
+    // catálogo e o controle de vacuidade reprovava o instrumento, não o código.
+    for (const bloco of txt.split(/(?=export const \w+(?:: McpToolDefinition| = listaTool\())/)) {
+      const nomeLista = /export const \w+ = listaTool\(\s*"([^"]+)"/.exec(bloco);
+      if (nomeLista) {
+        achadas.push({ name: nomeLista[1]!, category: "read", corpo: bloco, arquivo });
+        continue;
+      }
       const nome = /name:\s*"([^"]+)"/.exec(bloco);
       const cat = /category:\s*"(\w+)"/.exec(bloco);
       if (!nome || !cat) continue;

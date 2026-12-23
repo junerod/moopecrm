@@ -73,7 +73,7 @@ export const TOOLS_ATENDIMENTO = declararTools([
     category: "read",
     rotulo: "Listar conversas",
     explicacao:
-      "Mostra as conversas em andamento, quem está cuidando de cada uma e a posição de cada cliente na fila de espera.",
+      "Mostra as conversas em andamento, quem espera resposta, quem está cuidando de cada uma e a posição de cada cliente na fila de espera.",
     oQueToca: "Atendimento",
     risco: "seguro",
     pacotes: ["atender", "escalar"],

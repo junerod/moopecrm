@@ -185,6 +185,8 @@ describe("carregarSnapshotDaHome", () => {
       total: 5,
       sem_proximo_passo: [],
       total_sem_proximo_passo: 2,
+      has_more: false,
+      has_more_sem_proximo_passo: false,
     });
     vi.mocked(carregarRosterDeAtendimento).mockResolvedValue([]);
   });

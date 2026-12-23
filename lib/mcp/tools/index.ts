@@ -22,6 +22,7 @@ import {
   crmMoveLeadStage,
 } from "./leads";
 import { crmListPipelines } from "./pipelines";
+import { crmGetOperationSnapshot } from "./retrato";
 import { crmSendWhatsappMessage } from "./messages";
 import {
   crmAssignConversation,
@@ -115,6 +116,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmGetConversation,
   crmGetConversationHistory,
   crmGetQueueStatus,
+  crmGetOperationSnapshot,
   crmListLeads,
   crmGetLead,
   crmListPipelines,

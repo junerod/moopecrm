@@ -6,6 +6,7 @@
  */
 export const LEITURAS_DA_ANALISE = [
   "crm_get_queue_status",
+  "crm_get_operation_snapshot",
   "crm_list_conversations",
   "crm_get_conversation",
   "crm_get_conversation_history",

@@ -97,6 +97,7 @@ function fakeSupabase(resolve: Resolver, cap: Capturas) {
       lt: () => chain,
       order: () => chain,
       limit: () => chain,
+      range: () => chain,
       maybeSingle: () => Promise.resolve(resolve({ ...c, terminal: "maybeSingle" })),
       single: () => Promise.resolve(resolve({ ...c, terminal: "single" })),
       then: (res: (v: unknown) => unknown) =>
@@ -895,6 +896,8 @@ describe("crm_list_at_risk_leads", () => {
     )) as { sem_proximo_passo: Array<Record<string, unknown>>; total_sem_proximo_passo: number };
 
     expect(r.total_sem_proximo_passo).toBe(1);
+    expect(r).toHaveProperty("has_more");
+    expect(r).toHaveProperty("has_more_sem_proximo_passo");
     expect(r.sem_proximo_passo[0]?.contact_id).toBe(CONTATO);
     expect(r.sem_proximo_passo[0]?.contact_name).toBe("Cliente Um");
   });

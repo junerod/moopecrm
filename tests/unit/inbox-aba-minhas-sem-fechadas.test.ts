@@ -167,6 +167,16 @@ describe("listConversationsHandler — predicado", () => {
     ).toBe(true);
   });
 
+  it("awaiting_reply exige inbound e esconde conversa terminada", async () => {
+    const chamadas = await rodar({ awaiting_reply: true });
+    expect(
+      chamadas.some(
+        (c) => c.metodo === "not" && c.args[0] === "last_inbound_at" && c.args[1] === "is",
+      ),
+    ).toBe(true);
+    expect(temNotTerminal(chamadas)).toBe(true);
+  });
+
   it("filtro comercial usa referencedTable — o .or pontilhado o PostgREST recusa (PGRST100)", async () => {
     const chamadas = await rodar({ papel: "comercial" });
     const orCall = chamadas.find((c) => c.metodo === "or");

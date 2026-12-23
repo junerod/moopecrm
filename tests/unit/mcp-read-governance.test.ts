@@ -77,6 +77,10 @@ function makeSupabase(resolve: Resolver) {
       is: () => chain,
       in: () => chain,
       or: () => chain,
+      not: () => chain,
+      gt: () => chain,
+      lt: () => chain,
+      gte: () => chain,
       contains: () => chain,
       ilike: () => chain,
       order: () => chain,
@@ -277,6 +281,31 @@ describe("crm_list_conversations — coerência queue_position ↔ inbox", () =>
     expect(c.assigned_to_user_name).toBe("Bob");
     expect(c.tags).toEqual(["x"]);
     expect(c).toHaveProperty("queue_position");
+    expect(c).toHaveProperty("last_inbound_at");
+    expect(c).toHaveProperty("last_outbound_at");
+    expect(c).toHaveProperty("aguardando_resposta");
+    expect(c).toHaveProperty("contact_name");
+  });
+
+  it("marca quem espera resposta e não devolve telefone no nome", async () => {
+    const rows = [
+      convRow({
+        id: CONV_OLD,
+        last_inbound_at: new Date(now - 60_000).toISOString(),
+        last_outbound_at: null,
+        contacts: { display_name: "Marina", name: null, phone_number: "+5511999999999" },
+      }),
+    ];
+    const res = (await crmListConversations.handler(
+      { limit: 10 } as Parameters<typeof crmListConversations.handler>[0],
+      makeCtx((q) =>
+        q.select === "id" ? { data: [], error: null } : { data: rows, error: null },
+      ),
+    )) as { conversations: Array<Record<string, unknown>> };
+    const c = res.conversations[0]!;
+    expect(c.aguardando_resposta).toBe(true);
+    expect(c.contact_name).toBe("Marina");
+    expect(JSON.stringify(c)).not.toContain("5511999999999");
   });
 });
 

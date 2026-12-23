@@ -272,9 +272,17 @@ export const listConversationsQuerySchema = z.object({
    */
   exclude_finished: z.boolean().optional(),
   assigned_to: z.union([z.string().uuid(), z.literal("me"), z.literal("unassigned")]).optional(),
+  contact_id: z.string().uuid().optional(),
   channel_session_id: z.string().uuid().optional(),
   tag: conversationTagSchema.optional(),
   search: z.string().optional(),
+  /**
+   * Cliente falou por último: `last_inbound_at` presente e mais novo que
+   * `last_outbound_at` (ou este ainda nulo). Sem o filtro, a lista mistura
+   * quem espera com quem já foi respondido — e a página corta antes de o
+   * modelo ver quem está parado.
+   */
+  awaiting_reply: z.boolean().optional(),
   /**
    * Quem é a pessoa do outro lado. `comercial` (padrão da Inbox) tira Equipe
    * da fila de venda. Ausente = sem filtro (MCP e clientes velhos).

@@ -12,8 +12,14 @@ import {
   getConversationHandler,
 } from "@/app/api/v1/conversations/_handler";
 import { listMessagesHandler } from "@/app/api/v1/messages/_handler";
+import type { ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
+import {
+  conversaAguardaResposta,
+  nomeDoContatoSemTelefone,
+} from "@/lib/inbox/aguardando-resposta";
 import { getQueuePositions } from "@/lib/routing/queue";
 import { CONVERSATION_QUEUE_STATUSES } from "@/lib/schemas";
+import type { Conversation } from "@/lib/types/messaging";
 import { resolveUserNames } from "./_users";
 import type { McpToolDefinition } from "../types";
 
@@ -39,15 +45,31 @@ const listInputShape = {
   status: z
     .enum(["open", "pending", "claimed", "ai_handling", "closed", "archived"])
     .optional(),
-  limit: z.number().int().min(1).max(50).default(10),
+  /**
+   * true = só quem espera resposta nossa (cliente falou por último).
+   * Sem isto a lista mistura respondidas e a página corta o lead parado.
+   */
+  awaiting_reply: z.boolean().optional(),
+  limit: z.number().int().min(1).max(100).default(50),
   cursor: z.string().optional(),
 };
+
+function contatoDaConversa(c: Conversation): ContatoNomeavel | ContatoNomeavel[] | null {
+  return ((c as Conversation & { contacts?: ContatoNomeavel | ContatoNomeavel[] | null })
+    .contacts ?? null);
+}
 
 export const crmListConversations: McpToolDefinition<typeof listInputShape> = {
   name: "crm_list_conversations",
   description:
-    "Lista conversas do CRM com filtros opcionais por contato e status. Retorna preview da ultima mensagem. " +
-    "Campos de governança por conversa: assignee_kind ('user'|'ai'|null), assigned_to_user_id + assigned_to_user_name (só o nome do atendente, sem email/telefone), tags[], e queue_position (posição 1-based na fila do inbox — só quando na fila, senão null).",
+    "Lista conversas do CRM com filtros opcionais por contato, status e awaiting_reply. " +
+    "awaiting_reply=true devolve SÓ quem espera resposta nossa (o cliente falou por último), " +
+    "do que espera há mais tempo para o mais recente — use isto para não perder lead parado. " +
+    "Cada item traz contact_name (só o nome, sem telefone), last_inbound_at, last_outbound_at, " +
+    "aguardando_resposta, preview da última mensagem, assignee_kind ('user'|'ai'|null), " +
+    "assigned_to_user_id + assigned_to_user_name (só o nome do atendente, sem email/telefone), " +
+    "tags[], e queue_position (posição 1-based na fila do inbox — só quando na fila, senão null). " +
+    "Se has_more=true, continue com o cursor: a primeira página NÃO é a lista inteira.",
   inputSchema: listInputShape,
   category: "read",
   requiresRole: "agent",
@@ -63,14 +85,14 @@ export const crmListConversations: McpToolDefinition<typeof listInputShape> = {
       {
         // O handler espera LISTA desde que o filtro passou a aceitar vários.
         status: input.status ? [input.status] : undefined,
+        contact_id: input.contact_id,
+        awaiting_reply: input.awaiting_reply,
+        exclude_finished: input.awaiting_reply ? true : undefined,
         limit: input.limit,
         cursor: input.cursor,
       },
     );
-    let conversations = result.conversations;
-    if (input.contact_id) {
-      conversations = conversations.filter((c) => c.contact_id === input.contact_id);
-    }
+    const conversations = result.conversations;
     // Nomes (dedupe) e posições de fila (1 query cada) — sem N+1 na listagem.
     const names = await resolveUserNames(
       ctx.supabase,
@@ -83,6 +105,7 @@ export const crmListConversations: McpToolDefinition<typeof listInputShape> = {
       conversations: conversations.map((c) => ({
         id: c.id,
         contact_id: c.contact_id,
+        contact_name: nomeDoContatoSemTelefone(contatoDaConversa(c)),
         channel: c.channel,
         status: c.status,
         assigned_to_user_id: c.assigned_to_user_id,
@@ -94,6 +117,9 @@ export const crmListConversations: McpToolDefinition<typeof listInputShape> = {
         queue_position: queueMap.get(c.id) ?? null,
         last_message_preview: c.last_message_preview,
         last_message_at: c.last_message_at,
+        last_inbound_at: c.last_inbound_at,
+        last_outbound_at: c.last_outbound_at,
+        aguardando_resposta: conversaAguardaResposta(c),
         unread_count: c.unread_count_for_assignee,
         is_group: c.is_group,
       })),
@@ -111,7 +137,10 @@ export const crmGetConversation: McpToolDefinition<typeof getInputShape> = {
   name: "crm_get_conversation",
   description:
     "Retorna detalhes de uma conversa pelo UUID. Inclui status, atribuicao, contato, ultima atividade. " +
-    "Governança: assignee_kind ('user'|'ai'|null), assigned_to_user_id + assigned_to_user_name (só o nome, sem email/telefone), tags[], e queue_position (1-based na fila do inbox — null quando não está na fila).",
+    "Traz contact_name (só o nome, sem telefone), last_inbound_at, last_outbound_at e aguardando_resposta " +
+    "(true quando o cliente falou por último). Governança: assignee_kind ('user'|'ai'|null), " +
+    "assigned_to_user_id + assigned_to_user_name (só o nome, sem email/telefone), tags[], e queue_position " +
+    "(1-based na fila do inbox — null quando não está na fila).",
   inputSchema: getInputShape,
   category: "read",
   requiresRole: "agent",
@@ -133,6 +162,7 @@ export const crmGetConversation: McpToolDefinition<typeof getInputShape> = {
     return {
       id: conv.id,
       contact_id: conv.contact_id,
+      contact_name: nomeDoContatoSemTelefone(contatoDaConversa(conv)),
       channel_session_id: conv.channel_session_id,
       channel: conv.channel,
       status: conv.status,
@@ -146,6 +176,7 @@ export const crmGetConversation: McpToolDefinition<typeof getInputShape> = {
       assigned_at: conv.assigned_at,
       last_inbound_at: conv.last_inbound_at,
       last_outbound_at: conv.last_outbound_at,
+      aguardando_resposta: conversaAguardaResposta(conv),
       last_message_at: conv.last_message_at,
       last_message_preview: conv.last_message_preview,
       is_group: conv.is_group,

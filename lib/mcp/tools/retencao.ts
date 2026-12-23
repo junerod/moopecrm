@@ -378,6 +378,8 @@ export const crmListFollowups: McpToolDefinition<typeof listarShape> = {
 
 const radarShape = {
   limit: z.number().int().min(1).max(200).default(50),
+  /** Deslocamento para continuar a lista. `has_more` diz se ainda falta gente. */
+  offset: z.number().int().min(0).max(10_000).optional(),
   /** Piso de horas sem movimento. Abaixo disso a demanda ainda está fresca. */
   min_hours: z.number().int().min(0).max(2000).optional(),
 };
@@ -396,7 +398,10 @@ export const crmListAtRiskLeads: McpToolDefinition<typeof radarShape> = {
     "acontecer — cada uma é alguém esperando sem previsão. Campos: contact_id, contact_name, " +
     "horas_aberta e origem. Essas NÃO saem sozinhas: resolva cada uma agendando um retorno " +
     "(crm_schedule_followup com contact_id) ou registrando o desfecho (crm_close_demand), " +
-    "conforme o caso. `total_sem_proximo_passo` cabe zerar; é o único número aqui cujo alvo é 0.",
+    "conforme o caso. `total` e `total_sem_proximo_passo` são as contagens REAIS; se " +
+    "`has_more` ou `has_more_sem_proximo_passo` for true, chame de novo com offset até " +
+    "esgotar — a primeira página NÃO é a lista inteira. `total_sem_proximo_passo` cabe zerar; " +
+    "é o único número aqui cujo alvo é 0.",
   inputSchema: radarShape,
   category: "read",
   requiresRole: "agent",
@@ -405,6 +410,7 @@ export const crmListAtRiskLeads: McpToolDefinition<typeof radarShape> = {
     const radar = await carregaRadarDeRisco(ctx.supabase, {
       organizationId: ctx.organizationId,
       limit: input.limit,
+      ...(input.offset !== undefined ? { offset: input.offset } : {}),
       ...(input.min_hours !== undefined ? { minHours: input.min_hours } : {}),
     });
     return radar;

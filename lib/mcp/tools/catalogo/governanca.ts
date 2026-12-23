@@ -26,6 +26,16 @@ export const TOOLS_GOVERNANCA = declararTools([
     pacotes: ["atender", "escalar"],
   },
   {
+    name: "crm_get_operation_snapshot",
+    category: "read",
+    rotulo: "Ver o retrato da operação",
+    explicacao:
+      "Mostra de uma vez a fila, quem espera resposta, o funil e o que esfriou, para ninguém ficar parado sem a gestão ver.",
+    oQueToca: "Atendimento",
+    risco: "seguro",
+    pacotes: ["organizar", "reter"],
+  },
+  {
     name: "crm_assign_conversation",
     category: "write",
     rotulo: "Direcionar conversa para alguém",
