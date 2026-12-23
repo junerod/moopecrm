@@ -134,6 +134,48 @@ export function fetchMockGestao(
     }));
   }
 
+  if (url.pathname === "/api/crm/cotacao") {
+    const inicio = url.searchParams.get("inicio");
+    const fim = url.searchParams.get("fim");
+    const q = url.searchParams.get("q") ?? url.searchParams.get("placa");
+    if (!inicio || !fim || !q) return Promise.resolve(json(400, { error: "entrada_invalida" }));
+    if (/inexistente/i.test(q)) return Promise.resolve(json(404, { error: "nao_encontrado" }));
+    const dias = [
+      { data: inicio, valor_diario: 219.9, tabela: "tabela do veículo", vigencia_inicio: null, vigencia_fim: null },
+    ];
+    return Promise.resolve(json(200, {
+      data: {
+        encontrado: true,
+        modelo: q,
+        placa: "ABC1D23",
+        inicio,
+        fim,
+        situacao: "disponivel",
+        escolher: false,
+        plano_id: url.searchParams.get("tipo_km") || "km_livre",
+        diarias: 7,
+        dias,
+        total: 1539.3,
+        pix_percentual: 5,
+        valor_pix: 1462.33,
+        desconto_percentual: 10,
+        valor_com_desconto: 1385.37,
+        planos: [{
+          plano_id: "km_livre",
+          plano_nome: "Km livre",
+          diarias: 7,
+          total: 1539.3,
+          valor_pix: 1462.33,
+          desconto_percentual: 10,
+          valor_com_desconto: 1385.37,
+          km_texto: "Km livre",
+          dias,
+        }],
+        alternativas: [],
+      },
+    }));
+  }
+
   if (url.pathname === "/api/crm/unidades") {
     return Promise.resolve(json(200, { data: [{ unidade_id: "un-1", nome: "Unidade Centro", cidade: "São Paulo" }] }));
   }

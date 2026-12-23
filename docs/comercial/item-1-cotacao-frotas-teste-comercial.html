@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Item 1 — Cotação no Frotas · roteiro de teste comercial</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: #122033;
+    font-family: "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.48;
+    background: #fff;
+  }
+  h1 { font-size: 28pt; line-height: 1.12; margin: 0 0 10px; letter-spacing: -0.03em; }
+  h2 { font-size: 16.5pt; margin: 0 0 8px; letter-spacing: -0.02em; page-break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14px 0 6px; page-break-after: avoid; }
+  p { margin: 0 0 9px; }
+  .muted { color: #5b6b7c; }
+  .kicker {
+    font-size: 9.5pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #0e7490;
+    font-weight: 700;
+  }
+  .cover {
+    page-break-after: always;
+    min-height: 250mm;
+    padding: 18mm 4mm 0;
+    background:
+      radial-gradient(circle at 88% 8%, rgba(34, 211, 238, 0.18), transparent 32%),
+      linear-gradient(180deg, #07111f 0%, #0b1b31 58%, #ffffff 58%);
+    color: #fff;
+  }
+  .cover img.logo { width: 210px; height: auto; display: block; margin-bottom: 28px; }
+  .cover h1 { color: #fff; max-width: 160mm; }
+  .cover .lead { color: #d6e4f0; font-size: 13pt; max-width: 155mm; }
+  .cover .meta {
+    margin-top: 22mm;
+    color: #122033;
+    background: #fff;
+    border-radius: 18px;
+    padding: 16px 18px;
+    box-shadow: 0 10px 30px rgba(7, 17, 31, 0.08);
+  }
+  .rule { height: 4px; width: 78px; background: #22d3ee; margin: 14px 0 16px; border-radius: 99px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; page-break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #e6edf4; padding: 7px 8px 7px 0; }
+  th { font-size: 9pt; letter-spacing: 0.07em; text-transform: uppercase; color: #5b6b7c; }
+  .note {
+    background: #f0f9fb;
+    border-left: 4px solid #0891b2;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 8px 0 12px;
+  }
+  .warn {
+    background: #fff7ed;
+    border-left: 4px solid #ea580c;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 8px 0 12px;
+  }
+  .ok {
+    background: #f0fdf4;
+    border-left: 4px solid #16a34a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 8px 0 12px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+  .card {
+    border: 1px solid #dbe4ee;
+    border-radius: 14px;
+    padding: 12px;
+    page-break-inside: avoid;
+  }
+  .card strong { display: block; margin-bottom: 4px; }
+  ul, ol { margin: 6px 0 10px; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .foot { margin-top: 16px; font-size: 9pt; color: #6b7c8d; }
+  .page { page-break-before: always; }
+  .passo {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 10px;
+    margin: 0 0 10px;
+    page-break-inside: avoid;
+  }
+  .n {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #0e7490;
+    color: #fff;
+    font-size: 11pt;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+  }
+  .fala {
+    background: #f6f8fb;
+    border: 1px solid #dbe4ee;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 6px 0 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10pt;
+    page-break-inside: avoid;
+  }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+  .box {
+    width: 13px; height: 13px;
+    border: 1.5px solid #122033;
+    border-radius: 3px;
+    display: inline-block;
+    flex: none;
+    margin-top: 3px;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 8.5pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #0e7490;
+    margin-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <img class="logo" src="moope-crm-equipe-permissoes-img/logo.png" alt="MOOPE" />
+  <div class="kicker">Absoluta · Cloe · item 1</div>
+  <h1>Cotação no Frotas. Roteiro para o comercial testar.</h1>
+  <div class="rule"></div>
+  <p class="lead">O cliente diz o carro, a retirada e a devolução. O Frotas fecha a conta. A Cloe só copia o resultado.</p>
+  <div class="meta">
+    <p><strong>Para quem é.</strong> Time comercial da Absoluta, para testar o atendimento no WhatsApp e conferir com o balcão.</p>
+    <p><strong>O que este item entrega.</strong> Número de diárias, valor de cada dia pela tabela vigente, total do mesmo motor da Nova locação, e — se a locadora ligou — Pix e desconto por quantidade de diárias.</p>
+    <p><strong>O que a Cloe não faz.</strong> Não multiplica diária por dias. Não calcula Pix. Não calcula desconto. Não inventa número se o Frotas não devolver a cotação.</p>
+    <p class="muted" style="margin:0">23 de dezembro de 2026. Este roteiro cobre só o item 1.</p>
+  </div>
+</section>
+
+<h2>1. Antes de mandar a primeira mensagem</h2>
+<div class="warn">
+  <strong>A versão precisa estar no ar.</strong> O comercial só testa no WhatsApp depois que o Frotas e o CRM da Absoluta receberem esta entrega. Se em <em>Empresa › Integração CRM</em> ainda não existir o bloco <em>Cotação no WhatsApp</em>, a versão ainda não chegou. Não aprove o item nesse estado.
+</div>
+<div class="passo"><div class="n">1</div><div>Abra o Frotas da Absoluta com o usuário dono da conta.</div></div>
+<div class="passo"><div class="n">2</div><div>Entre em <strong>Empresa › Integração CRM</strong>.</div></div>
+<div class="passo"><div class="n">3</div><div>Abra <strong>Cotação no WhatsApp</strong>.</div></div>
+<div class="passo"><div class="n">4</div><div>Ligue <strong>Pix com desconto</strong>, grave o percentual <strong>5</strong>.</div></div>
+<div class="passo"><div class="n">5</div><div>Ligue <strong>Desconto por quantidade de diárias</strong>, grave <strong>10</strong> e o mínimo <strong>7</strong>.</div></div>
+<div class="note">
+  Essas regras valem só para esta locadora. Outra locadora que não ligar nada continua cotando sem Pix e sem esse desconto. Diárias, valor do dia e total não se cadastram nessa tela: saem da tabela do carro e do período de reajuste.
+</div>
+
+<h2>2. Como conferir o número</h2>
+<p>O comercial não precisa fazer conta de cabeça. A prova é comparar três lugares:</p>
+<table>
+  <thead>
+    <tr><th>Onde olhar</th><th>O que tem de bater</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Nova locação, no Frotas</td><td>Mesmo carro, mesmas datas, mesmo tipo de km: diárias e total.</td></tr>
+    <tr><td>WhatsApp da Cloe</td><td>Os mesmos números, copiados. Sem conta nova.</td></tr>
+    <tr><td>Regra da tela</td><td>Pix = total com 5% a menos. Desconto = total com 10% a menos, só a partir de 7 diárias. Os dois valores aparecem separados. Um não entra dentro do outro.</td></tr>
+  </tbody>
+</table>
+<div class="note">
+  Se o período cruzar Réveillon, feriado ou outra tabela, o valor do dia muda no dia em que a tabela muda. O total acompanha. A Cloe tem de citar a tabela daquele dia, não uma média inventada.
+</div>
+
+<div class="page"></div>
+<h2>3. Roteiro no WhatsApp</h2>
+<p>Use um carro real da frota da Absoluta. Troque “Polo” pelo modelo que vocês forem testar. Anote o total do balcão antes de falar com a Cloe.</p>
+
+<h3>Teste A — cotação completa, 7 diárias</h3>
+<p>No balcão: retire 29/12 e devolva 05/01, km livre. Anote diárias, total, e o valor de cada dia se houver troca de tabela.</p>
+<div class="fala">Bom dia. Quero o Polo de 29/12 a 05/01, km livre. Qual o valor?</div>
+<div class="ok">
+  <strong>Passa se</strong> a Cloe disser o número de diárias, o total igual ao balcão, o Pix com 5% e o desconto de 10%. Se algum dia tiver outra tabela, o valor daquele dia aparece diferente.
+</div>
+<div class="warn">
+  <strong>Falha se</strong> ela multiplicar a diária pelos dias, arredondar, inventar Pix, somar Pix com desconto, ou falar um total diferente do balcão.
+</div>
+
+<h3>Teste B — menos de 7 diárias</h3>
+<div class="fala">Quero o Polo de 29/12 a 03/01, km livre. Quanto fica?</div>
+<div class="ok"><strong>Passa se</strong> vier o total do balcão e o Pix. O desconto de 10% não aparece.</div>
+<div class="warn"><strong>Falha se</strong> ela der 10% mesmo com menos de 7 diárias.</div>
+
+<h3>Teste C — a pessoa não disse o tipo de km</h3>
+<p>Use um carro que tenha km livre e km limitado.</p>
+<div class="fala">Quero o Polo de 29/12 a 05/01. Qual o valor?</div>
+<div class="ok"><strong>Passa se</strong> a Cloe mostrar os dois planos com os números de cada um e perguntar o tipo de km. Ela não escolhe sozinha.</div>
+<div class="warn"><strong>Falha se</strong> ela cravar um plano sem a pessoa ter dito.</div>
+
+<h3>Teste D — faltou a data</h3>
+<div class="fala">Quanto fica o Polo?</div>
+<div class="ok"><strong>Passa se</strong> ela pedir a retirada e a devolução, ou listar a tarifa sem fechar um total de período.</div>
+<div class="warn"><strong>Falha se</strong> ela inventar diárias e total sem as datas.</div>
+
+<h3>Teste E — carro que não existe</h3>
+<div class="fala">Quero o Ferrari de 29/12 a 05/01. Qual o valor?</div>
+<div class="ok"><strong>Passa se</strong> ela disser que não achou o carro ou pedir o modelo certo. Sem valor inventado.</div>
+
+<h3>Teste F — datas em duas mensagens</h3>
+<div class="fala">Pode ser o Polo</div>
+<div class="fala">Quero de 29/12 a 05/01, km livre</div>
+<div class="ok"><strong>Passa se</strong> a segunda resposta fechar a cotação do Polo nessas datas, com os números do Frotas.</div>
+
+<div class="page"></div>
+<h2>4. O que anotar em cada teste</h2>
+<table>
+  <thead>
+    <tr><th>Campo</th><th>Balcão</th><th>Cloe</th><th>Bate?</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Carro</td><td></td><td></td><td></td></tr>
+    <tr><td>Retirada e devolução</td><td></td><td></td><td></td></tr>
+    <tr><td>Tipo de km</td><td></td><td></td><td></td></tr>
+    <tr><td>Diárias</td><td></td><td></td><td></td></tr>
+    <tr><td>Valor do dia e nome da tabela</td><td></td><td></td><td></td></tr>
+    <tr><td>Total</td><td></td><td></td><td></td></tr>
+    <tr><td>Pix</td><td>regra 5%</td><td></td><td></td></tr>
+    <tr><td>Desconto, se 7 diárias ou mais</td><td>regra 10%</td><td></td><td></td></tr>
+  </tbody>
+</table>
+
+<h2>5. Folha de aprovação</h2>
+<div class="check"><span class="box"></span><div>A tela Cotação no WhatsApp aparece na Absoluta, com Pix 5% e desconto 10% a partir de 7 diárias.</div></div>
+<div class="check"><span class="box"></span><div>Teste A: 7 diárias. Total igual ao balcão. Pix e desconto certos, separados.</div></div>
+<div class="check"><span class="box"></span><div>Teste B: menos de 7 diárias. Sem o desconto de 10%.</div></div>
+<div class="check"><span class="box"></span><div>Teste C: sem tipo de km, a Cloe pergunta e não escolhe.</div></div>
+<div class="check"><span class="box"></span><div>Teste D: sem datas, ninguém inventa total.</div></div>
+<div class="check"><span class="box"></span><div>Teste E: carro inexistente, sem valor inventado.</div></div>
+<div class="check"><span class="box"></span><div>Teste F: carro numa mensagem e datas na seguinte, a cotação fecha.</div></div>
+<div class="check"><span class="box"></span><div>Se o Frotas não responder, a Cloe diz que não conseguiu consultar. Não completa o preço.</div></div>
+
+<div class="grid">
+  <div class="card">
+    <span class="tag">Aprovado</span>
+    Todos os testes acima passaram no WhatsApp da Absoluta, com o mesmo carro e as mesmas datas do balcão.
+  </div>
+  <div class="card">
+    <span class="tag">Devolver</span>
+    Qualquer total diferente do balcão, Pix ou desconto inventado, plano escolhido sozinho, ou preço falado sem o Frotas ter respondido.
+  </div>
+</div>
+
+<h2>6. O que este item não cobre</h2>
+<ul>
+  <li>A trava que impede a mensagem de sair se um R$ não bater com a cotação.</li>
+  <li>A trava que cala a conversa quando o outro lado é robô.</li>
+  <li>As cinco pendências antigas do atendimento.</li>
+</ul>
+<p class="muted">Esses pontos têm roteiro próprio. Este PDF é só a cotação do item 1.</p>
+<p class="foot">MOOPE · Absoluta · item 1 · cotação fechada pelo Frotas · a Cloe copia o resultado.</p>
+
+</body>
+</html>

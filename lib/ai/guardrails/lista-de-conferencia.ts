@@ -5,7 +5,7 @@
  * ## Por que esta lista existe
  *
  * A cadeia de conferências roda em `lib/agent-engine/guardrails/before-send.ts` e
- * é boa: onze verificações, veto instrutivo, trace por linha. Só que o dono do
+ * é boa: doze verificações, veto instrutivo, trace por linha. Só que o dono do
  * negócio **não sabia que ela existia**. A spec 16 §3.3 chamou o papel de
  * "Segurança" e disse, com todas as letras, que o que faltava era *superfície* —
  * e o épico dos três papéis foi entregue com dois papéis na tela.
@@ -27,7 +27,7 @@
  * verdade (arquivo de teste pode importar `pg`) e reprova nos DOIS sentidos:
  * conferência que roda e não aparece, e conferência que aparece e não roda.
  *
- * ## A política: 10 não se desligam, e isso não é rigidez
+ * ## A política: 11 não se desligam, e isso não é rigidez
  *
  * Um botão só existe onde há escolha real. Desligar o que impede o número do
  * cliente de ser bloqueado, ou o que respeita quem pediu para parar, não é
@@ -134,6 +134,16 @@ export const CONFERENCIAS_DE_SAIDA: readonly ConferenciaDeSaida[] = [
     porQueNaoSeDesliga:
       "Uma promessa escrita obriga o seu negócio. A conferência é uma regra fixa, não custa nada e não tem troca a oferecer.",
      camada: null,
+  },
+  {
+    nome: "quote_match",
+    rotulo: "Conferir o valor com a cotação",
+    oQueProtege:
+      "Se o Frotas fechou a cotação deste atendimento, cada R$ da mensagem tem de ser um número que ela devolveu.",
+    escolha: null,
+    porQueNaoSeDesliga:
+      "Um valor diferente da cotação chega ao cliente como preço. A conferência só entra quando houve cotação neste turno.",
+    camada: null,
   },
   {
     nome: "semantic_promise",

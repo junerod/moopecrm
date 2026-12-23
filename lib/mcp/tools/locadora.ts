@@ -7,6 +7,7 @@
 import { z } from "zod";
 
 import {
+  consultarCotacao,
   consultarDisponibilidade,
   consultarDocumentos,
   consultarFinanceiro,
@@ -484,6 +485,58 @@ function listaTool(
   };
 }
 
+const cotacaoShape = {
+  inicio: z.string().min(8).describe("Data de retirada YYYY-MM-DD."),
+  fim: z.string().min(8).describe("Data de devolução YYYY-MM-DD."),
+  q: z.string().max(80).describe("Nome do carro que a pessoa citou."),
+  tipo_km: z
+    .string()
+    .max(40)
+    .optional()
+    .describe("km_livre, km_limitado ou pacote_horas. Sem o tipo, a gestão devolve os planos e você não escolhe sozinho."),
+  placa: z.string().max(10).optional(),
+};
+
+export const moopeConsultarCotacao: McpToolDefinition<typeof cotacaoShape> = {
+  name: "moope_consultar_cotacao",
+  description:
+    "Cotação fechada do Frotas. Chame quando a pessoa disse o carro, a retirada e a devolução. " +
+    "Copie diarias, dias, total, valor_pix e valor_com_desconto. Não multiplique diária por dias. " +
+    "Não calcule Pix nem desconto. Se escolher=true, fale cada plano e pergunte o tipo de km. " +
+    "Se a consulta falhar, não invente número.",
+  inputSchema: cotacaoShape,
+  category: "read",
+  requiresRole: "agent",
+  requiresScope: "mcp:read",
+  handler: async (input, ctx) => {
+    const r = await consultarCotacao(ctx.supabase, ctx.organizationId, input);
+    if (!r.ok) return respostaDaFalha(r.codigo, "detalhe" in r ? r.detalhe : undefined, "lead");
+    return {
+      encontrado: r.encontrado,
+      modelo: r.modelo,
+      placa: r.placa,
+      inicio: r.inicio,
+      fim: r.fim,
+      situacao: r.situacao,
+      escolher: r.escolher,
+      planos: r.planos,
+      plano_id: r.plano_id,
+      diarias: r.diarias,
+      dias: r.dias,
+      total: r.total,
+      pix_percentual: r.pix_percentual,
+      valor_pix: r.valor_pix,
+      desconto_percentual: r.desconto_percentual,
+      desconto_min_diarias: r.desconto_min_diarias,
+      valor_com_desconto: r.valor_com_desconto,
+      alternativas: r.alternativas,
+      aviso: r.escolher
+        ? "A gestão devolveu mais de um plano. Fale cada um com os números que vieram e pergunte o tipo de km. Não escolha sozinho. Não recalcule."
+        : "Copie estes números. Não multiplique diária, não calcule Pix e não calcule desconto.",
+    };
+  },
+};
+
 export const moopeConsultarManutencao = listaTool(
   "moope_consultar_manutencao",
   "Manutenção autorizada para o locatário. Sem detalhe técnico desnecessário.",
@@ -537,6 +590,7 @@ export const TOOLS_IDS_OPERADOR_LOCADORA = [
   "moope_consultar_financeiro",
   "moope_obter_segunda_via",
   "moope_consultar_disponibilidade",
+  "moope_consultar_cotacao",
   "moope_consultar_manutencao",
   "moope_consultar_multas",
   "moope_consultar_sinistros",

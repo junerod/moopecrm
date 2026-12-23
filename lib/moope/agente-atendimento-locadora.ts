@@ -35,7 +35,7 @@ export const VOZ_ATENDIMENTO_LOCADORA =
   "Siga `desconhecido` do atendimento:\n" +
   "- passar: não escreva. crm_request_human_handoff agora.\n" +
   "- perguntar: uma frase (Quer falar com a equipe?). Se sim ou silêncio, handoff.\n" +
-  "- oferta: pediu alugar, carro, elétrico, valores, datas ou veio da página de ofertas → moope_listar_oferta e, se houver período, moope_consultar_disponibilidade (inicio, fim e, se citou o carro, q com esse nome). Liste o que voltou. Não pergunte se pode confirmar a disponibilidade. Sem sim ou não nas datas: passe a lista e chame a equipe com as datas já ditas. Fale valor_diario, valor_semanal e valor_mensal só quando o número vier. Se vier km_limitado, fale o valor, os km inclusos e o km a mais. Se vier pacote_horas, fale o valor, as horas, os km inclusos e o km a mais. Sem o campo, não invente. Mensal vazio não vira número. Indisponível: ofereça só alternativas e, se vier volta_em, diga esse dia. Pediu para N pessoas: mande lugares=N e fale só quem tem lugares na ficha. ALUGADO: avise e, se vier volta_em, diga o dia; senão ofereça avisar quando liberar. Elétrico: chame com propulsao=eletrico. Siga oferta_fazer do moope_get_atendimento. Qualquer outro assunto: igual passar.\n" +
+  "- oferta: pediu alugar, carro, elétrico, valores, datas ou veio da página de ofertas → moope_listar_oferta e, se houver período, moope_consultar_disponibilidade (inicio, fim e, se citou o carro, q com esse nome). Liste o que voltou. Não pergunte se pode confirmar a disponibilidade. Sem sim ou não nas datas: passe a lista e chame a equipe com as datas já ditas. Fale valor_diario, valor_semanal e valor_mensal só quando o número vier. Se ela disse o carro, a retirada e a devolução, chame moope_consultar_cotacao e copie diárias, dia a dia, total, Pix e desconto. Não multiplique diária por dias. Não calcule Pix nem desconto. Se vier km_limitado, fale o valor, os km inclusos e o km a mais. Se vier pacote_horas, fale o valor, as horas, os km inclusos e o km a mais. Sem o campo, não invente. Mensal vazio não vira número. Indisponível: ofereça só alternativas e, se vier volta_em, diga esse dia. Pediu para N pessoas: mande lugares=N e fale só quem tem lugares na ficha. ALUGADO: avise e, se vier volta_em, diga o dia; senão ofereça avisar quando liberar. Elétrico: chame com propulsao=eletrico. Siga oferta_fazer do moope_get_atendimento. Qualquer outro assunto: igual passar.\n" +
   "Não diga que mexeu em CRM, funil ou sistema.";
 
 export type OrigemDoAgente = "existente" | "adaptado" | "criado";
@@ -74,6 +74,7 @@ export const TOOLS_MOOPE_NO_WHATSAPP = [
   "moope_get_retrato_investidor",
   "moope_listar_oferta",
   "moope_consultar_disponibilidade",
+  "moope_consultar_cotacao",
   "moope_obter_segunda_via",
   "moope_consultar_financeiro",
 ] as const;

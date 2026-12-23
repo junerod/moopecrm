@@ -110,6 +110,16 @@ export const TOOLS_LOCADORA = declararTools([
     pacotes: ["organizar"],
   },
   {
+    name: "moope_consultar_cotacao",
+    category: "read",
+    rotulo: "Cotação do período",
+    explicacao:
+      "Pede ao Frotas o valor fechado do carro nas datas: diárias, total, Pix e desconto. O assistente só copia o que voltou.",
+    oQueToca: "Preço da locação",
+    risco: "seguro",
+    pacotes: ["organizar"],
+  },
+  {
     name: "moope_consultar_manutencao",
     category: "read",
     rotulo: "Manutenção",

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  conversaDeveCalarRobo,
   conversaPareceAtendenteDeOutraEmpresa,
+  mesmaMensagemRepetida,
   pareceAtendenteDeOutraEmpresa,
 } from "./atendente-de-outra-empresa";
 
@@ -42,5 +44,13 @@ describe("pareceAtendenteDeOutraEmpresa", () => {
       ]),
     ).toBe(true);
     expect(conversaPareceAtendenteDeOutraEmpresa(["Tudo bem", "Pode ser o HB20"])).toBe(false);
+  });
+
+  it("cala quando a mesma mensagem chega 3 vezes", () => {
+    expect(mesmaMensagemRepetida(["Oi", "Oi", "Oi"])).toBe(true);
+    expect(mesmaMensagemRepetida(["Oi", "Oi"])).toBe(false);
+    expect(mesmaMensagemRepetida(["Oi", "Oi", "Quero o Polo"])).toBe(false);
+    expect(conversaDeveCalarRobo(["Oi", "Oi", "Oi"])).toBe(true);
+    expect(conversaDeveCalarRobo(["Pode ser o HB20", "Tudo bem"])).toBe(false);
   });
 });

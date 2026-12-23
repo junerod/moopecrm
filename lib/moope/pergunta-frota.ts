@@ -18,6 +18,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   carregarConexaoLocadora,
+  consultarCotacao,
   consultarDisponibilidade,
   consultarLocacao,
   listarOferta,
@@ -26,9 +27,11 @@ import {
   type KmLimitado,
   type OfertaItem,
   type PacoteHoras,
+  type ResultadoCotacao,
   type ResultadoDisponibilidade,
   type ResultadoOferta,
 } from "@/lib/moope/cliente-locadora";
+import { textoDaCotacao, tipoKmDaMensagem } from "@/lib/moope/formato-cotacao";
 import { respostaDiretaDaConexao } from "@/lib/moope/resposta-direta";
 
 const PARADA = new Set([
@@ -866,6 +869,18 @@ function parteDisponibilidade(
   };
 }
 
+function partePrecoDaCotacao(q: string, resultado: ResultadoCotacao): ParteDaPergunta {
+  if (!resultado.ok) {
+    return {
+      instrucao:
+        `A cotação de ${q} no Frotas não voltou. Não invente número. Aí pode dizer que vai verificar com a equipe.`,
+      fala: null,
+    };
+  }
+  const fala = textoDaCotacao(resultado);
+  return { instrucao: fala, fala };
+}
+
 function partePreco(
   q: string,
   pedido: string,
@@ -1276,7 +1291,7 @@ export async function resolverPerguntaDeFrota(
       if (pergunta.querDisponibilidade && pergunta.inicio && pergunta.fim) {
         let liberado: OfertaItem | null = null;
         let alugado: { modelo: string; volta: string | null; item: OfertaItem } | null = null;
-        let travou = false;
+        const travou = false;
         for (const item of frota.itens.slice(0, 4)) {
           const bloqueio = await bloqueioParaRetirada(admin, orgId, item, pergunta.inicio, deps);
           if (bloqueio.tipo === "sem_consulta") {
@@ -1377,10 +1392,26 @@ export async function resolverPerguntaDeFrota(
         }
       }
       if (pergunta.querPreco) {
-        const dias =
-          pergunta.inicio && pergunta.fim ? diasEntre(pergunta.inicio, pergunta.fim) : null;
         const nome = qDaFrota(pergunta.q, frota.itens);
-        partes.push(partePreco(nome, semAcento(texto), { ok: true, itens: frota.itens }, dias));
+        if (pergunta.inicio && pergunta.fim && pergunta.q) {
+          const cotacao = await consultarCotacao(
+            admin,
+            orgId,
+            {
+              q: pergunta.q,
+              inicio: pergunta.inicio,
+              fim: pergunta.fim,
+              tipo_km: tipoKmDaMensagem(texto),
+            },
+            deps,
+          );
+          partes.push(partePrecoDaCotacao(nome, cotacao));
+          jaConsultadas.push("moope_consultar_cotacao");
+        } else {
+          const dias =
+            pergunta.inicio && pergunta.fim ? diasEntre(pergunta.inicio, pergunta.fim) : null;
+          partes.push(partePreco(nome, semAcento(texto), { ok: true, itens: frota.itens }, dias));
+        }
       }
       if (pergunta.querVolta && !pergunta.querDisponibilidade) {
         partes.push(parteVolta(pergunta.q, { ok: true, itens: frota.itens }));

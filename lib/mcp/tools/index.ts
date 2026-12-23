@@ -50,6 +50,7 @@ import { crmConsultarCatalogo } from "./oferta-da-casa";
 import { crmListPrivacyRequests } from "./privacidade";
 import {
   moopeConsultarCliente,
+  moopeConsultarCotacao,
   moopeConsultarDisponibilidade,
   moopeConsultarDocumentos,
   moopeConsultarFinanceiro,
@@ -139,6 +140,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   moopeConsultarLocacao,
   moopeConsultarFinanceiro,
   moopeObterSegundaVia,
+  moopeConsultarCotacao,
   moopeConsultarDisponibilidade,
   moopeConsultarManutencao,
   moopeConsultarMultas,

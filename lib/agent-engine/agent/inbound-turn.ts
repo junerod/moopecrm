@@ -84,7 +84,7 @@ import {
   isLeadInHandoff,
   performHumanHandoff,
 } from './human-handoff';
-import { conversaPareceAtendenteDeOutraEmpresa } from '@/lib/inbox/atendente-de-outra-empresa';
+import { conversaDeveCalarRobo } from '@/lib/inbox/atendente-de-outra-empresa';
 import { vetoDaFalaContraAEquipe } from './fala-que-nao-desfaz-a-equipe';
 import { maybeCompact, renderCompactedSummary, trimTranscriptToBudget, type CompactionKnobs } from './compaction';
 import { pruneToolResults, type PruneToolResultsKnobs } from './prune-tool-results';
@@ -138,6 +138,7 @@ import { classifyPromise } from '../guardrails/promise/semantic';
 import { expectativaDeAtendimento } from '@/lib/escalacao/disponibilidade';
 import { aplicarFatoJaConsultado } from '@/lib/moope/fato-ja-consultado';
 import { resolverPerguntaDeCadastro } from '@/lib/moope/pergunta-cadastro';
+import { blocoDaCotacaoDoTurno, textoParaCotacao } from '@/lib/moope/cotacao-do-turno';
 import { diffCheckpoint } from '@/lib/leads/checkpoint-diff';
 import { emitAgentActivityForContact } from '@/lib/leads/agent-activity';
 import { resolveActiveLeadForContact, type LeadCandidate } from '@/lib/leads/active-lead';
@@ -1162,7 +1163,7 @@ async function executarTurnoDoAgente(
         limit 10`,
       [tenantId, input.conversationId],
     );
-    if (conversaPareceAtendenteDeOutraEmpresa(entradas.map((m) => m.body))) {
+    if (conversaDeveCalarRobo(entradas.map((m) => m.body))) {
       await pool.query(
         `update conversations
             set bot_silenced_until = 'infinity',
@@ -1171,7 +1172,7 @@ async function executarTurnoDoAgente(
           where organization_id = $1 and id = $2`,
         [tenantId, input.conversationId],
       );
-      runLog.info('turno pulado — atendente automático de outra empresa', { kind: job.kind });
+      runLog.info('turno pulado — atendente automático de outra empresa ou mensagem repetida', { kind: job.kind });
       return;
     }
   }
@@ -1702,6 +1703,7 @@ async function executarTurnoDoAgente(
   let internalVocabularyVetoCount = 0;
   // 1º veto de promessa semântica ou texto repetido ensina; o 2º manda o rascunho.
   let contentLockVetoCount = 0;
+  let valoresDaCotacaoDoTurno: readonly number[] | null = null;
   // Códigos de veto deste turno. Sem frase substituta: se o rascunho não saiu,
   // a equipe recebe o texto barrado na Central.
   const vetosDoTurno: string[] = [];
@@ -2091,6 +2093,7 @@ async function executarTurnoDoAgente(
             // não é dele, e a única saída seria o silêncio. O follow-up determinístico
             // idem (ver GateContext.internalVocabularyEnforced).
             enforceInternalVocabulary: true,
+            quoteValues: valoresDaCotacaoDoTurno,
             ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
             // Gate 5 (F4-02): classificador semântico roteado pelo MESMO seam agnóstico (budget
             // da org checado nele). Closure com tenant/lead/job da ROW fechados — nunca do payload.
@@ -2813,6 +2816,7 @@ async function executarTurnoDoAgente(
   let cadastroBlock = '';
   let jaConsultadas: string[] = [];
   let falaDaGestao: string | null = null;
+  let cotacaoBlock = '';
   // Cadastro (boleto, contrato, documento) ainda pode fechar o fato sozinho
   // quando o modo misto está ligado. Frota não entra mais neste atalho.
   {
@@ -2843,8 +2847,36 @@ async function executarTurnoDoAgente(
       }
     }
   }
+  {
+    const ferramentas = agentConfig?.toolIds ?? [];
+    const consultaFrota =
+      ferramentas.includes('moope_consultar_cotacao') ||
+      ferramentas.includes('moope_consultar_disponibilidade') ||
+      ferramentas.includes('moope_listar_oferta');
+    if (consultaFrota) {
+      try {
+        const cotacao = await blocoDaCotacaoDoTurno(
+          deps.crmCfg.supabase,
+          tenantId,
+          textoParaCotacao(effectiveContext.messages, new Date()) || skillSignal,
+          new Date(),
+        );
+        cotacaoBlock = cotacao.instrucao;
+        valoresDaCotacaoDoTurno = cotacao.valores.length > 0 ? cotacao.valores : null;
+        if (cotacao.jaConsultadas.length > 0) {
+          jaConsultadas = [...jaConsultadas, ...cotacao.jaConsultadas];
+        }
+      } catch (err) {
+        runLog.warn('consulta da cotação nesta mensagem falhou', {
+          error: err instanceof Error ? err.message : 'erro',
+        });
+        cotacaoBlock =
+          'A cotação do Frotas não voltou. Não invente valor, diárias, Pix nem desconto. Diga que não conseguiu consultar agora.';
+      }
+    }
+  }
   const fatoJaConsultado = aplicarFatoJaConsultado(
-    cadastroBlock,
+    [cadastroBlock, cotacaoBlock].filter((b) => b !== '').join('\n\n'),
     jaConsultadas,
     tools,
   );

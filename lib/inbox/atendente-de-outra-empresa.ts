@@ -28,3 +28,29 @@ export function conversaPareceAtendenteDeOutraEmpresa(
 ): boolean {
   return textos.some((texto) => pareceAtendenteDeOutraEmpresa(texto));
 }
+
+function textoNormalizado(texto: string | null | undefined): string {
+  return String(texto || "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** A mesma mensagem chegou 3 vezes seguidas: o outro lado é robô, não cliente. */
+export function mesmaMensagemRepetida(
+  textos: Array<string | null | undefined>,
+  vezes = 3,
+): boolean {
+  const limpos = textos.map(textoNormalizado).filter(Boolean);
+  if (limpos.length < vezes) return false;
+  const ultima = limpos[0];
+  return limpos.slice(0, vezes).every((texto) => texto === ultima);
+}
+
+export function conversaDeveCalarRobo(
+  textos: Array<string | null | undefined>,
+): boolean {
+  return conversaPareceAtendenteDeOutraEmpresa(textos) || mesmaMensagemRepetida(textos);
+}

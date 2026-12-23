@@ -19,4 +19,9 @@ describe("a frota não substitui a IA", () => {
     expect(turno).not.toMatch(/o modelo não é chamado/);
     expect(turno).toMatch(/resposta da gestão vetada pela cadeia — a IA responde/);
   });
+
+  it("a cotação entra no turno como fato para a IA copiar", () => {
+    expect(turno).toMatch(/blocoDaCotacaoDoTurno/);
+    expect(turno).toMatch(/Não invente valor, diárias, Pix nem desconto/);
+  });
 });

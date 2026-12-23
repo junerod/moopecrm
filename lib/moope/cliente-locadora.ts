@@ -577,6 +577,50 @@ export interface DisponibilidadePeriodo {
   alternativas: AlternativaDeFrota[];
 }
 
+export interface DiaDaCotacao {
+  data: string;
+  valor_diario: number | null;
+  tabela: string | null;
+  vigencia_inicio: string | null;
+  vigencia_fim: string | null;
+}
+
+export interface PlanoDaCotacao {
+  plano_id: string;
+  plano_nome: string | null;
+  diarias: number | null;
+  total: number | null;
+  valor_pix: number | null;
+  pix_percentual: number | null;
+  desconto_percentual: number | null;
+  desconto_min_diarias: number | null;
+  valor_com_desconto: number | null;
+  km_texto: string | null;
+  dias: DiaDaCotacao[];
+}
+
+/** Pacote fechado pelo Frotas. O CRM não recalcula diária, Pix nem desconto. */
+export interface CotacaoFechada {
+  encontrado: boolean;
+  modelo: string | null;
+  placa: string | null;
+  inicio: string | null;
+  fim: string | null;
+  situacao: "disponivel" | "indisponivel" | "consulta_indisponivel" | null;
+  escolher: boolean;
+  planos: PlanoDaCotacao[];
+  plano_id: string | null;
+  diarias: number | null;
+  dias: DiaDaCotacao[];
+  total: number | null;
+  pix_percentual: number | null;
+  valor_pix: number | null;
+  desconto_percentual: number | null;
+  desconto_min_diarias: number | null;
+  valor_com_desconto: number | null;
+  alternativas: AlternativaDeFrota[];
+}
+
 export interface UnidadeResumo {
   unidade_id: string;
   nome: string;
@@ -594,6 +638,7 @@ export type ResultadoLocacoes = ({ ok: true; itens: LocacaoResumo[] }) | FalhaLo
 export type ResultadoFinanceiro = ({ ok: true; parcelas: ParcelaResumo[] } & SegundaViaOficial) | FalhaLocadora;
 export type ResultadoSegundaVia = ({ ok: true } & SegundaViaOficial) | FalhaLocadora;
 export type ResultadoDisponibilidade = ({ ok: true } & DisponibilidadePeriodo) | FalhaLocadora;
+export type ResultadoCotacao = ({ ok: true } & CotacaoFechada) | FalhaLocadora;
 export type ResultadoUnidades = ({ ok: true; itens: UnidadeResumo[] }) | FalhaLocadora;
 export type ResultadoListaOperacional = ({ ok: true; itens: ItemOperacional[] }) | FalhaLocadora;
 
@@ -738,6 +783,105 @@ export async function consultarDisponibilidade(
     ...tarifas.planos,
     volta_em: dataIso(r.data.volta_em ?? corpo.volta_em) ?? voltaDoCorpo(r.data),
     alternativas,
+  };
+}
+
+function inteiroOuZero(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  if (!Number.isInteger(n) || n < 0) return null;
+  return n;
+}
+
+function diaDaCotacao(v: unknown): DiaDaCotacao | null {
+  if (!v || typeof v !== "object") return null;
+  const row = v as Record<string, unknown>;
+  const data = dataIso(row.data);
+  if (!data) return null;
+  return {
+    data,
+    valor_diario: dinheiro(row.valor_diario),
+    tabela: texto(row.tabela),
+    vigencia_inicio: dataIso(row.vigencia_inicio),
+    vigencia_fim: dataIso(row.vigencia_fim),
+  };
+}
+
+function planoDaCotacao(v: unknown): PlanoDaCotacao | null {
+  if (!v || typeof v !== "object") return null;
+  const row = v as Record<string, unknown>;
+  const plano_id = texto(row.plano_id);
+  if (!plano_id) return null;
+  const dias = Array.isArray(row.dias) ? row.dias.map(diaDaCotacao).filter((d): d is DiaDaCotacao => d != null) : [];
+  return {
+    plano_id,
+    plano_nome: texto(row.plano_nome),
+    diarias: inteiroOuZero(row.diarias),
+    total: dinheiro(row.total),
+    valor_pix: dinheiro(row.valor_pix),
+    pix_percentual: dinheiro(row.pix_percentual),
+    desconto_percentual: dinheiro(row.desconto_percentual),
+    desconto_min_diarias: inteiroOuZero(row.desconto_min_diarias),
+    valor_com_desconto: dinheiro(row.valor_com_desconto),
+    km_texto: texto(row.km_texto),
+    dias,
+  };
+}
+
+export async function consultarCotacao(
+  admin: SupabaseClient,
+  orgId: string,
+  filtro: { q?: unknown; inicio?: unknown; fim?: unknown; tipo_km?: unknown; placa?: unknown },
+  deps: { fetchFn?: typeof fetch; timeoutMs?: number } = {},
+): Promise<ResultadoCotacao> {
+  const inicio = dataIso(filtro.inicio) ?? texto(filtro.inicio);
+  const fim = dataIso(filtro.fim) ?? texto(filtro.fim);
+  const q = consultaQ(filtro.q);
+  const placa = texto(filtro.placa);
+  if (!inicio || !fim || (!q && !placa)) return { ok: false, codigo: "entrada_invalida" };
+  const r = await getJsonAutenticado(admin, orgId, "/api/crm/cotacao", deps, {
+    inicio,
+    fim,
+    q,
+    placa: placa ?? undefined,
+    tipo_km: texto(filtro.tipo_km) ?? undefined,
+  });
+  if (!r.ok) return r;
+  const corpo = r.json && typeof r.json === "object" ? (r.json as Record<string, unknown>) : {};
+  const data = Object.keys(r.data).length > 0 ? r.data : corpo;
+  const planos = Array.isArray(data.planos)
+    ? data.planos.map(planoDaCotacao).filter((p): p is PlanoDaCotacao => p != null)
+    : [];
+  const dias = Array.isArray(data.dias)
+    ? data.dias.map(diaDaCotacao).filter((d): d is DiaDaCotacao => d != null)
+    : [];
+  const total = dinheiro(data.total);
+  const escolher = data.escolher === true;
+  if (!escolher && total == null && planos.length === 0) {
+    return { ok: false, codigo: "indisponivel", detalhe: "cotacao_incompleta" };
+  }
+  const situacaoBruta = data.situacao;
+  return {
+    ok: true,
+    encontrado: data.encontrado !== false,
+    modelo: texto(data.modelo) ?? q ?? null,
+    placa: texto(data.placa) ?? placa,
+    inicio: dataIso(data.inicio) ?? inicio,
+    fim: dataIso(data.fim) ?? fim,
+    situacao: situacaoBruta == null || situacaoBruta === ""
+      ? null
+      : situacaoDaGestao(situacaoBruta),
+    escolher,
+    planos,
+    plano_id: texto(data.plano_id),
+    diarias: inteiroOuZero(data.diarias),
+    dias,
+    total,
+    pix_percentual: dinheiro(data.pix_percentual),
+    valor_pix: dinheiro(data.valor_pix),
+    desconto_percentual: dinheiro(data.desconto_percentual),
+    desconto_min_diarias: inteiroOuZero(data.desconto_min_diarias),
+    valor_com_desconto: dinheiro(data.valor_com_desconto),
+    alternativas: alternativasDaResposta(data),
   };
 }
 

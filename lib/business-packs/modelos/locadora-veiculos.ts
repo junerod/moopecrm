@@ -411,6 +411,7 @@ export const PACK_LOCADORA_VEICULOS: BusinessPackDefinition = {
     { key: "locacoes", label: "Locações", tool_id: "moope_consultar_locacao", read: true, write: false },
     { key: "veiculos", label: "Veículos", tool_id: "moope_listar_oferta", read: true, write: false },
     { key: "disponibilidade", label: "Disponibilidade", tool_id: "moope_consultar_disponibilidade", read: true, write: false },
+    { key: "cotacao", label: "Cotação", tool_id: "moope_consultar_cotacao", read: true, write: false },
     { key: "financeiro", label: "Financeiro", tool_id: "moope_consultar_financeiro", read: true, write: false },
     { key: "manutencao", label: "Manutenção", tool_id: "moope_consultar_manutencao", read: true, write: false },
     { key: "multas", label: "Multas", tool_id: "moope_consultar_multas", read: true, write: false },

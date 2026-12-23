@@ -12,7 +12,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { aplicarEfeitosPosEntrada } from "@/lib/channels/pos-entrada";
-import { conversaPareceAtendenteDeOutraEmpresa } from "@/lib/inbox/atendente-de-outra-empresa";
+import { conversaDeveCalarRobo } from "@/lib/inbox/atendente-de-outra-empresa";
 
 export const HORAS_SEM_RESPOSTA_HUMANA = 2;
 export const HORAS_MAXIMAS_DE_ESPERA = 24;
@@ -63,7 +63,7 @@ export async function devolverConversasSemRespostaHumana(
       .order("sent_at", { ascending: false })
       .limit(10);
     if (
-      conversaPareceAtendenteDeOutraEmpresa(
+      conversaDeveCalarRobo(
         ((entradas ?? []) as Array<{ body: string | null }>).map((m) => m.body),
       )
     ) {

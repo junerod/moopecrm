@@ -246,7 +246,7 @@ export const EXEMPLOS_DE_PERGUNTA: readonly ExemploDePergunta[] = [
     id: "oferta",
     fonte: "oferta",
     ferramenta: "moope_listar_oferta",
-    acompanha: ["moope_consultar_disponibilidade"],
+    acompanha: ["moope_consultar_disponibilidade", "moope_consultar_cotacao"],
     titulo: "Quais carros estão disponíveis",
     pergunta: "Quais carros vocês têm disponível?",
     resposta:
@@ -411,6 +411,15 @@ export const CHAMADAS_DA_GESTAO: readonly ChamadaDaGestao[] = [
     campos: "situacao (disponivel ou indisponivel), valor_diario, valor_semanal, valor_mensal, preco sem nome de período, alternativas e volta_em.",
     frase: "Saveiro está disponível de 28/11/2026 a 30/11/2026. Diária R$ 210,00. Semanal e mensal entram na mesma frase só quando o número veio.",
     seFaltar: "Sem o nome do carro, a frase não nasce. Sem sim ou não, o bot segue por «Não encontrou» e a conversa livre passa para a equipe com as datas já ditas. Vários carros com tarifas diferentes não viram um preço só. volta_em só entra se todo carro perguntado tiver data de fim.",
+  },
+  {
+    id: "cotacao",
+    nome: "Cotação do período",
+    quando: "A pessoa disse o carro, a retirada e a devolução. O assistente pede o pacote fechado e só copia.",
+    caminho: "GET /api/crm/cotacao — q, inicio, fim e, se ela disse, tipo_km.",
+    campos: "diarias, dias (valor e vigência da tabela), total, valor_pix, valor_com_desconto e planos. Sem o campo, ninguém inventa.",
+    frase: "Polo, 7 diárias, total R$ 1.400,00, Pix R$ 1.330,00, desconto R$ 1.260,00.",
+    seFaltar: "Sem o pacote, a Cloe não multiplica diária e não calcula Pix nem desconto. Diz que não conseguiu consultar agora.",
   },
   {
     id: "cliente",

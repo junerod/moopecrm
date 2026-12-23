@@ -22,6 +22,8 @@ describe("exemplo do assistente da locadora", () => {
     expect(PROMPT_EXEMPLO_LOCADORA.length).toBeLessThan(20000);
     expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/NUNCA invente/);
     expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/moope_consultar_disponibilidade/);
+    expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/moope_consultar_cotacao/);
+    expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/Não multiplique diária/);
     expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/Não pergunte se pode confirmar a disponibilidade/);
     expect(PROMPT_EXEMPLO_LOCADORA).toMatch(/boleto/);
     expect(PROMPT_EXEMPLO_LOCADORA).toContain(FALA_RETIRADA_NA_LOJA);

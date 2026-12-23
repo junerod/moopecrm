@@ -17,7 +17,7 @@
  *
  * ═══ POR QUE ISTO AVALIA SÓ UMA PARTE, E DIZ QUAL ═══
  *
- * A cadeia tem 11 gates. A maioria depende de ESTADO que só existe no turno real:
+ * A cadeia tem 12 gates. A maioria depende de ESTADO que só existe no turno real:
  * contadores de pacing, janela de cópias do spinning, carimbo da última inbound,
  * ledger de envios, base legal do contato. Fabricar esse estado para o teste
  * produziria um veredito **inventado** — pior que veredito nenhum, porque teria
@@ -67,6 +67,7 @@ const NAO_AVALIAVEIS_SEM_TURNO: ReadonlyArray<{ gate: string; porque: string }> 
   { gate: "messaging_window", porque: "depende de quando o contato falou com você pela última vez" },
   { gate: "spinning", porque: "depende das últimas mensagens enviadas por este número" },
   { gate: "promise", porque: "depende da tabela de preços e condições da organização" },
+  { gate: "quote_match", porque: "depende da cotação fechada deste atendimento, que o teste da tela não consulta" },
   { gate: "semantic_promise", porque: "usa uma chamada de modelo extra, que o teste não gasta" },
   { gate: "case_promise", porque: "depende de haver um chamado aberto para este contato" },
   { gate: "disclosure", porque: "depende de esta ser a primeira mensagem ao contato" },

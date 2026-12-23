@@ -42,7 +42,9 @@
     { "id": "agente", "lane": "humano", "col": 6, "type": "frontend", "label": "Atendimento locadora", "sublabel": "Conversador fala · Operador lê" },
     { "id": "tools", "lane": "app", "col": 6, "type": "service", "label": "tools do Operador", "sublabel": "lookup + retrato" },
     { "id": "guia", "lane": "humano", "col": 7, "type": "frontend", "label": "Aba como usar", "sublabel": "cada GET e o que falta" },
-    { "id": "blocoDatas", "lane": "app", "col": 7, "type": "service", "label": "Bloco carro nas datas", "sublabel": "frase pronta sem o interruptor" }
+    { "id": "blocoDatas", "lane": "app", "col": 7, "type": "service", "label": "Bloco carro nas datas", "sublabel": "frase pronta sem o interruptor" },
+    { "id": "cotacaoFrotas", "lane": "parceiro", "col": 7, "type": "api", "label": "GET /api/crm/cotacao", "sublabel": "Frotas fecha diárias, total, Pix e desconto" },
+    { "id": "blocoCotacao", "lane": "app", "col": 8, "type": "service", "label": "Cotação no turno", "sublabel": "Cloe só copia o pacote" }
   ],
   "edges": [
     { "id": "e0", "from": "tela", "to": "conexao", "label": "cria chave" },
@@ -84,6 +86,11 @@
     { "id": "e36", "from": "tela", "to": "guia", "label": "aba da integração" },
     { "id": "e37", "from": "guia", "to": "apiLocadora", "label": "explica o GET" },
     { "id": "e38", "from": "inbox", "to": "blocoDatas", "label": "última mensagem" },
-    { "id": "e39", "from": "blocoDatas", "to": "apiLocadora", "label": "disponibilidade" }
+    { "id": "e39", "from": "blocoDatas", "to": "apiLocadora", "label": "disponibilidade" },
+    { "id": "e40", "from": "inbox", "to": "blocoCotacao", "label": "carro e datas" },
+    { "id": "e41", "from": "blocoCotacao", "to": "cotacaoFrotas", "label": "GET assinado" },
+    { "id": "e42", "from": "cotacaoFrotas", "to": "blocoCotacao", "label": "pacote fechado" },
+    { "id": "e43", "from": "blocoCotacao", "to": "agente", "label": "Cloe copia" },
+    { "id": "e44", "from": "tools", "to": "cotacaoFrotas", "label": "moope_consultar_cotacao" }
   ]
 }

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { resolverCriterioDeIdentidade } from "@/lib/business-packs/identidade";
 import {
+  consultarCotacao,
   consultarDisponibilidade,
   consultarFinanceiro,
   consultarLocacao,
@@ -179,6 +180,29 @@ describe("contrato mock da Gestão", () => {
         { modelo: "Onix", valor_diario: 180, valor_semanal: null, valor_mensal: null },
       ]);
     }
+  });
+
+  it("cotação lê o pacote fechado e não recalcula Pix", async () => {
+    const cot = await consultarCotacao(
+      adminCom(CONN) as never,
+      "org-1",
+      { q: "Polo", inicio: "2026-12-29", fim: "2027-01-05", tipo_km: "km_livre" },
+      { fetchFn: fetchMockGestao },
+    );
+    expect(cot.ok).toBe(true);
+    if (cot.ok) {
+      expect(cot.diarias).toBe(7);
+      expect(cot.total).toBe(1539.3);
+      expect(cot.valor_pix).toBe(1462.33);
+      expect(cot.valor_com_desconto).toBe(1385.37);
+    }
+    const semCarro = await consultarCotacao(
+      adminCom(CONN) as never,
+      "org-1",
+      { inicio: "2026-12-29", fim: "2027-01-05" },
+      { fetchFn: fetchMockGestao },
+    );
+    expect(semCarro).toMatchObject({ ok: false, codigo: "entrada_invalida" });
   });
 
   it("sem q a gestão devolve a lista do período em veiculos", async () => {

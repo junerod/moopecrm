@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { locadoraDaFicha } from "@/lib/mcp/tools/contacts";
 import {
+  moopeConsultarCotacao,
   moopeConsultarDisponibilidade,
   moopeGetRetrato,
   moopeListarOferta,
@@ -14,12 +15,14 @@ vi.mock("@/lib/moope/cliente-locadora", async (importOriginal) => {
     ...actual,
     lookupLocatario: vi.fn(),
     getRetratoLocatario: vi.fn(),
+    consultarCotacao: vi.fn(),
     consultarDisponibilidade: vi.fn(),
     listarOferta: vi.fn(),
   };
 });
 
 import {
+  consultarCotacao,
   consultarDisponibilidade,
   getRetratoLocatario,
   listarOferta,
@@ -93,6 +96,8 @@ describe("carro citado vai no parâmetro q", () => {
   it("as duas ferramentas oferecem q ao modelo", () => {
     expect(moopeListarOferta.inputSchema).toHaveProperty("q");
     expect(moopeConsultarDisponibilidade.inputSchema).toHaveProperty("q");
+    expect(moopeConsultarCotacao.inputSchema).toHaveProperty("q");
+    expect(moopeConsultarCotacao.description).toMatch(/Não multiplique/);
     expect(moopeListarOferta.description).toMatch(/\bq\b/);
     expect(moopeConsultarDisponibilidade.description).toMatch(/alternativas/);
   });
@@ -127,6 +132,41 @@ describe("carro citado vai no parâmetro q", () => {
       carro: "Saveiro",
       alternativas: [{ modelo: "Onix" }],
     });
+  });
+
+  it("cotação devolve o pacote e manda copiar, sem recalcular", async () => {
+    vi.mocked(consultarCotacao).mockResolvedValue({
+      ok: true,
+      encontrado: true,
+      modelo: "POLO TRACK MA",
+      placa: "ABC1D23",
+      inicio: "2026-12-29",
+      fim: "2027-01-05",
+      situacao: "disponivel",
+      escolher: false,
+      planos: [],
+      plano_id: "km_livre",
+      diarias: 7,
+      dias: [],
+      total: 1400,
+      pix_percentual: 5,
+      valor_pix: 1330,
+      desconto_percentual: 10,
+      desconto_min_diarias: 7,
+      valor_com_desconto: 1260,
+      alternativas: [],
+    });
+    const r = (await moopeConsultarCotacao.handler(
+      { inicio: "2026-12-29", fim: "2027-01-05", q: "polo" },
+      ctx as never,
+    )) as { total: number; aviso: string };
+    expect(consultarCotacao).toHaveBeenCalledWith(
+      ctx.supabase,
+      "org-1",
+      expect.objectContaining({ q: "polo", inicio: "2026-12-29", fim: "2027-01-05" }),
+    );
+    expect(r.total).toBe(1400);
+    expect(r.aviso).toMatch(/Copie estes números/);
   });
 
   it("oferta manda o carro e não inventa mensal ausente", async () => {

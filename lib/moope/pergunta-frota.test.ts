@@ -1223,14 +1223,75 @@ describe("pedidos do balcão: dia, natal, van e o que libera primeiro", () => {
           headers: { "content-type": "application/json" },
         });
       }
+      if (url.pathname.includes("/cotacao")) {
+        return new Response(JSON.stringify({
+          data: {
+            encontrado: true,
+            modelo: "POLO TRACK MA",
+            inicio: "2026-12-29",
+            fim: "2027-01-05",
+            situacao: "disponivel",
+            escolher: false,
+            plano_id: "km_livre",
+            diarias: 7,
+            dias: [{ data: "2026-12-29", valor_diario: 219.9, tabela: "tabela do veículo" }],
+            total: 1400,
+            pix_percentual: 5,
+            valor_pix: 1330,
+            desconto_percentual: 10,
+            valor_com_desconto: 1260,
+            planos: [],
+            alternativas: [],
+          },
+        }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
       return new Response("falhou", { status: 500 });
     };
     const resolucao = await resolverPerguntaDeFrota(adminCom(CONN) as never, "org-1", texto, dia, {
       fetchFn,
     });
-    expect(resolucao.fala).toMatch(/R\$ 219,90 por dia, 7 diárias, R\$ 1\.539,30/);
+    expect(resolucao.fala).toMatch(/Diárias: 7/);
+    expect(resolucao.fala).toMatch(/1\.400,00/);
+    expect(resolucao.fala).toMatch(/1\.330,00/);
+    expect(resolucao.fala).toMatch(/1\.260,00/);
+    expect(resolucao.fala).not.toMatch(/1\.539,30/);
     expect(resolucao.fala).not.toMatch(/3\.790/);
     expect(resolucao.fala).not.toMatch(/Não consegui consultar/);
+  });
+
+  it("com datas, se a cotação do Frotas falha, o CRM não multiplica a diária", async () => {
+    const dia = new Date(2026, 11, 14);
+    const texto = "Pode ser o polo\nBom dia, quero alugar de 29/12 a 05/01\nQual o valor?";
+    const polo = {
+      modelo: "POLO TRACK MA",
+      status: "DISPONIVEL",
+      valor_diario: 219.9,
+      valor_mensal: 3790,
+    };
+    const fetchFn: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.includes("/oferta")) {
+        return new Response(JSON.stringify({ data: [polo] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.pathname.includes("/disponibilidade")) {
+        return new Response(JSON.stringify({ data: { situacao: "disponivel", preco: 219.9 } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("falhou", { status: 500 });
+    };
+    const resolucao = await resolverPerguntaDeFrota(adminCom(CONN) as never, "org-1", texto, dia, {
+      fetchFn,
+    });
+    expect(resolucao.fala ?? "").not.toMatch(/1\.539,30/);
+    expect(resolucao.instrucao).toMatch(/não voltou|Não invente/i);
   });
 
   it("Parati nomeada continua fora da frota, sem a palavra vou", async () => {

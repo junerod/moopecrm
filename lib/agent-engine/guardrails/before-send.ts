@@ -77,6 +77,7 @@ import {
   type DecisaoDeEnvioConversacional,
 } from '@/lib/inbox/comando-da-conversa';
 import { lerFatosDoComandoPg } from '@/lib/inbox/ler-comando';
+import { mensagemBateComACotacao } from '@/lib/moope/valores-da-cotacao';
 
 /** O que os gates enxergam — carregado UMA vez sob o lock, por tentativa de envio. */
 export interface GateContext {
@@ -202,6 +203,11 @@ export interface GateContext {
    * fiação nos dois sentidos: presente no `send_message`, ausente no follow-up.
    */
   internalVocabularyEnforced?: boolean;
+  /**
+   * R$ autorizados pela cotação deste turno. `null`/ausente = não houve cotação;
+   * o gate não inventa tabela. Com lista, cada R$ da mensagem tem de estar nela.
+   */
+  quoteValues?: readonly number[] | null;
   /**
    * Arma o `spinningGate`. **Ausente = ARMADO** — a direção segura aqui é a
    * oposta do `internalVocabularyEnforced` logo acima, e a assimetria é
@@ -342,6 +348,21 @@ export const promiseGate: Gate = {
           reason: decision.reason ?? '',
           ...(decision.detail !== undefined ? { detail: decision.detail } : {}),
         };
+  },
+};
+
+export const quoteMatchGate: Gate = {
+  name: 'quote_match',
+  evaluate: (ctx) => {
+    const permitidos = ctx.quoteValues;
+    if (permitidos == null || permitidos.length === 0) return { pass: true, skipped: 'not_applicable' };
+    if (mensagemBateComACotacao(ctx.body, permitidos)) return { pass: true };
+    return {
+      pass: false,
+      code: 'quote_value_mismatch',
+      reason:
+        'Algum R$ desta mensagem não está na cotação do Frotas. Reescreva copiando só os valores que a cotação devolveu. Não calcule outro total, Pix ou desconto.',
+    };
   },
 };
 
@@ -574,8 +595,10 @@ const spinningGate: Gate = {
  * regra é `decidirEnvioConversacional`; o runner AINDA relê os fatos depois do
  * throttle, imediatamente antes do ChannelAdapter — é o que fecha a corrida
  * "IA gerou → humano assumiu → IA ia enviar".
+ * v8 = insere `quoteMatchGate` logo após `promise`: se o turno trouxe cotação
+ * fechada, cada R$ da mensagem tem de bater com ela.
  */
-export const BEFORE_SEND_CHAIN_VERSION = 7;
+export const BEFORE_SEND_CHAIN_VERSION = 8;
 
 /**
  * Ordem FINAL da cadeia (F4-08/F4-09; edge-contract §before_send / blueprint órgão 5) — DADO
@@ -587,6 +610,7 @@ export const BEFORE_SEND_CHAIN_VERSION = 7;
  *   (3) pacing — janela/throttle/warm-up/caps anti-ban (F2-11);
  *   (4) spinning — template idêntico em massa (F2-12);
  *   (5) promise — validação determinística de preço/desconto/parcelamento (F4-01);
+ *   (5.5) quote_match — R$ da mensagem bate com a cotação fechada deste turno;
  *   (6) semantic_promise — promessa em texto livre que a regex não pega (F4-02);
  *   (6.5) case_promise — anti-alucinação de casos humanos (spec 15 §10.2, Wave 4);
  *   (6.7) internal_vocabulary — vazamento de vocabulário interno ao cliente (doutrina
@@ -602,6 +626,7 @@ export const BEFORE_SEND_GATES: readonly Gate[] = [
   messagingWindowGate,
   spinningGate,
   promiseGate,
+  quoteMatchGate,
   semanticPromiseGate,
   casePromiseGate,
   internalVocabularyGate,
@@ -711,6 +736,7 @@ export interface RunBeforeSendArgs {
    * depois de N vetos no mesmo turno o envio sai, com registro.
    */
   enforceInternalVocabulary?: boolean;
+  quoteValues?: readonly number[] | null;
   /**
    * Desarma o `spinningGate` para ESTA tentativa. Ausente = armado (ver
    * `GateContext.spinningEnforced` para a razão da assimetria e para a conta que
@@ -803,6 +829,7 @@ export async function runBeforeSend(args: RunBeforeSendArgs): Promise<BeforeSend
       hasOpenCase: args.hasOpenCase ?? false,
       openedCaseThisTurn: args.openedCaseThisTurn ?? false,
       internalVocabularyEnforced: args.enforceInternalVocabulary ?? false,
+      quoteValues: args.quoteValues ?? null,
     };
 
     const trace: GateTraceEntry[] = [];
