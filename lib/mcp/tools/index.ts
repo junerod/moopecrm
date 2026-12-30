@@ -23,6 +23,7 @@ import {
 } from "./leads";
 import { crmListPipelines } from "./pipelines";
 import { crmGetOperationSnapshot } from "./retrato";
+import { crmIdentificarClienteMoope } from "./identificar-cliente-moope";
 import { crmSendWhatsappMessage } from "./messages";
 import {
   crmAssignConversation,
@@ -118,6 +119,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmGetConversationHistory,
   crmGetQueueStatus,
   crmGetOperationSnapshot,
+  crmIdentificarClienteMoope,
   crmListLeads,
   crmGetLead,
   crmListPipelines,

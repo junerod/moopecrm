@@ -11,6 +11,7 @@ import { z } from "zod";
 import { contarConversasAguardandoResposta } from "@/lib/inbox/aguardando-resposta";
 import { carregarKpisDeSupervisao } from "@/lib/supervisao/kpis";
 import { janelaDoPeriodo } from "@/lib/supervisao/periodo";
+import { contarLeadsPorClienteMoope } from "@/lib/comercial/enriquecer-mcp";
 import type { McpToolDefinition } from "../types";
 
 const inputShape = {
@@ -26,7 +27,8 @@ export const crmGetOperationSnapshot: McpToolDefinition<typeof inputShape> = {
     "os números de período; fila, conversas abertas, aguardando_resposta e funil são o agora. " +
     "Comece por aqui. Depois liste com crm_list_conversations awaiting_reply=true e " +
     "crm_list_at_risk_leads, paginando enquanto has_more for true. Não invente contagem que " +
-    "este retrato não devolveu.",
+    "este retrato não devolveu. Na conta comercial autorizada, comercial.clientes_moope conta " +
+    "oportunidades abertas já clientes, possíveis, ambíguas e ainda só lead.",
   inputSchema: inputShape,
   category: "read",
   requiresRole: "agent",
@@ -34,13 +36,14 @@ export const crmGetOperationSnapshot: McpToolDefinition<typeof inputShape> = {
   handler: async (input, ctx) => {
     const periodo = input.periodo ?? "7d";
     const { from, to } = janelaDoPeriodo(periodo);
-    const [kpis, espera] = await Promise.all([
+    const [kpis, espera, clientesMoope] = await Promise.all([
       carregarKpisDeSupervisao(ctx.supabase, {
         organizationId: ctx.organizationId,
         from,
         to,
       }),
       contarConversasAguardandoResposta(ctx.supabase, ctx.organizationId),
+      contarLeadsPorClienteMoope(ctx),
     ]);
 
     return {
@@ -64,6 +67,7 @@ export const crmGetOperationSnapshot: McpToolDefinition<typeof inputShape> = {
         perdidos: kpis.comercial.perdidos,
         conversao: kpis.comercial.conversao,
         demandas_abertas: kpis.comercial.demandas_abertas,
+        ...(clientesMoope ? { clientes_moope: clientesMoope } : {}),
       },
       funil: kpis.funil.map((e) => ({
         stage_id: e.stage_id,

@@ -22,6 +22,13 @@ export interface McpContext {
    * é um `api_tokens`. Ausente = chamada de fora, pelo bearer.
    */
   sessionUserId?: string;
+  /**
+   * Dono da chave (`api_tokens.created_by`). O bearer sozinho não diz o e-mail;
+   * o cruzamento comercial precisa da pessoa que criou a chave.
+   */
+  createdByUserId?: string;
+  /** E-mail já resolvido da sessão, quando a Análise chama no processo. */
+  actorEmail?: string;
   requestId: string;
   /** Service-role admin client. Tools devem filtrar `organization_id` em toda query. */
   supabase: SupabaseClient;

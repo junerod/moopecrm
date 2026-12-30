@@ -28,6 +28,8 @@ export interface McpAuthResult {
   actor: Actor;
   apiTokenId: string;
   scopes: string[];
+  createdByUserId?: string | null;
+  actorEmail?: string | null;
 }
 
 export class McpAuthError extends Error {
@@ -93,7 +95,7 @@ export async function validateBearerToken(
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("api_tokens")
-    .select("id, organization_id, scopes, revoked_at, expires_at")
+    .select("id, organization_id, scopes, revoked_at, expires_at, created_by")
     .eq("token_hash", hashLiteral)
     .maybeSingle();
 
@@ -127,12 +129,25 @@ export async function validateBearerToken(
       }
     });
 
+  const createdByUserId = typeof data.created_by === "string" ? data.created_by : null;
+  let actorEmail: string | null = null;
+  if (createdByUserId) {
+    try {
+      const { data: dono } = await supabase.auth.admin.getUserById(createdByUserId);
+      actorEmail = dono?.user?.email ?? null;
+    } catch {
+      actorEmail = null;
+    }
+  }
+
   return {
     organizationId: data.organization_id,
     role,
     actor,
     apiTokenId: data.id,
     scopes,
+    createdByUserId,
+    actorEmail,
   };
 }
 

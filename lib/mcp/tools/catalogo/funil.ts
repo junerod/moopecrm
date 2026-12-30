@@ -35,6 +35,16 @@ export const TOOLS_FUNIL = declararTools([
     pacotes: ["vender"],
   },
   {
+    name: "crm_identificar_cliente_moope",
+    category: "read",
+    rotulo: "Ver se já é cliente",
+    explicacao:
+      "Confere se a empresa desta oportunidade já tem conta nesta instalação, pelo CNPJ, telefone, e-mail ou nome. Nome sozinho só indica possibilidade.",
+    oQueToca: "Cadastro de clientes da instalação",
+    risco: "seguro",
+    pacotes: ["vender"],
+  },
+  {
     name: "crm_list_pipelines",
     category: "read",
     rotulo: "Listar funis",

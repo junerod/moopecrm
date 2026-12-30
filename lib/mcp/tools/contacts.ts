@@ -17,6 +17,7 @@ import type { McpToolDefinition } from "../types";
 import { CAMPOS_PROPONIVEIS, proporDadoDoContato } from "@/lib/contacts/proposta-de-dado";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { audit } from "@/lib/audit";
+import { enriquecerContatosComClienteMoope } from "@/lib/comercial/enriquecer-mcp";
 
 /** Instantâneo que o Operador gravou. Sem isto o Conversador inventa placa/boleto. */
 export function locadoraDaFicha(meta: unknown): {
@@ -80,18 +81,19 @@ export const crmSearchContacts: McpToolDefinition<typeof searchInputShape> = {
         cursor: input.cursor,
       },
     );
+    const contacts = result.contacts.map((c) => ({
+      id: c.id,
+      name: rotuloDoContato(c),
+      phone: c.phone_number,
+      email: c.email,
+      tags: c.tags ?? [],
+      is_blocked: c.is_blocked,
+      is_anonymized: c.is_anonymized,
+      created_at: c.created_at,
+      last_activity_at: c.last_activity_at,
+    }));
     return {
-      contacts: result.contacts.map((c) => ({
-        id: c.id,
-        name: rotuloDoContato(c),
-        phone: c.phone_number,
-        email: c.email,
-        tags: c.tags ?? [],
-        is_blocked: c.is_blocked,
-        is_anonymized: c.is_anonymized,
-        created_at: c.created_at,
-        last_activity_at: c.last_activity_at,
-      })),
+      contacts: await enriquecerContatosComClienteMoope(ctx, contacts),
       cursor: result.cursor,
       has_more: result.has_more,
     };
@@ -120,7 +122,7 @@ export const crmGetContact: McpToolDefinition<typeof getInputShape> = {
       },
       { contactId: input.contact_id, decryptPurpose: null },
     );
-    return {
+    const ficha = {
       id: contact.id,
       name: rotuloDoContato(contact),
       display_name: contact.display_name,
@@ -136,6 +138,8 @@ export const crmGetContact: McpToolDefinition<typeof getInputShape> = {
       last_activity_at: contact.last_activity_at,
       locadora: locadoraDaFicha(contact.source_metadata),
     };
+    const [comCliente] = await enriquecerContatosComClienteMoope(ctx, [ficha]);
+    return comCliente ?? ficha;
   },
 };
 

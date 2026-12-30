@@ -54,6 +54,8 @@ export function createMcpServer(auth: McpAuthResult, requestId: string): McpServ
           role: auth.role,
           actor: auth.actor,
           apiTokenId: auth.apiTokenId,
+          createdByUserId: auth.createdByUserId ?? undefined,
+          actorEmail: auth.actorEmail ?? undefined,
           requestId,
           supabase,
         };
