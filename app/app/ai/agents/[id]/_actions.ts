@@ -32,6 +32,10 @@ import {
 } from "@/lib/ai/agents/validation";
 import { publishAgentVersion } from "@/lib/ai/agents/publish";
 import { VALID_TOOL_IDS } from "@/lib/mcp/tools";
+import {
+  agentVoiceConfigSchema,
+  type AgentVoiceConfig,
+} from "@/lib/ai/voice/config";
 
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -765,4 +769,88 @@ export async function salvarGradeDoAgenteAction(
 
   revalidatePath(`/app/ai/agents/${agentId}`);
   return { ok: true, data: { version_id: result.version_id } };
+}
+
+/**
+ * Salva as configurações de Voz e Áudio do assistente em `ai_agents.config.voice`,
+ * preservando qualquer outra chave presente no JSON `config`.
+ */
+export async function saveAgentVoiceConfigAction(
+  agentId: string,
+  voice: AgentVoiceConfig,
+): Promise<ActionResult<{ voice: AgentVoiceConfig }>> {
+  const requestId = randomUUID();
+  if (!UUID_RX.test(agentId)) {
+    return { ok: false, error: "validation_failed", message: "Agente inválido." };
+  }
+
+  const guard = await ensureAdmin();
+  if (!guard.ok) return guard;
+  const { authUser, activeOrg } = guard;
+
+  const parsed = agentVoiceConfigSchema.safeParse(voice);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "validation_failed",
+      message: "Revise os campos da configuração de voz.",
+    };
+  }
+
+  const admin = createAdminClient();
+  const { data: existing, error: loadErr } = await admin
+    .from("ai_agents")
+    .select("id, config")
+    .eq("id", agentId)
+    .eq("organization_id", activeOrg.orgId)
+    .maybeSingle();
+
+  if (loadErr || !existing) {
+    return { ok: false, error: "not_found", message: "Assistente não encontrado." };
+  }
+
+  const currentConfig =
+    existing.config && typeof existing.config === "object" && !Array.isArray(existing.config)
+      ? (existing.config as Record<string, unknown>)
+      : {};
+
+  const nextConfig = {
+    ...currentConfig,
+    voice: parsed.data,
+  };
+
+  const { error: updateErr } = await admin
+    .from("ai_agents")
+    .update({
+      config: nextConfig as never,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", agentId)
+    .eq("organization_id", activeOrg.orgId);
+
+  if (updateErr) {
+    return { ok: false, error: "internal_error", message: updateErr.message };
+  }
+
+  void audit({
+    action: "ai_agent.updated",
+    actorUserId: authUser.id,
+    organizationId: activeOrg.orgId,
+    resourceType: "ai_agent",
+    resourceId: agentId,
+    requestId,
+    metadata: {
+      origem: "voice_studio",
+      enabled: parsed.data.enabled,
+      modo: parsed.data.modo,
+      voice: parsed.data.voice,
+      genero: parsed.data.genero,
+      entonacao: parsed.data.entonacao,
+      regra_valores: parsed.data.regra_valores,
+      dicionario_count: parsed.data.dicionario_pronuncia.length,
+    },
+  });
+
+  revalidatePath(`/app/ai/agents/${agentId}`);
+  return { ok: true, data: { voice: parsed.data } };
 }

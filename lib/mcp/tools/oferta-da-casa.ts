@@ -45,7 +45,7 @@ export const crmConsultarCatalogo: McpToolDefinition<typeof inputShape> = {
 
     let q = ctx.supabase
       .from("catalog_items")
-      .select("id, kind, name, description, unit, price_mode, price_cents, currency, availability")
+      .select("id, kind, name, description, unit, price_mode, price_cents, currency, availability, image_path")
       .eq("organization_id", ctx.organizationId)
       .eq("active", true)
       .order("name", { ascending: true })
@@ -60,12 +60,14 @@ export const crmConsultarCatalogo: McpToolDefinition<typeof inputShape> = {
       const price_mode = row.price_mode as ModoDePreco;
       const price_cents = price_mode === "fixo" && typeof row.price_cents === "number" ? row.price_cents : null;
       return {
+        item_id: row.id,
         nome: row.name,
         tipo: kind === "produto" ? "produto" : "servico",
         descricao: row.description ?? "",
         unidade: row.unit,
         preco: price_mode === "sob_consulta" ? "sob_consulta" : price_cents,
         moeda: row.currency,
+        tem_foto: typeof row.image_path === "string" && row.image_path.length > 0,
         frase: textoDoItem({
           name: String(row.name),
           kind,

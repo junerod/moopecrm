@@ -29,6 +29,7 @@ import { escolherVersoesDaTela } from "@/lib/ai/agents/versoes-da-tela";
 import { audit } from "@/lib/audit";
 import { preencherExemploSePelado } from "@/lib/moope/agente-atendimento-locadora";
 import { ehNomeDoExemploLocadora } from "@/lib/moope/exemplo-assistente-locadora";
+import { contarAudiosIaNoMesApp } from "@/lib/ai/voice/credencial";
 
 export const dynamic = "force-dynamic";
 
@@ -178,7 +179,8 @@ export default async function AgentEditorPage({
   }
 
   // mcp_agent: busca versions + lookups.
-  const [versionsRes, credentialsRes, channelSessions, routerMemberRes, funisRes] = await Promise.all([
+  const adminParaVoz = createAdminClient();
+  const [versionsRes, credentialsRes, channelSessions, routerMemberRes, funisRes, audiosUsadosNoMes] = await Promise.all([
     supabase
       .from("ai_agent_versions")
       .select(VERSION_COLUMNS)
@@ -206,6 +208,7 @@ export default async function AgentEditorPage({
       .eq("organization_id", activeOrg.orgId)
       .eq("is_archived", false)
       .order("position"),
+    contarAudiosIaNoMesApp(adminParaVoz, activeOrg.orgId).catch(() => 0),
   ]);
 
   const versions = (versionsRes.data ?? []) as unknown as AgentVersionRow[];
@@ -242,6 +245,11 @@ export default async function AgentEditorPage({
   // prompt "sumia".
   const { draft, published, base, draftObsoleto } = escolherVersoesDaTela(versions, agent.published_version_id ?? null);
 
+  const provedoresInstalacao = provedoresDaInstalacao();
+  const temChaveOpenAi =
+    credentials.some((c) => c.provider === "openai" && c.is_active) ||
+    provedoresInstalacao.includes("openai");
+
   return (
     <div className="flex h-full flex-col gap-6 p-6">
       <AgentTabs
@@ -252,11 +260,13 @@ export default async function AgentEditorPage({
         draftObsoleto={draftObsoleto}
         versions={versions}
         credentials={credentials}
-        provedoresDaInstalacao={provedoresDaInstalacao()}
+        provedoresDaInstalacao={provedoresInstalacao}
         channelSessions={channelSessions}
         funis={funis}
         cobertura={cobertura}
         routerMembership={routerMembership}
+        audiosUsadosNoMes={audiosUsadosNoMes}
+        temChaveOpenAi={temChaveOpenAi}
         readOnly={readOnly}
       />
     </div>

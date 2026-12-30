@@ -17,6 +17,7 @@ import type pg from 'pg';
 
 import { janelaEfetiva, type JanelaDeAtendimento } from './janela-de-atendimento';
 import { lerExpedienteDoTrigger, type Expediente } from '@/lib/escritorio/secretaria';
+import { lerConfigVoz, type AgentVoiceConfig } from '@/lib/ai/voice/config';
 
 export interface PublishedAgentConfig {
   agentId: string;
@@ -80,6 +81,8 @@ export interface PublishedAgentConfig {
    * dos outros.
    */
   secretariaForaDoExpediente: Expediente | null;
+  /** Configuração de resposta por voz (ai_agents.config.voice). Opcional em fixtures de teste. */
+  voiceConfig?: AgentVoiceConfig;
   /** criadores (p/ mint do token efêmero de audit — padrão do runtime nativo). */
   versionCreatedBy: string | null;
   agentCreatedBy: string | null;
@@ -198,6 +201,7 @@ function mapAgentConfigRow(r: Row): PublishedAgentConfig {
     // `null` (sem janela ⇒ atende sempre), nunca uma mordaça acidental.
     janelaDeAtendimento: janelaEfetiva(r.trigger_config, r.config),
     secretariaForaDoExpediente: lerExpedienteDoTrigger(r.trigger_config),
+    voiceConfig: lerConfigVoz(r.config),
     versionCreatedBy: r.version_created_by,
     agentCreatedBy: r.agent_created_by,
   };

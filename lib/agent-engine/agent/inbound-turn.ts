@@ -139,6 +139,12 @@ import { expectativaDeAtendimento } from '@/lib/escalacao/disponibilidade';
 import { aplicarFatoJaConsultado } from '@/lib/moope/fato-ja-consultado';
 import { resolverPerguntaDeCadastro } from '@/lib/moope/pergunta-cadastro';
 import { blocoDaCotacaoDoTurno, textoParaCotacao } from '@/lib/moope/cotacao-do-turno';
+import {
+  entregarRespostaComMaestroDeVoz,
+  prepararFotoDeCatalogoParaEnvio,
+  prepararTabelaVisualPngParaEnvio,
+} from './entrega-multimodal';
+import { formatarTabelaWhatsapp, priceCardSchema } from '@/lib/messaging/price-card/whatsapp-format';
 import { diffCheckpoint } from '@/lib/leads/checkpoint-diff';
 import { emitAgentActivityForContact } from '@/lib/leads/agent-activity';
 import { resolveActiveLeadForContact, type LeadCandidate } from '@/lib/leads/active-lead';
@@ -2100,13 +2106,23 @@ async function executarTurnoDoAgente(
             ...(semanticClassifier !== undefined ? { classifyPromiseSemantic: semanticClassifier } : {}),
             // `finalBody` = corpo após a cadeia (o disclosureGate F4-05 pode prependar o
             // disclosure via inject); é ELE que vai ao canal, não o `body` capturado da tool.
-            send: (finalBody: string) =>
-              sendInBubbles(finalBody, {
-                enabled: agentConfig?.splitMessages ?? false,
-                maxChars: agentConfig?.splitMaxChars ?? 600,
-                sleep: deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),
-                jitter: () => 1200 + Math.floor(Math.random() * 800), // piso no throttle anti-ban (1.2s) — bolhas são mensagens físicas
-                send: (bubble): Promise<ChannelSendResult> => {
+            send: (finalBody: string) => {
+              const ultimaInbound = [...effectiveContext.messages]
+                .reverse()
+                .find((m) => m.direction === 'inbound');
+              return entregarRespostaComMaestroDeVoz(finalBody, {
+                pool,
+                supabase: deps.crmCfg.supabase,
+                llmCfg: deps.llmCfg,
+                log: runLog,
+                tenantId,
+                conversationId: input.conversationId,
+                voiceConfig: agentConfig?.voiceConfig,
+                ultimaEntrada: ultimaInbound
+                  ? { type: ultimaInbound.type ?? 'text', body: ultimaInbound.body }
+                  : null,
+                podeEnviarMaisUma: () => seq < maxSendsPerTurn,
+                enviarMensagemUnica: ({ body: msgBody, media }) => {
                   seq += 1;
                   return channel.send({
                     tenantId,
@@ -2114,10 +2130,30 @@ async function executarTurnoDoAgente(
                     jobId: job.id,
                     seq,
                     conversationId: input.conversationId,
-                    body: bubble,
+                    body: msgBody,
+                    ...(media ? { media } : {}),
                   });
                 },
-              }),
+                enviarTextoEmBolhas: (texto) =>
+                  sendInBubbles(texto, {
+                    enabled: agentConfig?.splitMessages ?? false,
+                    maxChars: agentConfig?.splitMaxChars ?? 600,
+                    sleep: deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),
+                    jitter: () => 1200 + Math.floor(Math.random() * 800), // piso no throttle anti-ban (1.2s) — bolhas são mensagens físicas
+                    send: (bubble): Promise<ChannelSendResult> => {
+                      seq += 1;
+                      return channel.send({
+                        tenantId,
+                        leadId,
+                        jobId: job.id,
+                        seq,
+                        conversationId: input.conversationId,
+                        body: bubble,
+                      });
+                    },
+                  }),
+              });
+            },
           };
           let chain = await runBeforeSend(beforeSendArgs);
           if (chain.status === 'vetoed' && chain.code === 'case_promise_without_case') {
@@ -2676,6 +2712,208 @@ async function executarTurnoDoAgente(
       runLog.error('tools MCP da tela não montadas — turno segue sem elas', { error: detalhe });
       await avisarCapacidadesAusentes(pool, tenantId, input.conversationId, detalhe, runLog);
     }
+  }
+
+  // ── MÍDIA RICA SEGURA (foto oficial do catálogo + tabela visual PNG) ────────
+  // Nunca aceita URL arbitrária do modelo: foto vem por `item_id` validado na org;
+  // tabela PNG atravessa a MESMA cadeia `before_send` (incluindo `quoteMatchGate`).
+  let fotosCatalogoEnviadasNoTurno = 0;
+  if ('crm_consultar_catalogo' in rawTools) {
+    rawTools.send_catalog_item_media = tool({
+      description:
+        'Envia no WhatsApp a FOTO OFICIAL de um produto ou serviço do catálogo desta empresa ' +
+        '(use apenas um item_id retornado por crm_consultar_catalogo com tem_foto=true). ' +
+        'Use quando o cliente pedir para ver foto/imagem ou demonstrar interesse em um item específico. ' +
+        'Máximo de 3 fotos por turno. Nunca invente item_id nem preço na legenda.',
+      inputSchema: z.object({
+        item_id: z.string().uuid().describe('item_id devolvido por crm_consultar_catalogo'),
+        caption: z
+          .string()
+          .max(400)
+          .optional()
+          .describe('legenda curta opcional (se omitida, usa nome e preço oficial do cadastro)'),
+      }),
+      execute: async ({ item_id, caption }) => {
+        const efeito = decidirEfeitoDaIa(politicaDoTurno.ai_mode, { tipo: 'send_message' });
+        if (!efeito.permitido) {
+          return { ok: false, error: { code: 'DENY', message: efeito.motivo } };
+        }
+        if (jobFoiInvalidado(await lastErrorDoJob(pool, job.id))) {
+          return {
+            ok: false,
+            error: {
+              code: 'abort_requested',
+              message: 'este turno foi invalidado — um humano assumiu. não envie.',
+            },
+          };
+        }
+        if (fotosCatalogoEnviadasNoTurno >= 3 || seq >= maxSendsPerTurn) {
+          return {
+            ok: false,
+            error: {
+              code: 'max_sends_per_turn',
+              message: 'limite de fotos/mensagens neste turno atingido — não envie mais imagens agora.',
+            },
+          };
+        }
+        const preparada = await prepararFotoDeCatalogoParaEnvio(deps.crmCfg.supabase, {
+          organizationId: tenantId,
+          conversationId: input.conversationId,
+          itemId: item_id,
+          caption,
+        });
+        if (!preparada.ok) {
+          return { ok: false, error: { code: 'catalog_photo_unavailable', message: preparada.motivo } };
+        }
+        const chain = await runBeforeSend({
+          pool,
+          log: runLog,
+          tenantId,
+          leadId,
+          jobId: job.id,
+          conversationId: input.conversationId,
+          channelSessionId: input.channelSessionId,
+          body: preparada.legenda,
+          optedOutThisTurn,
+          crmDailyLimit: null,
+          now: clock(),
+          sleep: deps.sleep,
+          lgpd,
+          casesEnabled: agentConfig?.casesEnabled ?? false,
+          hasOpenCase: false,
+          openedCaseThisTurn,
+          enforceInternalVocabulary: true,
+          quoteValues: valoresDaCotacaoDoTurno,
+          ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
+          send: async (finalCaption) => {
+            const media = await preparada.persistirParaEnvio();
+            seq += 1;
+            return channel.send({
+              tenantId,
+              leadId,
+              jobId: job.id,
+              seq,
+              conversationId: input.conversationId,
+              body: finalCaption,
+              media,
+            });
+          },
+        });
+        if (chain.status === 'vetoed') {
+          vetosDoTurno.push(chain.code);
+          return { ok: false, error: { code: chain.code, message: chain.message } };
+        }
+        outcomes.push(chain.outcome);
+        fotosCatalogoEnviadasNoTurno += 1;
+        return {
+          ok: chain.outcome.kind === 'sent' || chain.outcome.kind === 'already_sent' || chain.outcome.kind === 'queued',
+          status: chain.outcome.kind,
+          item: preparada.nome,
+        };
+      },
+    });
+  }
+
+  const temOfertaOuPrecoNoTurno =
+    'crm_consultar_catalogo' in rawTools ||
+    'moope_consultar_cotacao' in rawTools ||
+    'moope_listar_oferta' in rawTools ||
+    'moope_consultar_disponibilidade' in rawTools;
+
+  if (temOfertaOuPrecoNoTurno) {
+    rawTools.send_price_table_image = tool({
+      description:
+        'Gera e envia no WhatsApp uma IMAGEM PNG limpa de TABELA DE PREÇOS / COMPARATIVO ' +
+        'com a marca da empresa. Use quando o cliente pedir uma tabela com 3 ou mais opções, ' +
+        'planos, itens ou diárias para comparar com clareza no celular. ' +
+        'REGRA INVIOLÁVEL: coloque apenas valores reais retornados pelas ferramentas; nunca invente preço.',
+      inputSchema: priceCardSchema.extend({
+        caption: z
+          .string()
+          .max(400)
+          .optional()
+          .describe('legenda curta que acompanha a imagem da tabela'),
+      }),
+      execute: async (raw) => {
+        const efeito = decidirEfeitoDaIa(politicaDoTurno.ai_mode, { tipo: 'send_message' });
+        if (!efeito.permitido) {
+          return { ok: false, error: { code: 'DENY', message: efeito.motivo } };
+        }
+        if (jobFoiInvalidado(await lastErrorDoJob(pool, job.id))) {
+          return {
+            ok: false,
+            error: {
+              code: 'abort_requested',
+              message: 'este turno foi invalidado — um humano assumiu. não envie.',
+            },
+          };
+        }
+        if (seq >= maxSendsPerTurn) {
+          return {
+            ok: false,
+            error: {
+              code: 'max_sends_per_turn',
+              message: 'limite de mensagens neste turno atingido — encerre o turno.',
+            },
+          };
+        }
+        const { caption, ...card } = raw;
+        const legendaFinal =
+          caption?.trim() || `${card.title}${card.subtitle ? ` — ${card.subtitle}` : ''}`;
+        const textoParaValidacao = `${formatarTabelaWhatsapp(card)}\n\n${legendaFinal}`;
+        const chain = await runBeforeSend({
+          pool,
+          log: runLog,
+          tenantId,
+          leadId,
+          jobId: job.id,
+          conversationId: input.conversationId,
+          channelSessionId: input.channelSessionId,
+          body: textoParaValidacao,
+          optedOutThisTurn,
+          crmDailyLimit: null,
+          now: clock(),
+          sleep: deps.sleep,
+          lgpd,
+          casesEnabled: agentConfig?.casesEnabled ?? false,
+          hasOpenCase: false,
+          openedCaseThisTurn,
+          enforceInternalVocabulary: true,
+          quoteValues: valoresDaCotacaoDoTurno,
+          ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
+          send: async () => {
+            // Renderiza e sobe o PNG SOMENTE após todos os guardrails (incluindo quoteMatchGate) aprovarem.
+            const preparada = await prepararTabelaVisualPngParaEnvio(deps.crmCfg.supabase, {
+              organizationId: tenantId,
+              conversationId: input.conversationId,
+              card,
+              caption: legendaFinal,
+            });
+            seq += 1;
+            return channel.send({
+              tenantId,
+              leadId,
+              jobId: job.id,
+              seq,
+              conversationId: input.conversationId,
+              body: preparada.legenda,
+              media: preparada.media,
+            });
+          },
+        });
+        if (chain.status === 'vetoed') {
+          vetosDoTurno.push(chain.code);
+          return { ok: false, error: { code: chain.code, message: chain.message } };
+        }
+        outcomes.push(chain.outcome);
+        return {
+          ok: chain.outcome.kind === 'sent' || chain.outcome.kind === 'already_sent' || chain.outcome.kind === 'queued',
+          status: chain.outcome.kind,
+          title: card.title,
+          rows: card.rows.length,
+        };
+      },
+    });
   }
 
   // ── A CURA (spec 16, passo 6) ───────────────────────────────────────────────

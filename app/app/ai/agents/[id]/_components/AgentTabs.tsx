@@ -12,6 +12,7 @@ import { RunsTable } from "./RunsTable";
 import { UsoDasCapacidades } from "./UsoDasCapacidades";
 import { VersionHistory } from "./VersionHistory";
 import { ProposalsPanel } from "./ProposalsPanel";
+import { PainelDeVoz } from "./PainelDeVoz";
 import type { AgentRow } from "@/hooks/ai/useAgent";
 import type { AgentVersionRow } from "@/hooks/ai/useAgentVersions";
 import type { CredentialRow } from "@/hooks/ai/useCredentials";
@@ -33,16 +34,20 @@ interface Props {
   provedoresDaInstalacao?: string[];
   channelSessions: ChannelSessionLite[];
   routerMembership?: { routerId: string; routerName: string } | null;
+  audiosUsadosNoMes?: number;
+  temChaveOpenAi?: boolean;
   readOnly?: boolean;
 }
 
 export function AgentTabs(props: Props) {
   const [tab, setTab] = React.useState<
-    "configuration" | "test" | "capacidades" | "runs" | "history" | "proposals"
+    "configuration" | "voice" | "test" | "capacidades" | "runs" | "history" | "proposals"
   >("configuration");
   const ajuda: Record<typeof tab, string> = {
     configuration:
       "O passo a passo de quem ele é, qual inteligência usa e o que pode fazer. Salvar grava o rascunho; Publicar coloca no ar.",
+    voice:
+      "Escolha a voz, o estilo e quando o assistente responde em áudio no WhatsApp. Valores, links e cotações seguem protegidos.",
     test: "Uma conversa de ensaio. Nada sai no WhatsApp. Salve um rascunho antes — o teste usa essa versão, não a que está no ar.",
     capacidades:
       "O que ele realmente usou nos atendimentos: o que funciona, o que falha e o que está ligado sem nunca ter sido chamado.",
@@ -60,6 +65,7 @@ export function AgentTabs(props: Props) {
     >
       <TabsList className="h-auto flex-wrap justify-start">
         <TabsTrigger value="configuration">Configuração</TabsTrigger>
+        <TabsTrigger value="voice">Voz e Áudio</TabsTrigger>
         <TabsTrigger value="test">Teste</TabsTrigger>
         <TabsTrigger value="capacidades">Capacidades</TabsTrigger>
         <TabsTrigger value="runs">Execuções</TabsTrigger>
@@ -84,6 +90,16 @@ export function AgentTabs(props: Props) {
           funis={props.funis}
           cobertura={props.cobertura}
           routerMembership={props.routerMembership}
+          readOnly={props.readOnly}
+        />
+      </TabsContent>
+
+      <TabsContent value="voice" className="m-0">
+        <PainelDeVoz
+          agentId={props.agent.id}
+          agentConfig={props.agent.config}
+          audiosUsadosNoMes={props.audiosUsadosNoMes ?? 0}
+          temChaveOpenAi={props.temChaveOpenAi ?? false}
           readOnly={props.readOnly}
         />
       </TabsContent>

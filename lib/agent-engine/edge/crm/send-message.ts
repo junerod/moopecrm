@@ -62,6 +62,8 @@ export type SendOutcome =
   /** handler registrou a mensagem como 'failed' (sem telefone / erro WAHA) — retry rotaciona a key. */
   | { kind: 'failed'; idempotencyKey: string; crmMessageId: string | null };
 
+import type { ChannelSendMedia } from '../../channel-adapter';
+
 export interface SendMessageInput {
   tenantId: string;
   leadId: string | null;
@@ -70,6 +72,8 @@ export interface SendMessageInput {
   seq: number;
   conversationId: string;
   body: string;
+  /** Presente = envio de áudio (nota de voz) ou imagem (catálogo / tabela visual). */
+  media?: ChannelSendMedia;
   /**
    * Presente = envio de TEMPLATE. O `body` continua sendo o texto RENDERIZADO — é
    * ele que entra no hash de idempotência e é ele que os gates de conteúdo avaliaram.
@@ -132,11 +136,33 @@ export async function sendTurnMessage(
               template_language: input.template.language,
               template_values: input.template.values,
             }
-          : { type: 'text' as const }),
+          : input.media
+            ? {
+                type: input.media.kind,
+                media_storage_path: input.media.storagePath,
+                media_mime: input.media.mime,
+                media_size_bytes: input.media.sizeBytes,
+              }
+            : { type: 'text' as const }),
         body: input.body,
-        metadata: { idempotency_key: idempotencyKey },
+        metadata: {
+          ...(input.media?.metadata ?? {}),
+          idempotency_key: idempotencyKey,
+        },
       },
     );
+    // Para áudio de IA, replica a transcrição exata em media_derived_text (custo zero)
+    // para busca, histórico e continuidade de contexto em turnos futuros.
+    if (input.media?.kind === 'audio' && input.body.trim()) {
+      await cfg.supabase
+        .from('messages')
+        .update({
+          media_derived_text: input.body,
+          media_derived_status: 'ready',
+        })
+        .eq('id', message.id)
+        .eq('organization_id', input.tenantId);
+    }
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) {
       await updateLedger(db, idempotencyKey, 'vetoed', null, 'handler 403: contato bloqueado (is_blocked)');

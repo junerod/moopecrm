@@ -12,7 +12,16 @@
  * concretas (o sink do CRM valida o envio; o watchdog valida o status) — não aqui.
  */
 
-/** Uma mensagem de texto a enviar ao lead. Identidade da intenção = (jobId, seq). */
+/** Mídia pronta (já persistida no bucket da conversa) para envio outbound pelo agente. */
+export interface ChannelSendMedia {
+  kind: 'audio' | 'image';
+  storagePath: string;
+  mime: string;
+  sizeBytes: number;
+  metadata?: Record<string, unknown>;
+}
+
+/** Uma mensagem a enviar ao lead. Identidade da intenção = (jobId, seq). */
 export interface ChannelSendInput {
   tenantId: string;
   leadId: string | null;
@@ -22,6 +31,12 @@ export interface ChannelSendInput {
   /** referência da conversa no canal (conversation_id do CRM na v1) */
   conversationId: string;
   body: string;
+  /**
+   * Presente = envio de mídia (nota de voz OGG/Opus ou imagem do catálogo/tabela).
+   * `body` continua sendo a transcrição exata (para áudio) ou legenda (para imagem),
+   * e é ele que os guardrails avaliaram e que entra no hash de idempotência.
+   */
+  media?: ChannelSendMedia;
   /**
    * Presente = este envio é um TEMPLATE aprovado, não texto livre.
    *

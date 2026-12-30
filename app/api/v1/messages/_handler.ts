@@ -791,7 +791,9 @@ export async function sendMessageHandler(
             url: signed.signedUrl,
             mime: input.media_mime ?? "application/octet-stream",
             filename,
-            caption: input.body ?? null,
+            // Nota de voz no WhatsApp não carrega legenda textual no transporte;
+            // `messages.body` preserva a transcrição visível na Inbox do CRM.
+            caption: input.type === "audio" ? null : (input.body ?? null),
           },
           // O id que a PLATAFORMA conhece, lido da linha citada agora — não uma
           // cópia guardada no envio, que poderia divergir da linha.
