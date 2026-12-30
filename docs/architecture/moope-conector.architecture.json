@@ -44,7 +44,10 @@
     { "id": "guia", "lane": "humano", "col": 7, "type": "frontend", "label": "Aba como usar", "sublabel": "cada GET e o que falta" },
     { "id": "blocoDatas", "lane": "app", "col": 7, "type": "service", "label": "Bloco carro nas datas", "sublabel": "frase pronta sem o interruptor" },
     { "id": "cotacaoFrotas", "lane": "parceiro", "col": 7, "type": "api", "label": "GET /api/crm/cotacao", "sublabel": "Frotas fecha diárias, total, Pix e desconto" },
-    { "id": "blocoCotacao", "lane": "app", "col": 8, "type": "service", "label": "Cotação no turno", "sublabel": "Cloe só copia o pacote" }
+    { "id": "blocoCotacao", "lane": "app", "col": 8, "type": "service", "label": "Cotação no turno", "sublabel": "Cloe só copia o pacote" },
+    { "id": "analiseComercial", "lane": "humano", "col": 8, "type": "frontend", "label": "Análise comercial", "sublabel": "só a conta comercial" },
+    { "id": "mcpComercial", "lane": "app", "col": 9, "type": "service", "label": "MCP lead virou cliente", "sublabel": "CNPJ, fone, e-mail, nome" },
+    { "id": "tenantsCadastro", "lane": "banco", "col": 8, "type": "database", "label": "organizations", "sublabel": "identidade do tenant" }
   ],
   "edges": [
     { "id": "e0", "from": "tela", "to": "conexao", "label": "cria chave" },
@@ -91,6 +94,10 @@
     { "id": "e41", "from": "blocoCotacao", "to": "cotacaoFrotas", "label": "GET assinado" },
     { "id": "e42", "from": "cotacaoFrotas", "to": "blocoCotacao", "label": "pacote fechado" },
     { "id": "e43", "from": "blocoCotacao", "to": "agente", "label": "Cloe copia" },
-    { "id": "e44", "from": "tools", "to": "cotacaoFrotas", "label": "moope_consultar_cotacao" }
+    { "id": "e44", "from": "tools", "to": "cotacaoFrotas", "label": "moope_consultar_cotacao" },
+    { "id": "e45", "from": "analiseComercial", "to": "mcpComercial", "label": "pergunta se já é cliente" },
+    { "id": "e46", "from": "mcpComercial", "to": "tenantsCadastro", "label": "só identidade" },
+    { "id": "e47", "from": "mcpComercial", "to": "card", "label": "lead do funil comercial" },
+    { "id": "e48", "from": "tenantsCadastro", "to": "analiseComercial", "label": "confirmado ou possível" }
   ]
 }

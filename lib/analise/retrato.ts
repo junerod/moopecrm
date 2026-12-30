@@ -17,6 +17,15 @@ export interface RetratoDaOperacao {
   ganhos: number;
   perdidos: number;
   funil: ReadonlyArray<{ etapa: string; quantidade: number }>;
+  clientesMoope?: {
+    confirmado: number;
+    possivel: number;
+    ambiguo: number;
+    nao: number;
+    indisponivel: number;
+    amostra: number;
+    teto: boolean;
+  } | null;
 }
 
 const ROTULO: Record<PeriodoDoRetrato, string> = {
@@ -46,6 +55,16 @@ export function textoDoRetrato(r: RetratoDaOperacao): string {
     "Funil aberto agora (não muda com o período):",
     ...etapas.map((e) => `- ${e.etapa}: ${e.quantidade}`),
   ];
+  if (r.clientesMoope) {
+    const c = r.clientesMoope;
+    linhas.push(
+      `Oportunidades abertas já clientes: ${c.confirmado}.`,
+      `Possíveis clientes pelo nome: ${c.possivel}.`,
+      `Ambíguas (não escolher): ${c.ambiguo}.`,
+      `Ainda só oportunidade: ${c.nao}.`,
+    );
+    if (c.teto) linhas.push(`A conta de clientes olhou ${c.amostra} oportunidades abertas; há mais.`);
+  }
   if (resto > 0) linhas.push(`- e mais ${resto} etapas`);
   return linhas.join("\n");
 }

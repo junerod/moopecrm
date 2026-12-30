@@ -22,6 +22,12 @@ import {
 } from "@/app/api/v1/leads/_handler";
 import { createLeadSchema, updateLeadSchema } from "@/lib/schemas/leads";
 import { resolveUserNames } from "./_users";
+import {
+  enriquecerLeadsComClienteMoope,
+  filtrarLeadsPorClienteMoope,
+} from "@/lib/comercial/enriquecer-mcp";
+import { podeCruzarClientesMoope } from "@/lib/comercial/gate-conta-comercial";
+import { STATUS_CLIENTE_MOOPE } from "@/lib/comercial/lead-virou-cliente";
 import type { McpContext, McpToolDefinition } from "../types";
 
 /**
@@ -75,6 +81,7 @@ const listInputShape = {
   stage_id: z.string().uuid().optional(),
   status: z.enum(["open", "won", "lost"]).optional(),
   owner_user_id: z.string().uuid().optional(),
+  cliente_moope: z.enum(STATUS_CLIENTE_MOOPE).optional(),
   limit: z.number().int().min(1).max(100).default(20),
   cursor: z.string().optional(),
 };
@@ -83,12 +90,40 @@ export const crmListLeads: McpToolDefinition<typeof listInputShape> = {
   name: "crm_list_leads",
   description:
     "Lista leads do CRM filtrando por pipeline, stage, status e owner. Cursor base64 para paginação. " +
-    "Governança por lead: owner_user_id + owner_user_name (só o nome do dono, sem email/telefone), stage ({ id, name } legível além do stage_id) e tags[].",
+    "Governança por lead: owner_user_id + owner_user_name (só o nome do dono, sem email/telefone), stage ({ id, name } legível além do stage_id) e tags[]. " +
+    "Na conta comercial autorizada, cada item traz contact_name, contact_phone, contact_email e cliente_moope " +
+    "(confirmado|possivel|ambiguo|nao|indisponivel). Filtro cliente_moope recorta essa classificação. " +
+    "Nome sozinho nunca confirma. Sem a conta autorizada, o bloco não aparece.",
   inputSchema: listInputShape,
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",
   handler: async (input, ctx) => {
+    const cruzar = await podeCruzarClientesMoope(ctx);
+    if (cruzar && input.cliente_moope) {
+      let query = ctx.supabase
+        .from("crm_leads")
+        .select("*")
+        .eq("organization_id", ctx.organizationId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(500);
+      if (input.pipeline_id) query = query.eq("pipeline_id", input.pipeline_id);
+      if (input.stage_id) query = query.eq("stage_id", input.stage_id);
+      if (input.status) query = query.eq("status", input.status);
+      if (input.owner_user_id) query = query.eq("owner_user_id", input.owner_user_id);
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      const base = await enrichLeads(ctx, (data ?? []) as Array<Record<string, unknown>>);
+      const filtrados = await filtrarLeadsPorClienteMoope(ctx, base, input.cliente_moope);
+      const pagina = filtrados.slice(0, input.limit);
+      return {
+        leads: pagina,
+        cursor: null,
+        has_more: filtrados.length > input.limit,
+      };
+    }
+
     const result = await listLeadsHandler(
       ctx.supabase,
       {
@@ -106,7 +141,7 @@ export const crmListLeads: McpToolDefinition<typeof listInputShape> = {
       },
     );
     return {
-      leads: await enrichLeads(ctx, result.leads),
+      leads: await enriquecerLeadsComClienteMoope(ctx, await enrichLeads(ctx, result.leads)),
       cursor: result.cursor,
       has_more: result.has_more,
     };
@@ -125,7 +160,8 @@ export const crmGetLead: McpToolDefinition<typeof getInputShape> = {
   name: "crm_get_lead",
   description:
     "Retorna um lead pelo UUID. Inclui pipeline_id, stage_id, status, owner. " +
-    "Governança: owner_user_id + owner_user_name (só o nome, sem email/telefone), stage ({ id, name } legível) e tags[].",
+    "Governança: owner_user_id + owner_user_name (só o nome, sem email/telefone), stage ({ id, name } legível) e tags[]. " +
+    "Na conta comercial autorizada, inclui contato e cliente_moope. Nome sozinho nunca confirma.",
   inputSchema: getInputShape,
   category: "read",
   requiresRole: "agent",
@@ -145,7 +181,8 @@ export const crmGetLead: McpToolDefinition<typeof getInputShape> = {
       throw new Error("not_found");
     }
     const [enriched] = await enrichLeads(ctx, [lead]);
-    return { lead: enriched };
+    const [comCliente] = await enriquecerLeadsComClienteMoope(ctx, [enriched ?? lead]);
+    return { lead: comCliente ?? enriched };
   },
 };
 

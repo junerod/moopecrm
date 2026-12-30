@@ -14,6 +14,7 @@ export const LEITURAS_DA_ANALISE = [
   "crm_get_contact",
   "crm_list_leads",
   "crm_get_lead",
+  "crm_identificar_cliente_moope",
   "crm_list_pipelines",
   "crm_list_followups",
   "crm_list_at_risk_leads",

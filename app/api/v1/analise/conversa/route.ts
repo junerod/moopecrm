@@ -32,6 +32,7 @@ import type { McpAuthResult } from "@/lib/mcp/auth";
 import { catalogEntry } from "@/lib/mcp/tools/catalog";
 import type { McpContext } from "@/lib/mcp/types";
 import { carregarKpisDeSupervisao } from "@/lib/supervisao/kpis";
+import { contarLeadsPorClienteMoope } from "@/lib/comercial/enriquecer-mcp";
 import { janelaDoPeriodo } from "@/lib/supervisao/periodo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -94,6 +95,16 @@ export async function POST(req: NextRequest): Promise<Response> {
       await lerAcesso(createAdminClient(), authz.org.orgId, authz.user.id),
       authz.org.role,
     );
+    const ctxContagem: McpContext = {
+      organizationId: authz.org.orgId,
+      role: authz.org.role,
+      actor: { type: "user", id: authz.user.id, role: authz.org.role },
+      apiTokenId: authz.user.id,
+      sessionUserId: authz.user.id,
+      actorEmail: authz.user.email,
+      requestId,
+      supabase: createAdminClient(),
+    };
     retrato = textoDoRetrato({
       periodo,
       fila: kpis.atendimento.fila,
@@ -104,6 +115,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       ganhos: kpis.comercial.ganhos,
       perdidos: kpis.comercial.perdidos,
       funil: kpis.funil.map((e) => ({ etapa: e.stage_name, quantidade: e.count })),
+      clientesMoope: await contarLeadsPorClienteMoope(ctxContagem),
     });
   } catch (err) {
     logger.warn("analise: retrato não carregou", {
@@ -139,6 +151,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     actor: auth.actor,
     apiTokenId: authz.user.id,
     sessionUserId: authz.user.id,
+    actorEmail: authz.user.email,
     requestId,
     supabase: admin,
   };
@@ -162,6 +175,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (
       id === "crm_list_leads" ||
       id === "crm_get_lead" ||
+      id === "crm_identificar_cliente_moope" ||
       id === "crm_list_pipelines" ||
       id === "crm_list_at_risk_leads"
     ) {
